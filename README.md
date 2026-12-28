@@ -4,6 +4,8 @@
 
 A focus timer with a cartoon cat called Tom. He sits on your window, taps along when you type, watches the mouse, and closes your distractions with a long paw.
 
+**[Try the live preview](https://yecreate.github.io/zaker/)**
+
 > **This is a preview, and blocking is simulated.** Everything happens on a pretend desktop inside the page. Zaker can't see, block or close your real apps, sites or tabs yet.
 
 ## What you can try
@@ -48,6 +50,8 @@ by JoeLabs
 ## بالعربي
 
 مؤقت تركيز معاه قط كرتون اسمه توم. بيقعد فوق الشباك، وبيدق على الكيبورد مع كل كتابة، وبيتابع الماوس، وبيقفل المشتتات بإيده الطويلة.
+
+**[تجربة ذاكر على المتصفح](https://yecreate.github.io/zaker/)**
 
 > **دي نسخة تجريبية، والقفل فيها تمثيل مش حقيقي.** كل حاجة بتحصل على سطح مكتب وهمي جوه الصفحة. ذاكر لسه مش بيشوف ولا بيمنع ولا بيقفل أي برامج أو مواقع أو تابات حقيقية.
 
