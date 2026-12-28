@@ -55,9 +55,16 @@ export function createAnimator({ look, draw, random = Math.random }) {
   const { state } = motion;
   const marks = createMarks();
   const habits = {};
-  const tailSpeeds = state.tailAngles.map((_, i, all) => mix(...TAIL, i / all.length));
-  const lickingPaw = pose('licking', look).left.line;
-  const standingPaw = pose('sitting', look).left.line;
+  let tailSpeeds;
+  let lickingPaw;
+  let standingPaw;
+  const prepare = () => {
+    tailSpeeds = state.tailAngles.map((_, i, all) => mix(...TAIL, i / all.length));
+    lickingPaw = pose('licking', look).left.line;
+    standingPaw = pose('sitting', look).left.line;
+  };
+  prepare();
+  let doing = 'sitting';
   let time = 0;
   let mood = 'sitting';
   let moodSince = 0;
@@ -114,6 +121,7 @@ export function createAnimator({ look, draw, random = Math.random }) {
   function target(scene) {
     const { session, lookAt, reaction, petting, still = false } = scene;
     const shown = facing(scene, mood === 'longPaw' ? 'glare' : mood); // reachOut() draws the paw
+    doing = shown;
     const goal = { ...pose(shown, look) };
     turnInOrder(goal, still);
     if (session && FISH_FITS.includes(shown)) goal.fish = 1;
@@ -246,8 +254,23 @@ export function createAnimator({ look, draw, random = Math.random }) {
     return now;
   }
 
+  /** Another design, in the middle of whatever he is doing. */
+  function setLook(next) {
+    const [before, after] = [look, next].map((design) => pose(doing, design));
+    look = next;
+    const { tailBase, tailAngles, tailSteps } = pose(state.tailTurn > 0.5 ? 'away' : doing === 'away' ? 'sitting' : doing, look);
+    const legs = Object.fromEntries(['left', 'right'].map((side) => [side, {
+      ...state[side],
+      line: state[side].line.map(([x, y], i) => [0, 1].map((axis) => (
+        [x, y][axis] + after[side].line[i][axis] - before[side].line[i][axis]))),
+    }]));
+    motion.jump({ tailBase, tailAngles, tailSteps, ...legs });
+    prepare();
+  }
+
   return {
     state,
+    setLook,
     get reaching() { return reach?.stage; },
     /** A key was pressed. Which one is never known here. */
     strike() {

@@ -3,9 +3,11 @@
 import { TOM } from '../core/cat-config.js';
 import { palette } from '../core/palette.js';
 import { behindFace, coatOf } from './coat.js';
-import { headFrame, headMarkup, tongueMarkup } from './head.js';
 import {
-  bodyFrame, bodyMarkup, chestMarkup, hindFrame, legFrame, legMarkup, tailFrame, tailMarkup,
+  headFrame, headMarkup, headwearMarkup, tongueMarkup,
+} from './head.js';
+import {
+  bodyFrame, bodyMarkup, chestMarkup, chestOverFrame, chestOverMarkup, hindFrame, legFrame, legMarkup, tailFrame, tailMarkup,
 } from './parts.js';
 import { pose as poseNumbers, VIEW_BOX, WINDOW_EDGE } from './poses.js';
 import { fishTimer, HEARTS, keyboard, marks, marksFrame, tap } from './props.js';
@@ -16,18 +18,19 @@ const part = (name, content = '') => `<g data-part="${name}">${content}</g>`;
 
 /** All layers, back to front. */
 export function catMarkup(look) {
+  const coat = uniqueId('coat');
   const clips = { body: uniqueId('window'), tail: uniqueId('window') };
   const behindWindow = (content, which = 'body') => `<g data-part="clipped" data-clip="${clips[which]}">${content}</g>`;
   const above = (which) => `<clipPath id="${clips[which]}"><rect data-part="${which}Shown" x="-900" y="-900" width="2400"/></clipPath>`;
   return `${above('body')}${above('tail')}
     ${part('tap', tap())}
-    ${part('low', behindWindow(tailMarkup(look, 'tailBack') + bodyMarkup(look)))}
+    ${part('low', behindWindow(tailMarkup(look, 'tailBack') + bodyMarkup(look, coat)))}
     ${part('keyboard', keyboard())}
     ${part('low', part('legs', legMarkup(look, 'left') + legMarkup(look, 'right'))
-      + legMarkup(look, 'hindLeft', true) + legMarkup(look, 'hindRight', true) + chestMarkup(look))}
+      + legMarkup(look, 'hindLeft', true) + legMarkup(look, 'hindRight', true) + chestMarkup(look, coat))}
     ${part('fish', fishTimer())}
-    ${part('low', part('tailUnder', behindWindow(tailMarkup(look, 'tailFront'), 'tail')) + headMarkup(look) + napeMarkup(look)
-      + part('tailOver') + part('legsOver') + tongueMarkup())}
+    ${part('low', part('tailUnder', behindWindow(tailMarkup(look, 'tailFront'), 'tail')) + headMarkup(look) + napeMarkup(look) + headwearMarkup(look)
+      + part('tailOver') + part('legsOver') + chestOverMarkup(look, coat) + tongueMarkup())}
     ${part('marks', marks())}`;
 }
 
@@ -63,7 +66,8 @@ export function catFrame(look, state, set, detail = () => 'full') {
   const tail = detail('tail', [state.wrap, state.tailTurn, ...state.tailBase, ...state.tailAngles, ...state.tailSteps]);
   if (tail) tailFrame(look, state, set, tail);
   headFrame(look, state, set, detail);
-  napeFrame(state, set);
+  napeFrame(look, state, set);
+  chestOverFrame(look, state, set);
   set('keyboard', 'opacity', visible(state.keyboard));
   set('keyboard', 'transform', shift(0, 26 * (1 - state.keyboard)));
   set('fish', 'opacity', visible(state.fish));

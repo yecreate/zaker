@@ -43,7 +43,7 @@
 
 .panel p, .panel h2 { margin: 0; }
 
-.stage button {
+:is(.stage, .maker) button {
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--line);
@@ -54,16 +54,16 @@
   touch-action: manipulation;
 }
 
-.stage button:hover { border-color: var(--olive); }
+:is(.stage, .maker) button:hover { border-color: var(--olive); }
 
-.stage button.primary {
+:is(.stage, .maker) button.primary {
   background: var(--olive);
   border-color: var(--olive);
   color: #fff;
   font-weight: 600;
 }
 
-.stage button.primary:hover { background: #465117; }
+:is(.stage, .maker) button.primary:hover { background: #465117; }
 
 .time {
   font-size: clamp(3rem, 5vw, 3.75rem);
@@ -150,6 +150,9 @@ input[type="checkbox"], input[type="radio"] {
 .demo-streak p + p { color: var(--ink-soft); }
 
 .extras { display: grid; gap: 14px; }
+.make-cat button { width: 100%; font-weight: 600; }
+.make-cat button:disabled { color: var(--ink-soft); cursor: default; border-color: var(--line); }
+.make-cat .note { margin-top: 6px; }
 .blocking summary { cursor: pointer; font-weight: 600; padding-block: 10px; }
 .blocking > :not(summary) { margin-top: 6px; }
 .modes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
@@ -228,7 +231,7 @@ input[type="checkbox"], input[type="radio"] {
   pointer-events: none;
 }
 
-.stage .pet {
+:is(.stage, .maker) .pet {
   position: absolute;
   top: 0;
   left: 0;
@@ -241,7 +244,7 @@ input[type="checkbox"], input[type="radio"] {
   background: none;
 }
 
-.scene.on-tom, .scene.on-tom * { cursor: grab; }
+.on-tom, .on-tom * { cursor: grab; }
 
 .extra {
   position: absolute;

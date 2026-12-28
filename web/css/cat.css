@@ -41,13 +41,18 @@
 .cat .outline-too { stroke: var(--outline); stroke-width: 6.68; }
 .cat .stripe { fill: none; stroke: var(--fur-line); stroke-width: 5; }
 .cat .shade { fill: var(--fur-shade); }
-.cat .mark-fur { fill: var(--fur); }
-.cat .mark-second { fill: var(--fur-second); }
-.cat .mark-third { fill: var(--fur-third); }
-.cat .mark-white { fill: var(--fur-white); }
-.cat .mark-pale { fill: var(--fur-pale); }
-.cat .mark-between { fill: var(--fur-between); }
+/* Without .cat in front, because copies of his coat are drawn outside it. */
+.mark-fur { fill: var(--fur); }
+.mark-second { fill: var(--fur-second); }
+.mark-third { fill: var(--fur-third); }
+.mark-white { fill: var(--fur-white); }
+.mark-pale { fill: var(--fur-pale); }
+.mark-between { fill: var(--fur-between); }
 .cat .pad { fill: var(--nose); }
+
+.bib-shade { fill: var(--fur-shade); }
+.bib-line { fill: none; stroke: var(--outline); stroke-width: 3.6; }
+.cat .snout { stroke: var(--outline); stroke-width: 6.68; }
 
 /* The head is drawn at 0.69 scale, so its lines are wider here. */
 .cat .head .fur, .cat .head .outline, .cat .head .stripe { stroke-width: 6.68; }

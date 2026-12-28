@@ -24,7 +24,7 @@ test('the drawing is clean, balanced markup for every cat maker option', () => {
     const svg = catMarkup(look);
     const name = JSON.stringify(look);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name);
-    assert.doesNotMatch(svg, /<image|data:|href=|style=/, name);
+    assert.doesNotMatch(svg, /<image|data:|href="(?!#cat-)|style=/, name);
     assert.equal((svg.match(/<g[\s>]/g) ?? []).length, (svg.match(/<\/g>/g) ?? []).length, name);
     const parts = new Set([...svg.matchAll(/data-part="(\w+)"/g)].map((match) => match[1]));
     for (const id of expected.flatMap((pose) => Object.keys(frame(pose, look)))) {

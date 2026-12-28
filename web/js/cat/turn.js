@@ -2,11 +2,13 @@
 // slide along it, disappear behind the edge and come back on the other side.
 // A turn goes from 0 (facing us) to 1 (his back), always by way of his left side.
 import { formOf, reshape } from './build.js';
-import { marks } from './coat.js';
-import { between, clamp, mix, ramp, samplePath, smoothPath, spaced } from './shapes.js';
+import { drawn, marks } from './coat.js';
+import {
+  between, clamp, mix, ramp, samplePath, smoothPath, spaced, uniqueId,
+} from './shapes.js';
 import { wear } from './wear.js';
 
-const { asin, cos, PI, sin } = Math;
+const { asin, cos, min, PI, sin } = Math;
 const CENTRE = 300;
 const HALF = 12;
 const number = (value) => value.toFixed(2);
@@ -129,8 +131,18 @@ export function earsFrame(style, parts, { headTurn, ears }, set) {
 /* ---------- Body ---------- */
 
 export const thighMarkup = () => line('thighFar') + line('thighNear');
-/** Covers his front legs when his back comes round. */
-export const thighOverMarkup = () => part('thighOver', line('thighFill', 'fur-fill') + line('thighLine'));
+/** Seen from the side, his markings also go over his shoulder, but not over his lower leg. */
+export function shoulderMarkup(coat) {
+  if (!coat) return '';
+  const id = uniqueId('shoulder');
+  return `<clipPath id="${id}"><path d="M0 260H600V556H0Z"/></clipPath><g data-part="shoulder" clip-path="url(#${id})"><use href="#${coat}"/></g>`;
+}
+/** Covers his front legs when his back comes round. coat is the ID of his markings, which go over it. */
+export function thighOverMarkup(coat) {
+  const id = uniqueId('thigh');
+  const again = coat ? `<clipPath id="${id}">${line('thighEdge')}</clipPath><g clip-path="url(#${id})"><use href="#${coat}"/></g>` : part('thighEdge', '');
+  return part('thighOver', line('thighFill', 'fur-fill') + again + line('thighLine'));
+}
 
 const BLADES = '<path class="stripe" d="M232 404Q216 440 220 478"/>';
 const SPINE = '<path class="stripe" d="M300 398V438M300 462V494"/>';
@@ -156,7 +168,9 @@ export function bodyTurnFrame({ thigh, thighArc, hips }, { bodyTurn }, set) {
   const over = bodyTurn > 0.45;
   set('thighOver', 'opacity', over ? '1' : '0');
   if (over) {
-    set('thighFill', 'd', `${near}V670H${number(arc[0][0])}Z`);
+    const filled = `${near}V670H${number(arc[0][0])}Z`;
+    set('thighFill', 'd', filled);
+    set('thighEdge', 'd', filled);
     set('thighLine', 'd', near);
     set('thighFill', 'opacity', number(1 - ramp(bodyTurn, 0.8, 0.96))); // his markings show again
   }
@@ -168,11 +182,6 @@ export function bodyTurnFrame({ thigh, thighArc, hips }, { bodyTurn }, set) {
   for (const name of ['chestFur', 'bell']) {
     set(name, 'transform', chest.transform);
     set(name, 'opacity', turning ? chest.shown : '1');
-  }
-  for (const [name, at] of [['markFront', -angle], ['markBack', PI - angle]]) {
-    const mark = slide(300, 150, at);
-    set(name, 'transform', mark.transform);
-    set(name, 'opacity', mark.shown);
   }
   for (const [name, x] of Object.entries(BACK_MARKS)) {
     const mark = slide(x, 114, PI - angle);
@@ -191,10 +200,16 @@ export const napeMarkup = (look) => {
   const { neck, cheek, widen } = formOf(look);
   return part('nape', `${both(
     `<path class="fur-fill" d="${neck}L312 392V262Z"/><path class="outline" d="${neck}"/><path class="outline thin" d="${cheek}"/>`,
-  )}${marks(look, 'nape', (d) => reshape(d, widen))}${reshape(wear(look).nape, widen)}`);
+  )}${drawn(marks(look, 'nape', widen))}${reshape(wear(look).nape, widen)}`);
 };
-export const napeFrame = ({ headTurn, bodyTurn }, set) => set('nape', 'opacity',
-  number(ramp(headTurn, 0.66, 0.92) * ramp(bodyTurn, 0.6, 0.9)));
+export function napeFrame({ fur }, { headTurn, bodyTurn }, set) {
+  if (fur === 'fluffy') {
+    // Thick fur sticks out there. It grows out of his cheeks, instead of fading in like a shadow.
+    const there = min(ramp(headTurn, 0.8, 1), ramp(bodyTurn, 0.7, 1));
+    set('nape', 'opacity', there > 0.1 ? '1' : '0');
+    set('nape', 'transform', `translate(${CENTRE} 0) scale(${mix(0.9, 1, there).toFixed(4)} 1) translate(${-CENTRE} 0)`);
+  } else set('nape', 'opacity', number(ramp(headTurn, 0.66, 0.92) * ramp(bodyTurn, 0.6, 0.9)));
+}
 
 /** His nose and cheeks stick out a little when we see him from the side. */
 export const snoutAt = (headTurn) => mix(CENTRE, CENTRE - 146, sin(headTurn * PI));

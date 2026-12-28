@@ -16,11 +16,14 @@ const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for th
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
 const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
 
-/** place is the element he sits in, head the button over his head for the keyboard. */
-export function createTom({ place, head, look, reducedMotion, now = () => performance.now() }) {
-  const cat = createCat(look);
+/**
+ * place is the element he sits in, head the button over his head for the keyboard.
+ * With staysSitting he never gets bored, for the cat maker.
+ */
+export function createTom({ place, head, look, reducedMotion, staysSitting = false, now = () => performance.now() }) {
+  let cat = createCat(look);
   place.prepend(cat.svg);
-  const animator = createAnimator({ look: cat.look, draw: cat.draw });
+  const animator = createAnimator({ look: cat.look, draw: (state) => cat.draw(state) });
   const reactions = createReactions();
 
   const signals = { activeAt: now() };
@@ -37,6 +40,9 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   let last = now();
   let moving = true;
   let headAt = '';
+  let restingSince; // while he is out of sight
+  let turned = false; // asked to show his back
+  let clock = '';
 
   /** Where things on the screen are on Tom's canvas. */
   function canvas() {
@@ -49,6 +55,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   // A mouse can move many times between two frames, but he only moves once.
   let looked = null; // { until, where, finders }
   function find(x, y, byFinger) {
+    if (restingSince !== undefined) return undefined;
     const time = now();
     if (!looked || time > looked.until) looked = { until: time + SAME_FRAME, where: canvas(), finders: {} };
     const { where: { at, scale }, finders } = looked;
@@ -61,6 +68,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   });
 
   function currentMood(time) {
+    if (staysSitting) return 'sitting';
     const name = mood(signals, time);
     if (demo && time < demo.until && CALM.includes(name)) return demo.name;
     return name;
@@ -68,7 +76,10 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
 
   /** Reactions don't use up the time of what he was doing, so he goes back to it. */
   function pause(length) {
-    for (const name of ['activeAt', 'typedAt', 'breakSince']) if (signals[name] !== undefined) signals[name] += length;
+    const latest = now();
+    for (const name of ['activeAt', 'typedAt', 'breakSince']) {
+      if (signals[name] !== undefined) signals[name] = Math.min(latest, signals[name] + length);
+    }
     if (demo) demo.until += length;
   }
 
@@ -103,7 +114,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
       mark,
       room: ROOM[finger ? 'finger' : 'mouse'] / scale,
       feeling,
-      away: away && !(demo && time < demo.until),
+      away: (away || turned) && !(demo && time < demo.until),
       still: reducedMotion.matches,
     };
   }
@@ -153,6 +164,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
 
   function wake() {
     clearTimeout(timer);
+    if (restingSince !== undefined) return;
     if (!frame) frame = requestAnimationFrame(tick);
   }
 
@@ -167,6 +179,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   return {
     /** A key was pressed. Which one is never passed on. */
     typed() {
+      if (restingSince !== undefined) return;
       const time = now();
       demo = null;
       if (!distraction && inYourHands(time)) wantsToType = time;
@@ -175,6 +188,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
     },
     /** A mouse that moves keeps him from dozing off, but doesn't wake him up. */
     watch(x, y) {
+      if (restingSince !== undefined) return;
       pointer = { x, y, at: now() };
       if (currentMood(now()) === 'sitting') active();
       else wake();
@@ -237,6 +251,52 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
       reactions.stop();
       wake();
     },
-    setTime: cat.setTime,
+    setTime(text) {
+      clock = text;
+      cat.setTime(text);
+    },
+
+    /** Another design, without interrupting him. */
+    setLook(next) {
+      const old = cat;
+      cat = createCat(next);
+      if (clock) cat.setTime(clock);
+      animator.setLook(cat.look);
+      old.svg.replaceWith(cat.svg);
+      looked = null;
+      cat.draw(animator.state);
+      wake();
+    },
+    /** Stop while nobody can see him. Afterwards he goes on where he was. */
+    rest(value) {
+      if (value === (restingSince !== undefined)) return;
+      const time = now();
+      if (value) {
+        gestures.leave();
+        reactions.stop();
+        pointer = null;
+        wantsToType = undefined;
+        restingSince = time;
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        frame = 0;
+      } else {
+        pause(time - restingSince);
+        restingSince = undefined;
+        last = time;
+        wake();
+      }
+    },
+    /** Show his back, or his face again, even when he turned away himself. */
+    turnAround() {
+      const away = turned || reactions.view(now()).away;
+      turned = !away;
+      if (away) reactions.forgive();
+      wake();
+    },
+    faceForward() {
+      turned = false;
+      reactions.forgive();
+    },
   };
 }

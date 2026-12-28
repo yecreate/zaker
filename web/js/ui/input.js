@@ -4,8 +4,11 @@
 const SAME_PRESS = 40; // a key press and the text it changes arrive together
 const CONTROLS = 'button, a, input, select, textarea, label, summary';
 
-/** area is the part of the page he lives in, head the button that pets him with the keyboard. */
-export function listen({ tom, area, head }) {
+/**
+ * area is the part of the page he lives in, head the button that pets him with the
+ * keyboard. typing says whether he types along.
+ */
+export function listen({ tom, area, head, typing = true }) {
   let lastPress = -Infinity;
   let lastKey = -Infinity;
   const pressed = () => {
@@ -14,12 +17,12 @@ export function listen({ tom, area, head }) {
     lastPress = time;
     tom.typed();
   };
-  document.addEventListener('keydown', (event) => {
+  if (typing) document.addEventListener('keydown', (event) => {
     lastKey = performance.now();
     if (!event.repeat && event.target !== head) pressed(); // petting him is not typing
   });
   // Phone keyboards often only report that the text changed.
-  document.addEventListener('input', (event) => {
+  if (typing) document.addEventListener('input', (event) => {
     if (event.target.matches('textarea') && performance.now() - lastKey > SAME_PRESS) pressed();
   });
 

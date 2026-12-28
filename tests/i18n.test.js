@@ -6,19 +6,24 @@ import ar from '../web/js/lang/ar.js';
 import { APPS } from '../web/js/ui/apps.js';
 import { plural, preferredLanguage, t } from '../web/js/ui/i18n.js';
 
+/** A text can have one form, or one for he and one for she. */
+const forms = (text) => (typeof text === 'string' ? [text] : [text.he, text.she]);
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
 
 test('both languages have the same strings and placeholders', () => {
   assert.deepEqual(Object.keys(ar).sort(), Object.keys(en).sort());
   for (const key of Object.keys(en)) {
-    assert.ok(en[key].trim() && ar[key].trim(), `${key} is empty`);
-    assert.deepEqual(placeholders(ar[key]), placeholders(en[key]), key);
+    const expected = placeholders(forms(en[key])[0]);
+    for (const text of [...forms(en[key]), ...forms(ar[key])]) {
+      assert.ok(text.trim(), `${key} is empty`);
+      assert.deepEqual(placeholders(text), expected, key);
+    }
   }
 });
 
 test('strings use Western digits only', () => {
   for (const [key, text] of [...Object.entries(en), ...Object.entries(ar)]) {
-    assert.doesNotMatch(text, /[\u0660-\u0669\u06F0-\u06F9]/, key);
+    for (const form of forms(text)) assert.doesNotMatch(form, /[\u0660-\u0669\u06F0-\u06F9]/, key);
   }
 });
 

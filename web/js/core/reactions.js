@@ -267,6 +267,11 @@ export function createReactions({ random = Math.random } = {}) {
     },
     /** Something else was asked for. */
     stop: drop,
+    /** A clean slate, facing forward. */
+    forgive() {
+      temper.reset();
+      drop();
+    },
 
     /** What to show, with ages in seconds, and how he feels. */
     view(time) {

@@ -2,17 +2,20 @@ import { isBlocked } from './core/blocker.js';
 import { createFocus } from './core/focus.js';
 import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
+import { TOM } from './core/cat-config.js';
+import { sameCat } from './core/draft.js';
 import { createBlocking } from './ui/blocking.js';
 import { createDesktop } from './ui/desktop.js';
-import { getLanguage, onLanguageChange, preferredLanguage, setLanguage, setName, t } from './ui/i18n.js';
+import { getLanguage, onLanguageChange, preferredLanguage, setCat, setLanguage, t } from './ui/i18n.js';
 import { listen } from './ui/input.js';
+import { createMaker } from './ui/maker.js';
 import { createTimer } from './ui/timer.js';
 import { createTom } from './ui/tom.js';
 
 const find = (selector) => document.querySelector(selector);
 const store = createStore();
 const focus = createFocus({ store });
-const cat = await store.get('cat');
+let cat = await store.get('cat') ?? TOM;
 const settings = await store.get('settings') ?? DEFAULT_SETTINGS;
 
 /* ---------- Language ---------- */
@@ -27,14 +30,13 @@ for (const button of languages) {
     await store.set('settings', { ...(await store.get('settings') ?? DEFAULT_SETTINGS), language: getLanguage() });
   });
 }
-setName(cat?.name);
+setCat(cat);
 
 /* ---------- Tom and his desktop ---------- */
 
 const head = find('.pet');
-const tom = createTom({
-  place: find('.tom'), head, look: cat ?? {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
-});
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const tom = createTom({ place: find('.tom'), head, look: cat, reducedMotion });
 listen({ tom, area: find('.scene'), head });
 
 const desktop = createDesktop({ dock: find('.dock'), windows: find('.scene'), onChange: enforce });
@@ -55,6 +57,34 @@ function enforce() {
   });
 }
 
+/* ---------- The cat maker ---------- */
+
+/** Show another cat, with his name and he or she in every text. */
+function useCat(next) {
+  if (sameCat(cat, next)) return;
+  cat = next;
+  tom.setLook(cat);
+  setCat(cat);
+  setLanguage(getLanguage());
+}
+const loadCat = async () => useCat(await store.get('cat') ?? TOM);
+const maker = createMaker({
+  dialog: find('.maker'),
+  reducedMotion,
+  onOpen: (open) => tom.rest(open),
+  async onSave(next) {
+    await store.set('cat', next);
+    useCat(next);
+  },
+});
+const openMaker = find('[data-open="maker"]');
+openMaker.addEventListener('click', () => maker.open(cat));
+function makerDuring(focusing) {
+  openMaker.disabled = focusing;
+  find('[data-open="note"]').hidden = !focusing;
+  maker.setBusy(focusing);
+}
+
 /* ---------- Timer ---------- */
 
 const timer = createTimer({
@@ -64,6 +94,7 @@ const timer = createTimer({
   onState({ session }, time) {
     tom.setTime(time);
     tom.setSession(session?.kind === 'focus');
+    makerDuring(session?.kind === 'focus');
     tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
     blocking.sessionChanged();
     enforce();
@@ -101,7 +132,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm()]);
+const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm(), loadCat()]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 

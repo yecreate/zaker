@@ -5,6 +5,7 @@ import { coatOf, marks } from './coat.js';
 import { between, FLOOR, leanAt, mix, ramp, samplePath, smoothPath, uniqueId } from './shapes.js';
 import { earOutlineAt, earsBehind, earsFrame, earsInFront, slide, snoutAt } from './turn.js';
 import { wear, wearFrame } from './wear.js';
+import { wrapFrame, wrapping, wrappingMarkup } from './wrap.js';
 
 const SCALE = 0.69;
 const PLACE = [93, 40.9];
@@ -180,37 +181,50 @@ function eye(look, side) {
   </g>`;
 }
 
+const saved = new WeakMap();
+/** The markings on his face and on the back of his head, ready to go around it. */
+function headShapes(look) {
+  if (!saved.has(look)) {
+    const { edges: { head } } = formOf(look);
+    const [face, crown] = ['face', 'crown'].map((place) => wrapping(marks(look, place), head, 0.2));
+    saved.set(look, { face, crown, edges: head });
+  }
+  return saved.get(look);
+}
 /** His markings, cut off at the edge of his head, and his outline over them. */
 function headMarks(look, skull) {
-  const [face, crown] = [marks(look, 'face'), marks(look, 'crown')];
-  if (!face && !crown) return part('markFace') + part('markCrown');
+  const { face, crown } = headShapes(look);
+  if (face.length + crown.length === 0) return '';
   const id = uniqueId('skull');
-  return `<clipPath id="${id}"><path d="${skull}"/></clipPath><g clip-path="url(#${id})">${part('markFace', face)}${part('markCrown', crown)}</g>
+  return `<clipPath id="${id}"><path d="${skull}"/></clipPath><g clip-path="url(#${id})">${wrappingMarkup('crown', crown)}${wrappingMarkup('mask', face)}</g>
     <path class="outline" d="${skull}"/>`;
 }
 
 export function headMarkup(look) {
   const [, ears] = earsOf(look);
   const { skull, chinShade } = formOf(look);
+  const { muzzle, noForehead } = coatOf(look);
   const ear = (side) => part(`ear${side}`, earMarkup(ears));
   const edge = uniqueId('edge');
   const freckles = `<g class="freckles">${FRECKLES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>`;
   const whiskers = `<g class="whiskers">${WHISKERS.map((d) => `<path d="${d}"/>`).join('')}</g>`;
   return `<g class="head" data-part="head">
     ${part('earTurnLeft', ear('Left'))}${part('earTurnRight', mirror(ear('Right')))}
-    ${earsBehind(ears)}<ellipse data-part="snout" class="fur" cy="330" rx="60" ry="50"/>
+    ${earsBehind(ears)}<ellipse data-part="snout" class="${muzzle === 'fur' ? 'fur' : `snout mark-${muzzle}`}" cy="330" rx="60" ry="50"/>
     <path class="fur" d="${skull}"/>${headMarks(look, skull)}<path data-part="chinShade" class="shade" d="${chinShade}"/>
     <clipPath id="${edge}"><path d="${skull}"/></clipPath>
     ${part('face', `<g data-part="onSkull" data-edge="url(#${edge})">${
-      part('forehead', coatOf(look).noForehead ? '' : '<path class="stripe" d="M284 150V174M300 146V178M316 150V174"/>')
+      part('forehead', noForehead ? '' : '<path class="stripe" d="M284 150V174M300 146V178M316 150V174"/>')
       + part('eyeLeft', eye(look, -1)) + part('eyeRight', eye(look, 1))}</g>`
       + part('muzzle', '<path class="stripe" d="M281 268Q276 288 279 300M319 268Q324 288 321 300"/>'
         + `<path class="nose" d="${NOSE}"/><path class="mouth" d="${MOUTH}"/>`
         + '<path class="stripe" d="M282 372Q300 380 318 372"/>')
       + part('frecklesLeft', freckles) + part('frecklesRight', mirror(freckles))
       + part('whiskersLeft', whiskers) + part('whiskersRight', mirror(whiskers)))}
-    ${earsInFront()}${wear(look).head}</g>`;
+    ${earsInFront()}</g>`;
 }
+/** What he wears on his head goes over everything, also from behind. */
+export const headwearMarkup = (look) => (wear(look).head ? `<g class="head" data-part="headwear">${wear(look).head}</g>` : '');
 
 /** Drawn separately so it can lie on top of the paw he is washing. */
 export const tongueMarkup = () => part('tongue', `<path data-part="tongueShape" class="tongue" d="${TONGUE}"/>`);
@@ -226,6 +240,7 @@ export function headFrame(look, state, set, detail = () => 'full') {
   } = state;
   const place = placed(state);
   set('head', 'transform', place);
+  if (wear(look).head) set('headwear', 'transform', place);
   if (detail('turn', [yaw, headTurn, ...whiskers])) {
     // Only the ear on the near side visibly moves.
     set('earTurnLeft', 'transform', around(TURNING.forehead, Math.max(0, yaw) * 0.3));
@@ -239,11 +254,10 @@ export function headFrame(look, state, set, detail = () => 'full') {
     set('snout', 'opacity', headTurn > 0.01 && headTurn < 0.99 ? '1' : '0');
     set('snout', 'cx', snoutAt(headTurn).toFixed(2));
     set('chinShade', 'opacity', (1 - ramp(headTurn, 0.3, 0.6)).toFixed(2));
-    for (const [name, from] of [['markFace', 0], ['markCrown', Math.PI]]) {
-      const { transform, shown } = slide(CENTRE, 184, (yaw * Math.PI) / 180 + from - headTurn * Math.PI);
-      set(name, 'transform', transform);
-      set(name, 'opacity', shown);
-    }
+    const { face, crown, edges } = headShapes(look);
+    const head = { edges, yaw: (yaw * Math.PI) / 180, radius: 184 };
+    wrapFrame('mask', face, { ...head, angle: headTurn > 0.001 ? -headTurn * Math.PI : 0 }, set);
+    wrapFrame('crown', crown, { ...head, angle: headTurn < 0.999 ? (1 - headTurn) * Math.PI : 0 }, set);
     wearFrame(look, state, set);
   }
   set('earLeft', 'transform', `rotate(${left.toFixed(2)} 185 180)`);

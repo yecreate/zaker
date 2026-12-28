@@ -7,20 +7,29 @@ const languages = {
 };
 
 let current = 'en';
-let catName = '';
+let catNow = { name: '', gender: 'he' };
 const listeners = new Set();
 
 export const getLanguage = () => current;
 
-/** The cat's own name. Without one he is Tom / توم. */
-export const setName = (name) => { catName = name ?? ''; };
+/** The cat's own name, and he or she. Without a name he is Tom / توم. */
+export const setCat = ({ name, gender }) => { catNow = { name, gender }; };
+/**
+ * A name inside a sentence. Its direction is kept apart, so an Arabic name in English
+ * and an English name in Arabic both read correctly, whatever comes next to them.
+ */
+export const nameInText = (name) => (name ? `\u2068${name}\u2069` : languages[current].strings.tom);
 
-/** Translate a key, filling {placeholders} from values. {cat} is always his name. */
+/**
+ * Translate a key, filling {placeholders} from values. {cat} is his name unless values
+ * has another. A text can have two forms, { he, she }.
+ */
 export function t(key, values = {}) {
   const { strings } = languages[current];
-  const text = strings[key];
+  const found = strings[key];
+  const text = found?.[catNow.gender] ?? found;
   if (text === undefined) throw new Error(`Missing string: ${key}`);
-  const all = { cat: catName || strings.tom, ...values };
+  const all = { cat: nameInText(catNow.name), ...values };
   return text.replace(/\{(\w+)\}/g, (match, name) => all[name] ?? match);
 }
 

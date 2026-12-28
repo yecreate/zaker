@@ -1,0 +1,188 @@
+/* The cat maker. On laptops the cat is beside the options, on phones above them. */
+
+.maker {
+  --tom: min(430px, 46dvh, 36vw);
+  width: min(1120px, 100vw - 32px);
+  height: min(820px, 100dvh - 32px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #8d987c;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.maker[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.maker::backdrop { background: rgb(38 43 32 / 45%); }
+.maker p { margin: 0; }
+
+.maker > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-inline: 20px 6px;
+  background: #b9c4aa;
+}
+
+.maker h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; }
+.maker .maker-close { width: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; }
+.maker-close svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; }
+
+.maker-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+
+/* ---------- The cat ---------- */
+
+.maker-preview {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 16px;
+  background: #dbe4d0;
+}
+
+.maker-cat { position: relative; direction: ltr; user-select: none; -webkit-user-select: none; }
+.maker-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.maker [aria-disabled="true"] { color: var(--ink-soft); border-style: dashed; cursor: default; }
+
+/* ---------- Options ---------- */
+
+.maker-options {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 18px 20px 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+
+.maker-options:focus { outline: none; }
+.maker fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.maker legend, .maker-name label { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip, .file {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  line-height: 1.35;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.chip:hover, .file:hover { border-color: var(--olive); }
+.chip input, .file input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--olive); border-color: var(--olive); color: #fff; font-weight: 600; }
+.chip:has(:focus-visible), .file:has(:focus-visible) { outline: 3px solid var(--olive); outline-offset: 2px; }
+
+.ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
+.maker .ready button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; background: #fff; font-size: 0.875rem; }
+.ready .cat { height: 82px; }
+.maker .ready [aria-pressed="true"] { border-color: var(--olive); box-shadow: 0 0 0 2px var(--olive); }
+
+.maker-name { display: grid; }
+
+.maker input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #8d987c;
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+/* An empty name follows the language of the page, a written one its own letters. */
+[dir="rtl"] .maker #maker-name:placeholder-shown { direction: rtl; }
+
+.colour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding-block: 5px; }
+.colour + .chips { margin-block: 6px; }
+.swatches { display: flex; gap: 6px; }
+
+.maker .swatch, .maker input[type="color"] {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #8d987c;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.maker .swatch[aria-pressed="true"], .maker input[type="color"].chosen { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--olive); }
+
+/* Any other colour: his colour, in a ring of all colours. */
+.maker input[type="color"] {
+  appearance: none;
+  border-color: transparent;
+  background: conic-gradient(#d9534f, #e3a92f, #6fae6a, #5b9fd0, #8a5fa0, #d9534f) border-box;
+  overflow: hidden;
+}
+
+.maker input[type="color"]::-webkit-color-swatch-wrapper { padding: 5px; }
+.maker input[type="color"]::-webkit-color-swatch { border: 2px solid #fff; border-radius: 50%; }
+.maker input[type="color"]::-moz-color-swatch { margin: 5px; border: 2px solid #fff; border-radius: 50%; }
+
+.hint { color: var(--ink-soft); font-size: 0.875rem; }
+.hint:not(:empty) { margin-bottom: 8px; }
+label.hint { display: block; margin-top: 12px; }
+.hint.problem { color: #8c2f28; }
+.row { display: flex; gap: 8px; }
+.row + .hint { margin-top: 8px; }
+.file + .hint:not(:empty) { margin-top: 8px; }
+.maker .row input { font-size: 0.9375rem; text-overflow: ellipsis; }
+.row button { flex: none; }
+
+[data-maker="photo"] { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
+.photo { position: relative; direction: ltr; line-height: 0; }
+.photo canvas { max-width: 100%; max-height: 320px; border-radius: 9px; cursor: crosshair; touch-action: manipulation; }
+.photo i { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1.5px #262b20; pointer-events: none; }
+
+/* ---------- Saving ---------- */
+
+.maker > footer { padding: 10px 20px; border-top: 1px solid var(--line); }
+.maker > footer div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.maker > footer p { margin-inline-end: auto; font-weight: 600; }
+.maker > footer .primary { min-width: 140px; }
+
+/* ---------- Phones and tablets held upright ---------- */
+
+@media (max-width: 720px) and (min-height: 480px), (max-width: 1000px) and (orientation: portrait) {
+  .maker { --tom: clamp(150px, 27dvh, 340px); width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .maker-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .maker-preview { gap: 8px; padding: 10px 8px 8px; }
+  .maker-options { padding: 14px 14px 20px; }
+  .maker > footer { padding: 8px 14px; }
+  .ready { display: flex; margin-inline: -14px; padding: 4px 14px 8px; overflow-x: auto; }
+  .maker .ready button { flex: 0 0 96px; }
+  .maker > footer .primary { flex: 1; }
+}
+
+@media (max-width: 480px) {
+  .maker-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+  .maker .maker-tools button { padding: 4px; font-size: 0.8125rem; line-height: 1.25; }
+}
+
+/* A phone on its side */
+@media (max-height: 479px) {
+  .maker { --tom: min(39dvh, 30vw); width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .maker-preview { gap: 6px; padding: 6px; }
+  .maker > header { min-height: 44px; }
+  .ready { display: flex; margin-inline: -20px; padding: 4px 20px 8px; overflow-x: auto; }
+  .maker .ready button { flex: 0 0 96px; }
+  .maker > footer { padding: 4px 14px; }
+  .maker-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .maker .maker-tools button { padding: 2px 8px; font-size: 0.8125rem; line-height: 1.25; }
+}

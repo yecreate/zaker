@@ -108,6 +108,18 @@ export function tube(line, radius) {
 
 /* ---------- Turning drawn paths into points, so they can bend ---------- */
 
+/** The same path with H and V written as L, so every command has whole points. */
+export function wholePoints(d) {
+  let at = [0, 0];
+  return d.replace(/([MLCQHV])([^A-Z]*)/g, (_, command, text) => {
+    const n = text.match(/-?[\d.]+/g).map(Number);
+    if (command === 'H') at = [n[0], at[1]];
+    else if (command === 'V') at = [at[0], n[0]];
+    else at = n.slice(-2);
+    return command === 'H' || command === 'V' ? `L${at.join(' ')}` : `${command}${text}`;
+  });
+}
+
 /** Evenly spaced points along a path made of absolute M, L, C and Q commands. */
 export function samplePath(d, count) {
   const dense = [];

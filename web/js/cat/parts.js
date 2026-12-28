@@ -3,14 +3,15 @@
 // and his curled tail are drawn by hand; the difference from a plain tube is kept
 // and faded out as he moves away from that pose.
 import { formOf, reshape } from './build.js';
-import { coatOf, legBands, marks, tailBands } from './coat.js';
+import { coatOf, drawn, legBands, marks, tailBands } from './coat.js';
 import {
   between, clamp, curve, ease, FLOOR, mix, outlinePath, ramp, samplePath, smoothPath, STEPS, tube, uniqueId,
 } from './shapes.js';
 import {
-  backMarkup, bodyTurnFrame, sideways, thighMarkup, thighOverMarkup,
+  backMarkup, bodyTurnFrame, shoulderMarkup, sideways, thighMarkup, thighOverMarkup,
 } from './turn.js';
 import { wear } from './wear.js';
+import { wrapFrame, wrapping, wrappingMarkup } from './wrap.js';
 
 const number = (value) => value.toFixed(2);
 const line = (d) => `<path class="outline" d="${d}"/>`;
@@ -31,49 +32,107 @@ export function bodyOutline(look, { curl }) {
 const BIB = 'M214 322C228 372 246 432 266 470C278 494 290 510 300 520C310 510 322 494 334 470C354 432 372 372 386 322Z';
 const RUFF = 'M206 318C194 338 200 362 216 372C208 392 222 410 240 412C240 432 256 446 272 446C278 464 290 474 300 478C310 474 322 464 328 446C344 446 360 432 360 412C378 410 392 392 384 372C400 362 406 338 394 318Z';
 const BELLY = 'M300 500C262 540 240 600 248 680H352C360 600 338 540 300 500Z';
-const bib = (look, { fluffy, widen }) => {
-  const { chest } = coatOf(look);
-  if (!chest) return '';
-  const d = reshape(fluffy ? RUFF : BIB, widen);
-  return `<path class="mark-${chest}" d="${d}"/>${fluffy ? `<path class="outline thin" d="${d.replace('Z', '')}"/>` : ''}`
-    + `<path class="shade" d="${reshape(NECK_SHADE, widen)}"/>`;
-};
+
+const saved = new WeakMap();
+/** His markings on his front and back, and what lies over his legs, ready to go around him. */
+function coatShapes(look) {
+  if (!saved.has(look)) {
+    const { edges: { sitting }, fluffy, widen } = formOf(look);
+    const { belly, chest } = coatOf(look);
+    const fit = (d, name, open) => ({ d: reshape(d, widen), name, open });
+    const bib = marks(look, 'over', widen);
+    if (chest) {
+      const d = fluffy ? RUFF : BIB;
+      bib.push(fit(d, `mark-${chest}`), fit(NECK_SHADE, 'bib-shade'));
+      if (fluffy) bib.push(fit(d.replace('Z', ''), 'bib-line', true));
+    }
+    saved.set(look, {
+      belly: wrapping(belly ? [fit(BELLY, 'mark-white')] : [], sitting),
+      front: wrapping(marks(look, 'front', widen), sitting), back: wrapping(marks(look, 'back', widen), sitting), bib: wrapping(bib, sitting),
+      lying: marks(look, 'lying', formOf(look).lie),
+    });
+  }
+  return saved.get(look);
+}
+
+/** Whether he has markings on his body. */
+export const hasCoat = (look) => ['belly', 'front', 'back', 'lying'].some((place) => coatShapes(look)[place].length > 0);
 
 /** His markings, cut off at the edge of his body, and his outline over them. */
-function bodyMarks(look, { widen }) {
-  const front = `${coatOf(look).belly ? `<path class="mark-white" d="${reshape(BELLY, widen)}"/>` : ''}${marks(look, 'front', (d) => reshape(d, widen))}`;
-  const back = marks(look, 'back', (d) => reshape(d, widen));
+function bodyMarks(look, coatId) {
+  const {
+    belly, front, back, lying,
+  } = coatShapes(look);
+  if (!hasCoat(look)) return '<g data-part="bodyEdge"></g><g data-part="bodyLine"></g>';
   const id = uniqueId('body');
-  const any = front || back;
-  return `${any ? `<clipPath id="${id}"><path data-part="bodyEdge"/></clipPath>` : '<g data-part="bodyEdge"></g>'}
-    <g${any ? ` clip-path="url(#${id})"` : ''}><g data-part="markFront">${front}</g><g data-part="markBack">${back}</g></g>
-    ${any ? '<path data-part="bodyLine" class="outline"/>' : '<g data-part="bodyLine"></g>'}`;
-}
-function lyingMarks(look, { curled, lie }) {
-  const content = marks(look, 'lying', (d) => reshape(d, lie));
-  if (!content) return '';
-  const id = uniqueId('lying');
-  return `<clipPath id="${id}"><path d="${curled}"/></clipPath><g clip-path="url(#${id})">${content}</g><path class="outline" d="${curled}"/>`;
+  return `<clipPath id="${id}"><path data-part="bodyEdge"/></clipPath><g clip-path="url(#${id})">
+    <g data-part="upright">${wrappingMarkup('belly', belly)}<g id="${coatId}">${wrappingMarkup('front', front)}${wrappingMarkup('back', back)}</g></g>
+    <g data-part="lying">${drawn(lying)}</g></g><path data-part="bodyLine" class="outline"/>`;
 }
 
-export function bodyMarkup(look) {
+export function bodyMarkup(look, coatId) {
   const form = formOf(look);
-  return `<g data-part="bodyWhole"><path data-part="body" class="fur"/>
-  <g data-part="bodyDetail">${bodyMarks(look, form)}<path data-part="neckShade" class="shade" d="${reshape(NECK_SHADE, form.widen)}"/><g data-part="thighs">${thighMarkup()}</g></g>
-  <g data-part="haunch">${lyingMarks(look, form)}${line(form.haunch)}${wear(look).lying}</g></g>`;
+  return `<g data-part="bodyWhole"><path data-part="body" class="fur"/>${bodyMarks(look, coatId)}
+  <g data-part="bodyDetail"><path data-part="neckShade" class="shade" d="${reshape(NECK_SHADE, form.widen)}"/><g data-part="thighs">${thighMarkup()}</g></g>
+  <g data-part="haunch">${line(form.haunch)}</g><g data-part="wornLying">${wear(look).lying}</g></g>`;
 }
 
 /** Everything that lies over the legs: chest fur, then what he wears around his neck. */
-export const chestMarkup = (look) => `<g data-part="chest"><g data-part="chestFur">${marks(look, 'over', (d) => reshape(d, formOf(look).widen))}${bib(look, formOf(look))}${stripe(CHEST)}</g>${
-  backMarkup()}${thighOverMarkup()}${reshape(wear(look).chest, formOf(look).widen)}<g data-part="bell">${wear(look).hanging}</g></g>`;
+export const chestMarkup = (look, coatId) => `<g data-part="chest">${shoulderMarkup(hasCoat(look) && coatId)}<g id="${coatId}-bib">${wrappingMarkup('bib', coatShapes(look).bib)}</g><g data-part="chestFur">${stripe(CHEST)}</g>${
+  backMarkup()}${thighOverMarkup(hasCoat(look) && coatId)}${reshape(wear(look).chest, formOf(look).widen)}<g data-part="bell">${wear(look).hanging}</g></g>`;
+
+/** Where a paw in front of him starts, his chest stays on top, so it isn't cut off. */
+export function chestOverMarkup(look, coatId) {
+  if (coatShapes(look).bib.length === 0) return '';
+  const id = uniqueId('root');
+  return `<clipPath id="${id}">${['left', 'right'].map((side) => `<circle data-part="${side}Root" r="46"/>`).join('')}</clipPath>
+    <g data-part="chestOver" clip-path="url(#${id})"><use href="#${coatId}-bib"/></g>`;
+}
+export function chestOverFrame(look, { left, right }, set) {
+  if (coatShapes(look).bib.length === 0) return;
+  const over = left.over > 0.02 || right.over > 0.02;
+  set('chestOver', 'opacity', over ? '1' : '0');
+  if (!over) return;
+  for (const [side, leg] of [['left', left], ['right', right]]) {
+    const [x, y] = leg.over > 0.02 ? leg.line[0] : [-999, -999];
+    set(`${side}Root`, 'cx', number(x));
+    set(`${side}Root`, 'cy', number(y));
+  }
+}
+
+/** Everything that goes around him when he turns his body. */
+function coatFrame(look, { curl, bodyTurn }, outline, set) {
+  const {
+    belly, front, back, bib,
+  } = coatShapes(look);
+  const { edges: { sitting, side }, points } = formOf(look);
+  const far = sideways(bodyTurn);
+  const edges = far < 0.001 ? sitting : (y) => between([sitting(y)], [side(y)], far)[0];
+  const angle = bodyTurn < 0.001 ? 0 : -bodyTurn * Math.PI;
+  wrapFrame('belly', belly, { angle, edges }, set);
+  wrapFrame('front', front, { angle, edges }, set);
+  wrapFrame('back', back, { angle: angle && bodyTurn > 0.999 ? 0 : angle + Math.PI, edges }, set);
+  wrapFrame('bib', bib, { angle, edges }, set);
+  bib.forEach(({ name }, i) => { if (name === 'bib-shade') set(`bib${i}`, 'opacity', number(1 - ramp(bodyTurn, 0.2, 0.6))); });
+  if (!hasCoat(look)) return;
+  set('shoulder', 'opacity', bodyTurn > 0.999 ? '0' : number(ramp(bodyTurn, 0.14, 0.32)));
+  // Lying down, one coat fades into the other while his back gets lower.
+  set('upright', 'opacity', number(1 - ramp(curl, 0.1, 0.6)));
+  set('lying', 'opacity', number(ramp(curl, 0.25, 0.7)));
+  if (curl < 0.001) return;
+  const height = (list) => FLOOR - Math.min(...list.map(([, y]) => y));
+  const now = curl > 0.999 ? points.curled : outline;
+  set('lying', 'transform', `translate(0 ${FLOOR}) scale(1 ${(height(now) / height(points.curled)).toFixed(3)}) translate(0 ${-FLOOR})`);
+}
 
 /** curl goes from sitting (0) to lying curled up (1); rise is how far a breath lifts him. */
 export function bodyFrame(look, { curl, thighs, bodyTurn, rise = 0 }, set) {
   const { body, curled, points } = formOf(look);
   const upright = number(1 - ramp(curl, 0.02, 0.3));
   let outline = body;
+  const halfway = curl > 0.001 && curl < 0.999 ? between(points.sitting, points.curled, curl) : [];
   if (curl > 0.999) outline = curled;
-  else if (curl > 0.001) outline = `${smoothPath(between(points.sitting, points.curled, curl))}Z`;
+  else if (curl > 0.001) outline = `${smoothPath(halfway)}Z`;
   else if (bodyTurn > 0.001 && bodyTurn < 0.999) outline = `${smoothPath(between(points.sitting, points.side, sideways(bodyTurn)))}Z`;
   set('body', 'd', outline);
   set('bodyEdge', 'd', outline);
@@ -85,7 +144,9 @@ export function bodyFrame(look, { curl, thighs, bodyTurn, rise = 0 }, set) {
   set('thighs', 'opacity', number(clamp(thighs)));
   set('haunch', 'opacity', number(ramp(curl, 0.75, 1)));
   set('neckShade', 'opacity', number(1 - ramp(bodyTurn, 0.2, 0.6)));
+  if (wear(look).lying) set('wornLying', 'opacity', number(ramp(curl, 0.4, 0.75)));
   bodyTurnFrame(formOf(look), { bodyTurn }, set);
+  coatFrame(look, { curl, bodyTurn }, halfway, set);
 }
 
 /* ---------- Legs ---------- */
@@ -361,7 +422,8 @@ export function tailFrame(look, state, set, detail) {
   const shown = {
     tailBack: around > 0.98 || tailTurn > 0.5 ? '0' : '1',
     // From behind, his tail starts on our side of him.
-    tailFront: number(clamp(ramp(around, 0.3, 0.75) + ramp(tailTurn, 0, 0.4))),
+    // A coloured tail changes places quickly, because it would look see-through.
+    tailFront: number(clamp(ramp(around, ...(coatOf(look).white ? [0.3, 0.75] : [0.46, 0.56])) + ramp(tailTurn, 0, 0.4))),
   };
   const path = outlinePath(tailOutline(look, state), detail);
   const drawn = bands.length > 0 ? tailBands(bands, middleOf(look, state), 1.5 * TAILS[look.tail].middle * formOf(look).tail) : [];

@@ -1,6 +1,7 @@
 // The outlines that his build, face and fur change. Tom's approved shapes are the
 // starting point: with his own options they come out exactly as they were drawn.
 import { ease, FLOOR, mix, ramp, samplePath, smoothPath, spaced } from './shapes.js';
+import { widths } from './wrap.js';
 
 const CENTRE = 300;
 
@@ -108,7 +109,10 @@ function make({ build, face, fur }) {
     const [atHead] = narrow([x, (y - 40.9) / 0.69]);
     return [mix(atHead, widen([x, y])[0], ramp(y, 262, 326)), y];
   };
+  const skullPoints = samplePath(skull, fluffy ? 61 : 25).slice(1);
   return {
+    // How wide he is at every height, for the markings that go around him.
+    edges: { sitting: widths(sitting), side: widths(side), head: widths(skullPoints) },
     fluffy, widen, narrow, lie,
     body: drawn(BODY, sitting, widen),
     curled: drawn(CURLED, curled, lie),
@@ -119,7 +123,7 @@ function make({ build, face, fur }) {
       left: samplePath(thigh.left, 15), right: samplePath(thigh.right, 15).reverse(), side: samplePath(reshapeIf(SIDE_HAUNCH, widen), 15),
     },
     skull,
-    skullPoints: samplePath(skull, fluffy ? 61 : 25).slice(1),
+    skullPoints,
     chinShade: reshapeIf(CHIN_SHADE, narrow),
     neck: narrow === same && widen === same && !fluffy ? NECK : reshape(fluffy ? FLUFFY_NECK : NECK, nape),
     cheek: narrow === same ? CHEEK : reshape(CHEEK, nape),

@@ -6,7 +6,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 
 | Part | Choices |
 |---|---|
-| Name, he/she | Up to 20 characters. Texts that depend on he/she have both forms, mostly in Arabic (قفل / قفلت). |
+| Name, he/she | Up to 20 characters, counted as people do: an emoji is one. Texts that depend on he/she have both forms, mostly in Arabic (قفل / قفلت). |
 | Build | Slim, regular (Tom's) or chunky. Changes the body, hips and legs, never the head. |
 | Face | Full (Tom's) or slim, with smaller cheeks and a narrower jaw. The eyes stay in the same place. |
 | Fur | Short, or fluffy: fuller cheeks, chest and tail with soft, rounded tufts, no spikes. |
@@ -19,7 +19,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 | Tail | Thick (Tom's), slim or short. |
 | Accessory | None, bell collar, scarf, headphones or beanie, in any colour. One at a time. |
 
-- Markings are drawn for the front, the back and lying down. On the legs, the tail and the long paw they bend along.
+- Markings are drawn for the front, the back and lying down. On the legs, the tail and the long paw they bend along. When he turns, body and head markings go around him, and front and back meet at his side.
 - **Dark fur:** the outline, mouth, closed eyes and whiskers get lighter by themselves, based on the fur right behind them. Pure black becomes a very dark grey. Tests check the contrast on light and dark backgrounds.
 
 ## Using it
@@ -30,7 +30,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 - **Random cat** keeps the name and he/she.
 - **Undo** covers every change since opening, including random cats and pasted codes.
 - Changes apply only after Save. Closing with unsaved changes asks first.
-- Closed during a focus session, open during breaks.
+- Closed during a focus session, open during breaks. If focus starts on another tab, it closes, and unsaved changes are still there the next time.
 
 ## Names
 
@@ -46,7 +46,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 ## Sharing codes
 
 - Text to copy and paste, about 60 characters for a typical cat. It holds only the design, the name and he/she, and works without a server.
-- It has a version number, a typo check and room for new options, so today's codes still work in later versions.
+- It has a version number, a typo check and room for new options, so today's codes still work in later versions. The numbers in `core/cat-share.js` are never changed or reused, and tests keep three codes from the first version.
 - Pasted codes are untrusted. Every value is checked, nothing is inserted as HTML, and overlong codes are refused.
 - A pasted code only fills the preview until Save. A bad code changes nothing and shows a short message.
 
@@ -57,8 +57,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 3. No suggested colours from the photo.
 4. One accessory at a time.
 5. One name for both languages.
-6. During the turn, body patches fade at the edge instead of wrapping fully around.
-7. Closed during a focus session.
+6. Closed during a focus session.
 
 ## Build order
 
