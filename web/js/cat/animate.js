@@ -7,7 +7,7 @@ import { createMarks } from './marks.js';
 import { createMotion } from './motion.js';
 import { swing as swingLimb } from './parts.js';
 import { armLine, pose } from './poses.js';
-import { feel, reactTo } from './react.js';
+import { feel, pet, reactTo } from './react.js';
 import { clamp, mix, ramp } from './shapes.js';
 
 const { PI, cos, hypot, sin } = Math;
@@ -18,7 +18,7 @@ const SPEEDS = {
   ears: 9, glare: 6, closed: 7, tongue: 12,
   left: 6.5, right: 6.5, lift: 26, thighs: 6, hind: 3.6, curl: 2.8, sink: 3.2,
   tailBase: 2.6, tailSteps: 2.6, wrap: 2.5,
-  headTurn: 2.4, bodyTurn: 2.2, tailTurn: 2.4, cross: 12,
+  headTurn: 2.4, bodyTurn: 2.2, tailTurn: 2.4, cross: 12, whiskers: 14, feet: 3, lean: 2.8,
   keyboard: 9, fish: 6, tap: 5, washing: 3.4, swinging: 1.6, breathing: 1.5,
 };
 const TAIL = [3.4, 2]; // at the base and at the tip, which follows later
@@ -66,8 +66,9 @@ export function createAnimator({ look, draw, random = Math.random }) {
   let struckAt = -9;
   let lift = [0, 0];
   let distracted = 0; // from 0 to 1, no blinking by habit while he reacts
-  let quicker = {}; // speeds that a reaction asks for
-  let wanted = {}; // marks that a reaction asks for
+  let quicker = {}; // speeds that being touched asks for
+  let markedAt; // where he was touched last
+  let wanted = {}; // marks that being touched asks for
 
   const plan = (name, after = 0) => {
     const [least, most, length] = HABITS[name];
@@ -111,7 +112,7 @@ export function createAnimator({ look, draw, random = Math.random }) {
 
   /** The pose he is heading for, before habits. */
   function target(scene) {
-    const { session, lookAt, reaction, still = false } = scene;
+    const { session, lookAt, reaction, petting, still = false } = scene;
     const shown = facing(scene, mood === 'longPaw' ? 'glare' : mood); // reachOut() draws the paw
     const goal = { ...pose(shown, look) };
     turnInOrder(goal, still);
@@ -119,7 +120,7 @@ export function createAnimator({ look, draw, random = Math.random }) {
 
     if (mood === 'typing') {
       goal.lift = time - struckAt < PAW_SETTLES ? lift : [0, 0];
-    } else if (shown === 'licking' && !still && !reaction) {
+    } else if (shown === 'licking' && !still && !reaction && !petting) {
       const lick = time % 7 < 5.6 ? 0.5 - 0.5 * cos((time % 7) * PI * 2 * 0.89) : 0;
       goal.tongue = lick;
       goal.nod += 5 * lick - 2;
@@ -146,16 +147,27 @@ export function createAnimator({ look, draw, random = Math.random }) {
     if (mood === 'glare' && time - moodSince < NOTICING) {
       Object.assign(goal, { glare: 0, drop: 0, ears: [4, 4] });
     }
-    if (reaction) {
-      ({ speeds: quicker, marks: wanted } = reactTo(goal, reaction, {
-        look, doing: shown, state, hand: scene.hand, still, towards: (at) => towards(at, eyesAt()),
-      }));
-    } else {
-      quicker = {};
-      wanted = {};
-      if (shown === 'sitting' || shown === 'hanging') feel(goal, scene.feeling);
-    }
+    touched(goal, scene, shown);
     return goal;
+  }
+
+  /** Petting first, then a reaction on top of it. Both can be there while one fades into the other. */
+  function touched(goal, { reaction, petting, mark, hand, still = false, room, feeling }, doing) {
+    const about = { look, doing, state, hand, still, towards: (at) => towards(at, eyesAt()) };
+    if (!reaction && !petting && (doing === 'sitting' || doing === 'hanging')) feel(goal, feeling);
+    const petted = petting ? pet(goal, petting, about) : {};
+    const reacted = reaction ? reactTo(goal, reaction, about) : {};
+    quicker = { ...petted.speeds, ...reacted.speeds };
+    if (mark) markedAt = mark.at;
+    const strongest = petting?.areas.reduce((best, area) => (area.strength > best.strength ? area : best));
+    const at = strongest?.at ?? reaction?.at ?? markedAt;
+    wanted = {
+      ...petted.marks, ...reacted.marks,
+      purr: Math.max(petted.marks?.purr ?? 0, reacted.marks?.purr ?? 0),
+      at: mark?.at ?? at,
+      annoyedAt: reaction?.at ?? at,
+      mark, room, middle: eyesAt()[0], face: ['cheek', 'chin', 'whiskers'].includes(strongest?.area),
+    };
   }
 
   /** Replace one front leg with the long paw. */
@@ -250,8 +262,9 @@ export function createAnimator({ look, draw, random = Math.random }) {
     /**
      * Move everything on by dt seconds. scene has: mood (a pose name), session
      * (whether one is running), lookAt ([x, y] on his canvas), button ({ at, radius }
-     * of the window to close), onTap, reaction, feeling and away (how he takes being
-     * touched), hand (where the cursor or finger is) and still (reduced motion).
+     * of the window to close), onTap, reaction, petting, mark, feeling and away (how he
+     * takes being touched, see core/reactions.js), hand (where the cursor or finger is),
+     * room (how far marks stay from a finger) and still (reduced motion).
      * Returns the seconds until he needs another step; 0 means the next frame.
      */
     step(dt, scene) {
@@ -268,17 +281,17 @@ export function createAnimator({ look, draw, random = Math.random }) {
 
       if (scene.still) {
         motion.jump({ ...goal, lift: [0, 0], swinging: 0, breathing: 0 });
-        draw({ ...state, ...marks.still(wanted, state) });
-        return reach ? 0 : scene.reaction ? 0.1 : 1;
+        draw({ ...state, ...marks.still(wanted) });
+        return reach ? 0 : scene.reaction || scene.petting ? 0.1 : 1;
       }
 
       const opening = goal.closed < state.closed && mood !== 'glare' && !reach;
       const moving = motion.step(goal, speedOf(reaching, opening), dt);
-      const floating = marks.step(dt, wanted, state);
-      draw({ ...alive(dt, Boolean(scene.reaction)), ...floating });
+      const floating = marks.step(dt, wanted);
+      draw({ ...alive(dt, Boolean(scene.reaction || scene.petting)), ...floating });
 
       const cycling = state.breathing + state.swinging + state.tap > 0.001 || state.washing > 0.001;
-      if (moving || marks.any || scene.reaction || reach || cycling || mood === 'typing') return 0;
+      if (moving || marks.any || scene.reaction || scene.petting || reach || cycling || mood === 'typing') return 0;
       const soonest = Math.min(...Object.values(habits).map(({ start }) => start)) - time;
       return Math.max(0, soonest);
     },

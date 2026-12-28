@@ -3,7 +3,7 @@
 // and his curled tail are drawn by hand; the difference from a plain tube is kept
 // and faded out as he moves away from that pose.
 import {
-  between, clamp, curve, ease, mix, outlinePath, ramp, samplePath, smoothPath, spaced, STEPS, tube,
+  between, clamp, curve, ease, FLOOR, mix, outlinePath, ramp, samplePath, smoothPath, spaced, STEPS, tube,
 } from './shapes.js';
 import {
   backMarkup, bodyTurnFrame, SIDE, sideways, thighMarkup, thighOverMarkup,
@@ -21,7 +21,6 @@ const CURLED = 'M140 706L490 706C530 706 552 690 552 640C552 530 462 448 316 450
 const NECK_SHADE = 'M208.5 313.2Q300 365.2 391.5 313.2L391.5 295.2L208.5 295.2Z';
 const HAUNCH = 'M392 668C366 606 404 552 470 560';
 const CHEST = 'M262 383.2Q268 401.2 280 409.2M284 403.2Q290 425.2 300 433.2Q310 425.2 316 403.2M338 383.2Q332 401.2 320 409.2';
-const FLOOR = 706;
 
 // Both outlines in four matching pieces: his front, belly, back and neck. So his
 // belly stays on the ground while he lies down.
@@ -167,12 +166,18 @@ const HIND = {
   hindRight: { out: curve([[388, 622], [460, 646], [522, 692]]), tucked: curve([[378, 622], [388, 640], [394, 652]]) },
 };
 
+/** The line of one hind leg. A foot that is pulled in curls towards him. */
+export function hindLine({ hind, feet }, side) {
+  const { out, tucked } = Object.values(HIND)[side];
+  return between(tucked, out, hind * (1 - 0.42 * feet[side]));
+}
+
 /** Hind legs, tucked under him (0) or stretched out in front (1). */
-export function hindFrame(amount, set, detail) {
-  for (const [name, { out, tucked }] of Object.entries(HIND)) {
-    set(name, 'opacity', number(ramp(amount, 0, 0.25)));
-    if (amount < 0.001) continue;
-    const { outline, end, angle } = tube(between(tucked, out, amount), legRadius(SIZES.hind));
+export function hindFrame(state, set, detail) {
+  for (const [side, name] of Object.keys(HIND).entries()) {
+    set(name, 'opacity', number(ramp(state.hind, 0, 0.25)));
+    if (state.hind < 0.001) continue;
+    const { outline, end, angle } = tube(hindLine(state, side), legRadius(SIZES.hind));
     const path = outlinePath(outline, detail);
     set(`${name}Fur`, 'd', path);
     set(`${name}Line`, 'd', path);

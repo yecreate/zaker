@@ -16,7 +16,7 @@ export function listen({ tom, area, head }) {
   };
   document.addEventListener('keydown', (event) => {
     lastKey = performance.now();
-    if (!event.repeat) pressed();
+    if (!event.repeat && event.target !== head) pressed(); // petting him is not typing
   });
   // Phone keyboards often only report that the text changed.
   document.addEventListener('input', (event) => {

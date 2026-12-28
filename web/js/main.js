@@ -74,6 +74,18 @@ for (const button of document.querySelectorAll('[data-show]')) {
   button.addEventListener('click', () => tom.show(button.dataset.show));
 }
 
+/* ---------- Settings ---------- */
+
+const calm = find('[data-setting="calmTom"]');
+calm.addEventListener('change', async () => {
+  tom.setCalm(calm.checked);
+  await store.set('settings', { ...(await store.get('settings') ?? DEFAULT_SETTINGS), calmTom: calm.checked });
+});
+async function loadCalm() {
+  calm.checked = (await store.get('settings') ?? DEFAULT_SETTINGS).calmTom;
+  tom.setCalm(calm.checked);
+}
+
 /* ---------- Keeping time ---------- */
 
 const check = () => focus.check().catch(() => {});
@@ -89,7 +101,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), blocking.load()]);
+const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm()]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 

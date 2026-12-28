@@ -77,7 +77,14 @@ test('a damaged saved cat keeps its good parts and borrows the rest from Tom', (
   for (const [part, choices] of Object.entries(OPTIONS)) assert.ok(choices.includes(TOM[part]), part);
 });
 
+test('a calm Tom is off unless it was really chosen', () => {
+  assert.equal(DEFAULT_SETTINGS.calmTom, false);
+  assert.deepEqual([true, 'yes', 1, undefined].map((calmTom) => cleanSettings({ calmTom }).calmTom), [true, false, false, false]);
+});
+
 test('settings outside their limits fall back to 25 and 5 minutes', () => {
   assert.deepEqual(cleanSettings({ focusMinutes: 0, breakMinutes: 'x', language: 'fr' }), DEFAULT_SETTINGS);
-  assert.deepEqual(cleanSettings({ focusMinutes: 50, breakMinutes: 10, language: 'ar' }), { focusMinutes: 50, breakMinutes: 10, language: 'ar' });
+  assert.deepEqual(cleanSettings({ focusMinutes: 50, breakMinutes: 10, language: 'ar' }), {
+    focusMinutes: 50, breakMinutes: 10, language: 'ar', calmTom: false,
+  });
 });

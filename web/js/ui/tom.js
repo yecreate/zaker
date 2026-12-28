@@ -1,8 +1,8 @@
 // Puts Tom on the page: listens to what happens around him, chooses what he
 // does, and runs his animation only while something moves.
 import { createAnimator } from '../cat/animate.js';
-import { partAt } from '../cat/areas.js';
-import { onCanvas } from '../cat/head.js';
+import { finder } from '../cat/areas.js';
+import { headPoint, onCanvas } from '../cat/head.js';
 import { createCat } from '../cat/rig.js';
 import { createGestures } from '../core/gestures.js';
 import { mood } from '../core/mood.js';
@@ -11,6 +11,9 @@ import { createReactions } from '../core/reactions.js';
 const LOOKS_FOR = 2500; // how long he watches a mouse that stopped moving
 const DEMO = 9000;
 const LONGEST_STEP = 1 / 20; // after a pause he carries on instead of jumping ahead
+const SAME_FRAME = 14;
+const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for this long
+const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
 const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
 
 /** place is the element he sits in, head the button over his head for the keyboard. */
@@ -22,7 +25,10 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
 
   const signals = { activeAt: now() };
   let pointer = null; // { x, y, at } on the screen
+  let finger = false; // whether he was last touched by one
   let session = false;
+  let calm = false; // the setting for focus
+  let wantsToType; // when a key was pressed while he was being petted
   let distraction = null; // { button, onTap }
   let demo = null;
   let reacting = false;
@@ -40,10 +46,16 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
     return { scale, left: -x, top: -y, at: (px, py) => [(px - box.left) / scale + x, (py - box.top) / scale + y] };
   }
 
-  const find = (x, y, finger) => {
-    const { at, scale } = canvas();
-    return partAt(cat.look, animator.state, at(x, y), { finger, scale });
-  };
+  // A mouse can move many times between two frames, but he only moves once.
+  let looked = null; // { until, where, finders }
+  function find(x, y, byFinger) {
+    const time = now();
+    if (!looked || time > looked.until) looked = { until: time + SAME_FRAME, where: canvas(), finders: {} };
+    const { where: { at, scale }, finders } = looked;
+    const hand = byFinger ? 'finger' : 'mouse';
+    finders[hand] ??= finder(cat.look, animator.state, { finger: byFinger, scale });
+    return finders[hand](at(x, y));
+  }
   const gestures = createGestures({
     partAt: find, onTap: reactions.tap, onHold: reactions.hold, onStroke: reactions.stroke,
   });
@@ -63,9 +75,14 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   function scene(time, { scale, at }) {
     const name = currentMood(time);
     gestures.tick(time);
-    reactions.update({ activity: name, session, distracted: distraction !== null }, time);
-    const { reaction, awake, away, feeling } = reactions.view(time);
-    const held = Boolean(reaction) || awake;
+    reactions.update({ activity: name, session, distracted: distraction !== null, calm, pressed: gestures.pressed }, time);
+    const { reaction, petting, mark, awake, away, feeling } = reactions.view(time);
+    const fading = !petting || petting.areas.every(({ strength }) => strength < 0.3);
+    if (wantsToType !== undefined && !reaction && fading) {
+      if (time - wantsToType < KEEPS_KEYS) startTyping(time);
+      wantsToType = undefined;
+    }
+    const held = Boolean(reaction || petting) || awake;
     if (held && reacting) pause(time - last);
     reacting = held;
     const looking = pointer && time - pointer.at < LOOKS_FOR;
@@ -82,10 +99,25 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
       onTap: distraction?.onTap,
       hand: pointer ? at(pointer.x, pointer.y) : undefined,
       reaction,
+      petting,
+      mark,
+      room: ROOM[finger ? 'finger' : 'mouse'] / scale,
       feeling,
       away: away && !(demo && time < demo.until),
       still: reducedMotion.matches,
     };
+  }
+
+  function startTyping(time) {
+    signals.typedAt = time;
+    signals.activeAt = time;
+    reactions.typed(time);
+    animator.strike();
+  }
+  /** He finishes what you are doing with him before he types along. */
+  function inYourHands(time) {
+    const { reaction, petting } = reactions.view(time);
+    return (gestures.pressed || reactions.touched(time)) && Boolean(reaction || petting);
   }
 
   /** Keep the petting button over his head. */
@@ -110,6 +142,7 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
     last = time;
     animator.rest(passed - step);
     const wait = animator.step(step, next);
+    looked = null;
     followHead(where);
     const settled = wait > 0 && !moving && !gestures.pressed;
     moving = wait === 0;
@@ -134,11 +167,11 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
   return {
     /** A key was pressed. Which one is never passed on. */
     typed() {
+      const time = now();
       demo = null;
-      signals.typedAt = now();
-      reactions.stop();
-      animator.strike();
-      active();
+      if (!distraction && inYourHands(time)) wantsToType = time;
+      else startTyping(time);
+      wake();
     },
     /** A mouse that moves keeps him from dozing off, but doesn't wake him up. */
     watch(x, y) {
@@ -157,18 +190,23 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
     find,
     get busy() { return distraction !== null; },
     down(touch) {
+      finger = Boolean(touch.finger);
       const on = gestures.down({ ...touch, time: now() });
       if (on) wake();
       return on;
     },
-    move(touch) { gestures.move({ ...touch, time: now() }); },
+    move(touch) {
+      finger = Boolean(touch.finger);
+      gestures.move({ ...touch, time: now() });
+    },
     up(touch) {
       gestures.up({ ...touch, time: now() });
       wake();
     },
     /** One gentle stroke, for the keyboard. */
     pet() {
-      reactions.stroke({ part: 'head', side: 1, rough: false, lasting: 0, time: now() });
+      const at = headPoint(animator.state, [300, 180]);
+      reactions.stroke({ area: 'crown', side: 1, at, fur: [0, -1], way: [0, -12], rough: false, lasting: 0, time: now() });
       wake();
     },
 
@@ -183,6 +221,8 @@ export function createTom({ place, head, look, reducedMotion, now = () => perfor
       if (running !== session) active();
       session = running;
     },
+    /** Whether he hardly reacts to touch during focus. */
+    setCalm(value) { calm = value; },
     /** A break makes him stare at the tap: time to drink some water. */
     setBreak(startedAgo) {
       const since = startedAgo === undefined ? undefined : now() - startedAgo;

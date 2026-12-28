@@ -1,4 +1,4 @@
-// Turns touches into what they mean: a tap, a hold or a stroke, and on which part.
+// Turns touches into what they mean: a tap, a hold or a stroke, and on which area.
 // It gets places in screen pixels and times in milliseconds, from any platform.
 
 export const TAP_TIME = 300;
@@ -9,21 +9,20 @@ const RUBBED = 60; // without a button the mouse has to do more, or passing by w
 const BACK_AND_FORTH = 28;
 const TRAIL = 900;
 const ROUGH = 900; // pixels per second
-const QUICK = 1600; // taps within this time belong together
+const QUICK = 700; // taps that follow each other this quickly belong together
 const LET_GO = 450;
 
-/** A stroke that crosses a small part is meant for the big part around it. */
-const AROUND = { ear: 'head', nose: 'head', paw: 'belly' };
-
 /**
- * partAt(x, y, finger) says what is there, as { part, side }, or nothing.
- * onTap gets { part, side, quick }, onHold { part, side }, and onStroke
- * { part, side, rough, lasting } for every movement of a stroke.
+ * partAt(x, y, finger) says what is there, or nothing: { area, stroked, side, at, fur }.
+ * area is what a tap there means and stroked what a stroke means, which differ where
+ * two areas share one place for a finger. at and fur are passed on untouched.
+ * onTap gets { area, side, at, fur, quick }, onHold { area, side, at, fur }, and
+ * onStroke { area, side, at, fur, way: [x, y], rough, lasting } for every movement.
  */
 export function createGestures({ partAt, onTap, onHold, onStroke }) {
   let press = null;
   let trail = [];
-  let taps = [];
+  let taps = { count: 0, last: -Infinity };
   let strokeSince;
   let lastOn = -Infinity;
   let place = null;
@@ -33,33 +32,34 @@ export function createGestures({ partAt, onTap, onHold, onStroke }) {
     strokeSince = undefined;
     place = null;
   };
-  const sum = (list) => list.reduce((total, { moved }) => total + moved, 0);
 
   function move({ id, x, y, time, finger = false }) {
     if (press && id !== press.id) return;
     const on = partAt(x, y, finger);
     if (on) lastOn = time;
     if (!on && time - lastOn > LET_GO) return clear();
-    const moved = place ? Math.hypot(x - place.x, y - place.y) : 0;
+    const way = place ? [x - place.x, y - place.y] : [0, 0];
+    const moved = Math.hypot(...way);
     place = { x, y };
     if (press) press.moved += moved;
     trail = trail.filter((step) => time - step.time < TRAIL);
     if (!on) return;
-    trail.push({ time, moved, x, y, part: AROUND[on.part] ?? on.part, side: on.side });
+    trail.push({ time, moved, x, y });
 
-    const length = sum(trail);
+    const length = trail.reduce((total, step) => total + step.moved, 0);
     const [first] = trail;
     let stroking = press ? press.moved > DRAGGED : length > RUBBED && length - Math.hypot(x - first.x, y - first.y) > BACK_AND_FORTH;
     // Once he is being stroked, slowing down doesn't end it.
     if (strokeSince !== undefined && moved > 0) stroking = true;
     if (!stroking) return;
     strokeSince ??= time;
-    const far = {};
-    for (const step of trail) far[step.part] = (far[step.part] ?? 0) + step.moved;
-    const [part] = Object.entries(far).sort((a, b) => b[1] - a[1])[0];
+    const { area, stroked = area, side, at, fur } = on;
     onStroke({
-      part,
-      side: on.side,
+      area: stroked,
+      side,
+      at,
+      fur,
+      way,
       rough: length > 60 && (length / Math.max(120, time - first.time)) * 1000 > ROUGH,
       lasting: time - strokeSince,
       time,
@@ -81,13 +81,13 @@ export function createGestures({ partAt, onTap, onHold, onStroke }) {
     move,
     up({ id, time, cancelled = false }) {
       if (!press || id !== press.id) return;
-      const { on, moved, held } = press;
+      const { on: { area, side, at, fur }, moved, held } = press;
       const short = time - press.time < TAP_TIME && moved < SLOP;
       press = null;
       clear();
       if (cancelled || held || !short) return;
-      taps = [...taps.filter((tap) => time - tap < QUICK), time];
-      onTap({ ...on, quick: taps.length, time });
+      taps = { count: time - taps.last < QUICK ? taps.count + 1 : 1, last: time };
+      onTap({ area, side, at, fur, quick: taps.count, time });
     },
     /** Let time pass, so holding still can be noticed. */
     tick(time) {
@@ -97,7 +97,8 @@ export function createGestures({ partAt, onTap, onHold, onStroke }) {
       }
       if (!press || press.held || press.moved >= SLOP || time - press.time < HOLD_TIME) return;
       press.held = true;
-      onHold({ ...press.on, time });
+      const { area, side, at, fur } = press.on;
+      onHold({ area, side, at, fur, time });
     },
     get pressed() { return press !== null; },
     /** The mouse left, so the next stroke starts from nothing. */

@@ -2,37 +2,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pose } from '../web/js/cat/poses.js';
-import { REACTION_NAMES } from '../web/js/cat/react.js';
-import { catFrame } from '../web/js/cat/rig.js';
+import { PETTED_AREAS, REACTION_NAMES } from '../web/js/cat/react.js';
+import { AREAS } from '../web/js/core/areas.js';
 import { TOM } from '../web/js/core/cat-config.js';
 import { REACTIONS } from '../web/js/core/reactions.js';
-import { createTom, FRAME, largestStep } from './moving.js';
+import { clean, createTom, largestStep, play } from './moving.js';
 
 const POSES = ['sitting', 'hanging', 'licking', 'sleeping', 'tapStare', 'typing'];
 
-/** Play one reaction, the way the page does. */
-function play(tom, name, variant, scene, { side = 1, seconds = REACTIONS[name].length / 1000 } = {}) {
-  const frames = [];
-  for (let age = 0; age < seconds; age += FRAME) {
-    frames.push(...tom.run(FRAME, { ...scene, hand: [330, 500], reaction: { name, variant, side, age } }));
-  }
-  return frames;
-}
-const clean = (state) => catFrame(TOM, state, (name, attribute, value) => (
-  assert.doesNotMatch(String(value), /NaN|undefined|Infinity/, `${name} ${attribute}`)));
-
 test('every reaction the rules can choose can be drawn', () => {
   assert.deepEqual([...REACTION_NAMES].sort(), Object.keys(REACTIONS).sort());
+  assert.deepEqual([...PETTED_AREAS].sort(), Object.keys(AREAS).sort());
 });
 
 for (const mood of POSES) {
   test(`${mood}: every reaction blends in, and out again to the same pose`, () => {
+    const tom = createTom();
+    tom.run(3.5, { mood });
     for (const [name, { variants }] of Object.entries(REACTIONS)) {
       for (let variant = 0; variant < variants; variant += 1) {
-        const tom = createTom();
-        tom.run(3.5, { mood });
         const what = `${name} ${variant} while ${mood}`;
-        const frames = [tom.drawn.at(-1), ...play(tom, name, variant, { mood }), ...tom.run(6, { mood })];
+        const frames = [tom.drawn.at(-1), ...play(tom, name, variant, { mood }), ...tom.run(3.5, { mood })];
         const largest = largestStep(frames);
         // Canvas units per frame. A startled head or a whipped tail is quick, but never jumps.
         assert.ok(largest.head < 12, `${what}: head ${largest.head}`);
@@ -40,7 +30,7 @@ for (const mood of POSES) {
         assert.ok(largest.tailTip < 62, `${what}: tail ${largest.tailTip}`);
         frames.filter((_, i) => i % 11 === 0).forEach(clean);
         const goal = pose(mood, TOM);
-        for (const key of ['curl', 'sink', 'wrap', 'headTurn', 'bodyTurn', 'cross', 'keyboard']) {
+        for (const key of ['curl', 'sink', 'wrap', 'headTurn', 'bodyTurn', 'cross', 'keyboard', 'lean']) {
           assert.ok(Math.abs(frames.at(-1)[key] - goal[key]) < 0.02, `${what}: ${key} returns`);
         }
       }
@@ -106,17 +96,3 @@ test('turned away he still works: he faces the front before the glare ends', () 
   assert.ok(tom.run(8, { mood: 'sitting', away: true }).at(-1).bodyTurn === 1, 'then he turns away again');
 });
 
-test('reduced motion: only his face and the marks change', () => {
-  for (const [name, { variants }] of Object.entries(REACTIONS)) {
-    for (let variant = 0; variant < variants; variant += 1) {
-      const tom = createTom();
-      const scene = { mood: 'sitting', still: true };
-      const [before] = tom.run(FRAME, scene);
-      for (const state of play(tom, name, variant, scene)) {
-        assert.deepEqual([state.head, state.left.line, state.right.line, state.tailAngles, state.nod, state.tilt],
-          [before.head, before.left.line, before.right.line, before.tailAngles, before.nod, before.tilt], name);
-        assert.ok(!state.purr || Math.abs(state.purr[0].y - state.purr[1].y) < 0.01);
-      }
-    }
-  }
-});

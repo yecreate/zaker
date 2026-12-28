@@ -72,6 +72,7 @@ export default {
   showPaws: 'مدلّي إيديه',
   showWater: 'باصص للمية',
   pet: 'الطبطبة على {cat}',
+  calmTom: 'خلّي {cat} هادي وقت التركيز',
 
   dock: 'التطبيقات',
   notes: 'ملاحظات',

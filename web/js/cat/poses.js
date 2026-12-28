@@ -9,6 +9,7 @@ const TAILS = {
   typing: [[380, 634], [462, 660], [556, 654], [592, 566], [566, 486], [594, 420]],
   longPaw: [[380, 634], [462, 660], [562, 658], [608, 572], [588, 490], [622, 424]],
   hanging: [[440, 610], [508, 566], [544, 490], [534, 418], [520, 352], [546, 282]],
+  lifted: [[380, 634], [468, 658], [556, 634], [588, 548], [580, 458], [588, 366]],
   licking: [[220, 610], [138, 634], [44, 640], [8, 566], [34, 486], [6, 420]],
   tapStare: [[380, 634], [458, 660], [546, 654], [578, 566], [550, 486], [574, 420]],
   away: [[300, 618], [308, 672], [372, 700], [462, 698], [536, 668], [562, 598]],
@@ -24,6 +25,8 @@ TAILS.awayLeft = mirrored(TAILS.away);
 const OTHER_SIDE = { licking: 'typing', hanging: 'hangingLeft', away: 'awayLeft' };
 /** Where his tail goes when he whips it away from the side it has in a pose. */
 export const otherTail = (look, name) => tail(look, OTHER_SIDE[name] ?? 'licking');
+/** His tail up in the air, for when he likes being scratched at its base. */
+export const liftedTail = (look) => tail(look, 'lifted');
 /** A front leg: its line, whether he stands on it, and how much inner line is left out. */
 const leg = (points, { inner = 0, over = 0 } = {}) => ({ line: curve(points), stand: 0, inner, over });
 const standing = (side) => ({ line: standingLine[side], stand: 1, inner: 0, over: 0 });
@@ -39,6 +42,7 @@ const resting = (look) => ({
   glare: 0,
   closed: 0, // eyelids
   cross: 0, // cross-eyed
+  whiskers: [0, 0], // how far each side twitches
   tongue: 0,
   // Turning around, from facing us (0) to showing his back (1).
   headTurn: 0,
@@ -49,6 +53,8 @@ const resting = (look) => ({
   lift: [0, 0], // paws, while typing
   thighs: 1,
   hind: 0, // hind legs stretched out
+  feet: [0, 0], // each hind foot pulled in
+  lean: 0, // how far his shoulders go sideways, minus is left
   curl: 0, // lying curled up
   sink: 0, // how far he has slid down behind the window
   ...tailChain(look),

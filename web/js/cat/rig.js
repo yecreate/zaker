@@ -7,7 +7,7 @@ import {
 } from './parts.js';
 import { pose as poseNumbers, VIEW_BOX, WINDOW_EDGE } from './poses.js';
 import { fishTimer, HEARTS, keyboard, marks, marksFrame, tap } from './props.js';
-import { curve, ramp } from './shapes.js';
+import { curve, FLOOR, leanAt, ramp } from './shapes.js';
 import { napeFrame, napeMarkup } from './turn.js';
 
 const part = (name, content = '') => `<g data-part="${name}">${content}</g>`;
@@ -43,8 +43,10 @@ const visible = (value) => ramp(value, 0, 1).toFixed(2);
  * moves, or nothing if it doesn't need to be drawn again.
  */
 export function catFrame(look, state, set, detail = () => 'full') {
-  const { sink } = state;
-  set('low', 'transform', shift(0, sink));
+  const { sink, lean } = state;
+  const slant = leanAt(lean, FLOOR - 1);
+  set('low', 'transform', Math.abs(lean) < 0.01 ? shift(0, sink)
+    : `matrix(1 0 ${(-slant).toFixed(5)} 1 ${(slant * FLOOR).toFixed(2)} ${sink.toFixed(2)})`);
   // Sitting, he and his tail reach over the edge a little, so it hides them bit by bit.
   set('bodyShown', 'height', (900 + WINDOW_EDGE + 40 * (1 - ramp(sink, 0, 28)) - sink).toFixed(2));
   set('tailShown', 'height', (900 + WINDOW_EDGE + 90 * (1 - ramp(sink, 0, 110)) - sink).toFixed(2));
@@ -54,8 +56,8 @@ export function catFrame(look, state, set, detail = () => 'full') {
     const how = detail(side, [stand, inner, state.lift[i]], line);
     if (how) legFrame(side, { stand, inner, line: lifted(line, state.lift[i]) }, set, how);
   }
-  const hind = detail('hind', [state.hind]);
-  if (hind) hindFrame(state.hind, set, hind);
+  const hind = detail('hind', [state.hind, ...state.feet]);
+  if (hind) hindFrame(state, set, hind);
   const tail = detail('tail', [state.wrap, state.tailTurn, ...state.tailBase, ...state.tailAngles, ...state.tailSteps]);
   if (tail) tailFrame(look, state, set, tail);
   headFrame(look, state, set, detail);

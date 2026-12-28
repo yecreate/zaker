@@ -72,6 +72,7 @@ export default {
   showPaws: 'Hang paws',
   showWater: 'Water break',
   pet: 'Pet {cat}',
+  calmTom: 'Calm {cat} during focus',
 
   dock: 'Apps',
   notes: 'Notes',

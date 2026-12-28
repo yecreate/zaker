@@ -8,6 +8,12 @@ export const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, 
 /** Goes smoothly from 0 to 1 while value goes from one number to the other. */
 export const ramp = (value, from, to) => ease(clamp((value - from) / (to - from)));
 
+/** His floor. He leans by sliding sideways above it, more the higher up. */
+export const FLOOR = 706;
+const SHOULDERS = 415;
+/** How far something at this height moves when his shoulders lean this far. */
+export const leanAt = (lean, y) => (lean / SHOULDERS) * (FLOOR - y);
+
 /** How many steps a limb or a full tail is made of. */
 export const STEPS = 36;
 

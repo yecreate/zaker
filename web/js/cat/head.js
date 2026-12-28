@@ -1,6 +1,6 @@
 // Tom's approved head. Shapes are drawn on their own grid, centred on x = 300,
 // then placed on the body at one fixed size that is the same in every pose.
-import { between, mix, ramp, samplePath, smoothPath } from './shapes.js';
+import { between, FLOOR, leanAt, mix, ramp, samplePath, smoothPath } from './shapes.js';
 import { earOutlineAt, earsBehind, earsFrame, earsInFront, slide, snoutAt } from './turn.js';
 
 const SCALE = 0.69;
@@ -100,26 +100,41 @@ const TURNING = {
 /** How far his ears follow a small turn of the head. */
 const around = ([x, radius], yaw) => slide(x, radius, (yaw * Math.PI) / 180).transform;
 
-const placed = ({ head: [x, y], tilt, drop }) => (
-  `translate(${(PLACE[0] + x).toFixed(2)} ${(PLACE[1] + y).toFixed(2)}) scale(${SCALE}) `
+const HEIGHT = 250; // his head moves along with a lean as much as its middle does
+/** His body slants a little when he leans, but his head never does. */
+function upright(lean) {
+  if (Math.abs(lean) < 0.01) return '';
+  const slant = leanAt(lean, FLOOR - 1);
+  return `matrix(1 0 ${slant.toFixed(5)} 1 ${(leanAt(lean, HEIGHT) - slant * FLOOR).toFixed(2)} 0) `;
+}
+
+const placed = ({ head: [x, y], tilt, drop, lean }) => (
+  `${upright(lean)}translate(${(PLACE[0] + x).toFixed(2)} ${(PLACE[1] + y).toFixed(2)}) scale(${SCALE}) `
   + `translate(0 ${drop.toFixed(2)}) rotate(${tilt.toFixed(2)} ${CENTRE} 300)`
 );
 
 /** Where a point of the head is on Tom's canvas. */
-export const onCanvas = ({ head: [x, y], drop }, [hx, hy]) => [
-  PLACE[0] + x + hx * SCALE, PLACE[1] + y + (hy + drop) * SCALE,
+export const onCanvas = ({ head: [x, y], drop, lean }, [hx, hy]) => [
+  PLACE[0] + x + leanAt(lean, HEIGHT) + hx * SCALE, PLACE[1] + y + (hy + drop) * SCALE,
 ];
 
 /* ---------- Where things are, for touching them ---------- */
 
 /** A point of the head on Tom's canvas, exactly where it is drawn. */
-export function headPoint({ head: [x, y], tilt, drop, sink }, [hx, hy]) {
+export function headPoint({ head: [x, y], tilt, drop, sink, lean }, [hx, hy]) {
   const angle = (tilt * Math.PI) / 180;
   const [dx, dy] = [hx - CENTRE, hy - 300];
   return [
-    PLACE[0] + x + SCALE * (CENTRE + dx * Math.cos(angle) - dy * Math.sin(angle)),
+    PLACE[0] + x + leanAt(lean, HEIGHT) + SCALE * (CENTRE + dx * Math.cos(angle) - dy * Math.sin(angle)),
     PLACE[1] + y + sink + SCALE * (300 + drop + dx * Math.sin(angle) + dy * Math.cos(angle)),
   ];
+}
+/** The other way around: where a place on his canvas is on the grid of his head. */
+export function headLocal(state, [x, y]) {
+  const [ox, oy] = headPoint(state, [CENTRE, 300]);
+  const angle = (-state.tilt * Math.PI) / 180;
+  const [dx, dy] = [(x - ox) / SCALE, (y - oy) / SCALE];
+  return [CENTRE + dx * Math.cos(angle) - dy * Math.sin(angle), 300 + dx * Math.sin(angle) + dy * Math.cos(angle)];
 }
 const SKULL_POINTS = samplePath(SKULL, 25).slice(1);
 export const skullOutline = (state) => SKULL_POINTS.map((point) => headPoint(state, point));
@@ -196,16 +211,19 @@ export const tongueMarkup = () => part('tongue', `<path data-part="tongueShape" 
  * the head never changes.
  */
 export function headFrame(look, state, set, detail = () => 'full') {
-  const { yaw, nod, gaze: [gazeX, gazeY], ears: [left, right], glare, closed, tongue, headTurn, cross } = state;
+  const {
+    yaw, nod, gaze: [gazeX, gazeY], ears: [left, right], whiskers, glare, closed, tongue, headTurn, cross,
+  } = state;
   const place = placed(state);
   set('head', 'transform', place);
-  if (detail('turn', [yaw, headTurn])) {
+  if (detail('turn', [yaw, headTurn, ...whiskers])) {
     // Only the ear on the near side visibly moves.
     set('earTurnLeft', 'transform', around(TURNING.forehead, Math.max(0, yaw) * 0.3));
     set('earTurnRight', 'transform', around(TURNING.forehead, Math.min(0, yaw) * 0.3));
     for (const [name, [x, radius]] of Object.entries(TURNING)) {
       const { transform, shown } = slide(x, name === 'muzzle' ? mix(radius, 180, ramp(headTurn, 0, 0.3)) : radius, (yaw * Math.PI) / 180 - headTurn * Math.PI);
-      set(name, 'transform', transform);
+      const twitch = { whiskersLeft: whiskers[0], whiskersRight: -whiskers[1] }[name];
+      set(name, 'transform', twitch ? `${transform} rotate(${twitch.toFixed(1)} ${x} 342)` : transform);
       set(name, 'opacity', headTurn > 0.001 ? shown : '1');
     }
     set('snout', 'opacity', headTurn > 0.01 && headTurn < 0.99 ? '1' : '0');
