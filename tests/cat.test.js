@@ -55,7 +55,7 @@ test('the approved arm is one case of the long paw', () => {
 });
 
 test('tail outlines are smooth: no zigzags, spikes or folds', () => {
-  for (const style of ['fluffy', 'slim', 'short']) {
+  for (const style of ['thick', 'slim', 'short']) {
     const look = { ...TOM, tail: style };
     for (const name of expected) {
       const outline = tailOutline(look, pose(name, look));

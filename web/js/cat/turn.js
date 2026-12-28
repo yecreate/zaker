@@ -1,7 +1,10 @@
 // Turning Tom around for real. Everything has a place on a round body: things
 // slide along it, disappear behind the edge and come back on the other side.
 // A turn goes from 0 (facing us) to 1 (his back), always by way of his left side.
+import { formOf, reshape } from './build.js';
+import { marks } from './coat.js';
 import { between, clamp, mix, ramp, samplePath, smoothPath, spaced } from './shapes.js';
+import { wear } from './wear.js';
 
 const { asin, cos, PI, sin } = Math;
 const CENTRE = 300;
@@ -38,12 +41,13 @@ function earPoints(d) {
 }
 
 /** From behind, the outer edge runs into his cheek without a notch. */
-function fromBehind(d) {
+function fromBehind(d, cheek) {
   const dense = samplePath(d, 90);
   const from = dense.findIndex(([, y]) => y < 172);
   const [[x, y], [nextX, nextY]] = [dense[from], dense[from + 2]];
   const lean = ((nextX - x) / (y - nextY)) * 40;
-  const down = `M127 300C127 262 ${number(x - lean)} ${number(y + 40)} ${number(x)} ${number(y)}`;
+  const [edge] = cheek.slice(1).split(' ').map(Number);
+  const down = `${cheek}C${edge} 262 ${number(x - lean)} ${number(y + 40)} ${number(x)} ${number(y)}`;
   return mirrored(earPoints([...samplePath(down, 40).slice(0, -1), ...dense.slice(from)]));
 }
 
@@ -52,12 +56,12 @@ const FAR_EAR = 'M246 160C250 122 272 84 288 68C296 62 304 62 310 70C328 94 346 
 const INSIDE = 'M272 158C274 128 292 100 306 86C304 108 298 134 292 158';
 
 const saved = new Map();
-function earShapes(style, { fur, inner }) {
+function earShapes(style, { fur, inner, cheek }) {
   if (!saved.has(style)) {
     const front = earPoints(fur);
     const inside = inner && earPoints(inner);
     const back = mirrored(front);
-    const smooth = fromBehind(fur);
+    const smooth = fromBehind(fur, cheek);
     const sides = [FAR_EAR, NEAR_EAR].map((d) => earPoints(d));
     const pink = earPoints(INSIDE);
     saved.set(style, {
@@ -124,25 +128,9 @@ export function earsFrame(style, parts, { headTurn, ears }, set) {
 
 /* ---------- Body ---------- */
 
-export const THIGH = {
-  left: 'M170.4 606C172 560 192.8 540 218.4 554',
-  right: 'M429.6 606C428 560 407.2 540 381.6 554',
-};
-const LEFT_THIGH = samplePath(THIGH.left, 15);
-const RIGHT_THIGH = samplePath(THIGH.right, 15).reverse();
-const HAUNCH = samplePath('M252 640C246 578 268 526 314 524C350 526 368 560 372 612', 15);
-
 export const thighMarkup = () => line('thighFar') + line('thighNear');
 /** Covers his front legs when his back comes round. */
 export const thighOverMarkup = () => part('thighOver', line('thighFill', 'fur-fill') + line('thighLine'));
-
-/** The same body from his left side: chest and front legs to our left, a round behind. */
-export const SIDE = {
-  front: 'M206 291.2C192 340 176 400 172 470C168 540 166 590 160 640C156 664 164 677 186 677',
-  floor: [[186, 677], [414, 677]],
-  back: 'M414 677C450 676 466 646 462 596C454 506 420 424 402 356C397 334 394 312 392 291.2',
-  neck: [[392, 291.2], [206, 291.2]],
-};
 
 const BLADES = '<path class="stripe" d="M232 404Q216 440 220 478"/>';
 const SPINE = '<path class="stripe" d="M300 398V438M300 462V494"/>';
@@ -153,16 +141,16 @@ const BACK_MARKS = { blade0: 224, spine: 300, blade1: 376 };
 /** Where his front legs go: around his chest, to the edge, and out of sight. */
 const LEGS = { left: [-38, -76], right: [38, -66] };
 
-export function bodyTurnFrame({ bodyTurn }, set) {
+export function bodyTurnFrame({ thigh, thighArc, hips }, { bodyTurn }, set) {
   const angle = bodyTurn * PI;
   const turning = bodyTurn > 0.001;
-  const arc = turned(RIGHT_THIGH, HAUNCH, LEFT_THIGH, angle);
-  const near = turning && bodyTurn < 0.999 ? smoothPath(arc) : THIGH[turning ? 'left' : 'right'];
+  const arc = turned(thighArc.right, thighArc.side, thighArc.left, angle);
+  const near = turning && bodyTurn < 0.999 ? smoothPath(arc) : thigh[turning ? 'left' : 'right'];
   set('thighNear', 'd', near);
   // The far one leaves over the edge, and its other side arrives at the end.
   const arriving = bodyTurn > 0.5;
-  const far = slide(arriving ? 405 : 195, 132, arriving ? PI - angle : -angle);
-  set('thighFar', 'd', THIGH[arriving ? 'right' : 'left']);
+  const far = slide(arriving ? 405 + hips : 195 - hips, 132 + hips, arriving ? PI - angle : -angle);
+  set('thighFar', 'd', thigh[arriving ? 'right' : 'left']);
   set('thighFar', 'transform', turning ? far.transform : 'translate(0 0)');
   set('thighFar', 'opacity', turning ? far.shown : '1');
   const over = bodyTurn > 0.45;
@@ -170,6 +158,7 @@ export function bodyTurnFrame({ bodyTurn }, set) {
   if (over) {
     set('thighFill', 'd', `${near}V670H${number(arc[0][0])}Z`);
     set('thighLine', 'd', near);
+    set('thighFill', 'opacity', number(1 - ramp(bodyTurn, 0.8, 0.96))); // his markings show again
   }
   for (const [side, [x, away]] of Object.entries(LEGS)) {
     set(side, 'transform', `translate(${number(x * (cos(angle) - 1) + away * sin(angle))} 0)`);
@@ -180,8 +169,11 @@ export function bodyTurnFrame({ bodyTurn }, set) {
     set(name, 'transform', chest.transform);
     set(name, 'opacity', turning ? chest.shown : '1');
   }
-  set('markFront', 'opacity', number(1 - ramp(bodyTurn, 0.04, 0.24)));
-  set('markBack', 'opacity', number(ramp(bodyTurn, 0.8, 1)));
+  for (const [name, at] of [['markFront', -angle], ['markBack', PI - angle]]) {
+    const mark = slide(300, 150, at);
+    set(name, 'transform', mark.transform);
+    set(name, 'opacity', mark.shown);
+  }
   for (const [name, x] of Object.entries(BACK_MARKS)) {
     const mark = slide(x, 114, PI - angle);
     set(name, 'transform', mark.transform);
@@ -194,16 +186,13 @@ export const sideways = (bodyTurn) => sin(clamp(bodyTurn) * PI);
 
 /* ---------- Neck ---------- */
 
-// His approved outline, with thick fur filling the dip between cheek and shoulder.
-const NECK = 'M181.5 262C183 288 198 312 194 338C192.6 347 189.4 357.3 180.7 392.2';
-// Two curves keep his head apart from his back, open in the middle.
-const CHEEK = 'M196 303Q212 327 252 335';
-
-/** From behind, his neck is in front of his head. */
-const BAND = '<path class="cloth" d="M195 316Q300 350 405 316L403 338Q300 372 197 338Z"/>';
-export const napeMarkup = (look) => part('nape', `${both(
-  `<path class="fur-fill" d="${NECK}L312 392V262Z"/><path class="outline" d="${NECK}"/><path class="outline thin" d="${CHEEK}"/>`,
-)}${look.accessory === 'collar' ? BAND : ''}`);
+/** From behind, his neck is in front of his head. Two curves keep them apart, open in the middle. */
+export const napeMarkup = (look) => {
+  const { neck, cheek, widen } = formOf(look);
+  return part('nape', `${both(
+    `<path class="fur-fill" d="${neck}L312 392V262Z"/><path class="outline" d="${neck}"/><path class="outline thin" d="${cheek}"/>`,
+  )}${marks(look, 'nape', (d) => reshape(d, widen))}${reshape(wear(look).nape, widen)}`);
+};
 export const napeFrame = ({ headTurn, bodyTurn }, set) => set('nape', 'opacity',
   number(ramp(headTurn, 0.66, 0.92) * ramp(bodyTurn, 0.6, 0.9)));
 

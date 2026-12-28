@@ -1,13 +1,15 @@
 // Tom as one SVG with moving parts. draw() takes the numbers for a pose, or for
 // any moment between two poses.
 import { TOM } from '../core/cat-config.js';
-import { headFrame, headMarkup, tongueMarkup, uniqueId } from './head.js';
+import { palette } from '../core/palette.js';
+import { behindFace, coatOf } from './coat.js';
+import { headFrame, headMarkup, tongueMarkup } from './head.js';
 import {
   bodyFrame, bodyMarkup, chestMarkup, hindFrame, legFrame, legMarkup, tailFrame, tailMarkup,
 } from './parts.js';
 import { pose as poseNumbers, VIEW_BOX, WINDOW_EDGE } from './poses.js';
 import { fishTimer, HEARTS, keyboard, marks, marksFrame, tap } from './props.js';
-import { curve, FLOOR, leanAt, ramp } from './shapes.js';
+import { curve, FLOOR, leanAt, ramp, uniqueId } from './shapes.js';
 import { napeFrame, napeMarkup } from './turn.js';
 
 const part = (name, content = '') => `<g data-part="${name}">${content}</g>`;
@@ -19,12 +21,12 @@ export function catMarkup(look) {
   const above = (which) => `<clipPath id="${clips[which]}"><rect data-part="${which}Shown" x="-900" y="-900" width="2400"/></clipPath>`;
   return `${above('body')}${above('tail')}
     ${part('tap', tap())}
-    ${part('low', behindWindow(tailMarkup('tailBack') + bodyMarkup(look)))}
+    ${part('low', behindWindow(tailMarkup(look, 'tailBack') + bodyMarkup(look)))}
     ${part('keyboard', keyboard())}
-    ${part('low', part('legs', legMarkup('left') + legMarkup('right'))
-      + legMarkup('hindLeft', true) + legMarkup('hindRight', true) + chestMarkup(look))}
+    ${part('low', part('legs', legMarkup(look, 'left') + legMarkup(look, 'right'))
+      + legMarkup(look, 'hindLeft', true) + legMarkup(look, 'hindRight', true) + chestMarkup(look))}
     ${part('fish', fishTimer())}
-    ${part('low', part('tailUnder', behindWindow(tailMarkup('tailFront'), 'tail')) + headMarkup(look) + napeMarkup(look)
+    ${part('low', part('tailUnder', behindWindow(tailMarkup(look, 'tailFront'), 'tail')) + headMarkup(look) + napeMarkup(look)
       + part('tailOver') + part('legsOver') + tongueMarkup())}
     ${part('marks', marks())}`;
 }
@@ -50,14 +52,14 @@ export function catFrame(look, state, set, detail = () => 'full') {
   // Sitting, he and his tail reach over the edge a little, so it hides them bit by bit.
   set('bodyShown', 'height', (900 + WINDOW_EDGE + 40 * (1 - ramp(sink, 0, 28)) - sink).toFixed(2));
   set('tailShown', 'height', (900 + WINDOW_EDGE + 90 * (1 - ramp(sink, 0, 110)) - sink).toFixed(2));
-  if (detail('body', [state.curl, state.thighs, state.bodyTurn, state.rise ?? 0])) bodyFrame(state, set);
+  if (detail('body', [state.curl, state.thighs, state.bodyTurn, state.rise ?? 0])) bodyFrame(look, state, set);
   for (const [i, side] of ['left', 'right'].entries()) {
     const { line, stand, inner } = state[side];
     const how = detail(side, [stand, inner, state.lift[i]], line);
-    if (how) legFrame(side, { stand, inner, line: lifted(line, state.lift[i]) }, set, how);
+    if (how) legFrame(look, side, { stand, inner, line: lifted(line, state.lift[i]) }, set, how);
   }
   const hind = detail('hind', [state.hind, ...state.feet]);
-  if (hind) hindFrame(state, set, hind);
+  if (hind) hindFrame(look, state, set, hind);
   const tail = detail('tail', [state.wrap, state.tailTurn, ...state.tailBase, ...state.tailAngles, ...state.tailSteps]);
   if (tail) tailFrame(look, state, set, tail);
   headFrame(look, state, set, detail);
@@ -90,7 +92,10 @@ export function createCat(chosen = {}) {
   svg.setAttribute('viewBox', VIEW_BOX);
   svg.setAttribute('class', 'cat');
   svg.setAttribute('aria-hidden', 'true');
-  for (const [name, colour] of Object.entries(look.colours)) svg.style.setProperty(`--${name}`, colour);
+  for (const [name, colour] of Object.entries(palette(look, behindFace(look)))) svg.style.setProperty(`--${name}`, colour);
+  coatOf(look).ears.forEach((colour, i) => {
+    if (colour !== 'fur') svg.style.setProperty(`--ear-${i ? 'right' : 'left'}`, `var(--fur-${colour})`);
+  });
   svg.innerHTML = catMarkup(look);
 
   const parts = {};

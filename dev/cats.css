@@ -1,0 +1,17 @@
+body { display: block; background: #eceee8; }
+main { max-width: 1880px; margin: auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+h3 { font-size: 1rem; margin: 16px 0 6px; }
+nav { display: flex; gap: 16px; margin: 8px 0; }
+
+.light { background: #fff; }
+.dark { background: #1e2126; color: #f1efe9; }
+.row { display: grid; gap: 8px; margin-bottom: 8px; }
+.large { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.large .cat { width: 100%; height: auto; max-height: 440px; }
+.panel { padding: 8px; border-radius: 8px; min-width: 0; }
+.strip { display: flex; flex-wrap: wrap; gap: 6px 0; padding: 6px 4px; border-radius: 8px; margin-bottom: 8px; }
+figure { margin: 0; text-align: center; font-size: 0.8125rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.strip .lying .cat { margin-top: -76px; } /* the empty space above him */

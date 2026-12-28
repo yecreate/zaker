@@ -26,7 +26,7 @@ test('nothing bounces: his head never passes the pose it moves to', () => {
 });
 
 test('every frame gives clean values, for every tail', () => {
-  for (const tail of ['fluffy', 'slim', 'short']) {
+  for (const tail of ['thick', 'slim', 'short']) {
     const look = { ...TOM, tail };
     const tom = createTom({ look, random: Math.random });
     const frames = moods.flatMap((mood) => tom.run(1.2, sceneFor(mood)));

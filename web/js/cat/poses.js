@@ -1,6 +1,6 @@
 // Every pose is a set of numbers, so Tom can move from any pose to any other.
 // His scale is not one of them: his head and body are the same size in all poses.
-import { standingLine, tailChain } from './parts.js';
+import { apart, standingLine, tailChain } from './parts.js';
 import { clamp, curve } from './shapes.js';
 
 export const VIEW_BOX = '-60 72 720 673';
@@ -29,7 +29,9 @@ export const otherTail = (look, name) => tail(look, OTHER_SIDE[name] ?? 'licking
 export const liftedTail = (look) => tail(look, 'lifted');
 /** A front leg: its line, whether he stands on it, and how much inner line is left out. */
 const leg = (points, { inner = 0, over = 0 } = {}) => ({ line: curve(points), stand: 0, inner, over });
-const standing = (side) => ({ line: standingLine[side], stand: 1, inner: 0, over: 0 });
+/** The same, with room for thicker legs. */
+const fitting = (look, points, options) => leg(apart(look, points), options);
+const standing = (look, side) => ({ line: standingLine(look, side), stand: 1, inner: 0, over: 0 });
 
 const resting = (look) => ({
   head: [0, 0],
@@ -48,8 +50,8 @@ const resting = (look) => ({
   headTurn: 0,
   bodyTurn: 0,
   tailTurn: 0,
-  left: standing('left'),
-  right: standing('right'),
+  left: standing(look, 'left'),
+  right: standing(look, 'right'),
   lift: [0, 0], // paws, while typing
   thighs: 1,
   hind: 0, // hind legs stretched out
@@ -105,8 +107,8 @@ const POSES = {
     ...tail(look, 'typing'),
     nod: 10,
     gaze: [0, 4],
-    left: leg([[258, 440], [256, 560], [250, 676]], { inner: 9 }),
-    right: leg([[342, 440], [350, 558], [350, 676]], { inner: 9 }),
+    left: fitting(look, [[258, 440], [256, 560], [250, 676]], { inner: 9 }),
+    right: fitting(look, [[342, 440], [350, 558], [350, 676]], { inner: 9 }),
     lift: [0, 1],
     keyboard: 1,
     fish: 1,
@@ -131,8 +133,8 @@ const POSES = {
     nod: 8,
     gaze: [0, 4],
     thighs: 0,
-    left: leg([[258, 440], [254, 540], [250, 648]], { inner: 9 }),
-    right: leg([[342, 440], [350, 540], [352, 684]], { inner: 9 }),
+    left: fitting(look, [[258, 440], [254, 540], [250, 648]], { inner: 9 }),
+    right: fitting(look, [[342, 440], [350, 540], [352, 684]], { inner: 9 }),
     sink: 170,
     swinging: 1,
   }),

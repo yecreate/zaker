@@ -14,6 +14,9 @@ const SHOULDERS = 415;
 /** How far something at this height moves when his shoulders lean this far. */
 export const leanAt = (lean, y) => (lean / SHOULDERS) * (FLOOR - y);
 
+let nextId = 0;
+export const uniqueId = (name) => `cat-${name}-${nextId += 1}`;
+
 /** How many steps a limb or a full tail is made of. */
 export const STEPS = 36;
 

@@ -1,6 +1,7 @@
 // Which area of him is somewhere on his canvas. The areas come from the same
 // lines that draw him, so they follow every pose and everything the cat maker changes.
 // The approved list, with what each one does, is in docs/touch-areas.md.
+import { formOf } from './build.js';
 import { earOutline, headLocal, headPoint, noseAt, skullOutline } from './head.js';
 import { bodyOutline, hindLine, tailOutline, tailShape } from './parts.js';
 import { WINDOW_EDGE } from './poses.js';
@@ -93,9 +94,9 @@ function onHead([x, y], state, finger) {
   return y > 268 || (out > 102 && y > 226) ? 'cheek' : 'forehead';
 }
 /** Which part of his body this is, for a place on the grid he is drawn on. */
-function onBody([x, y], { bodyTurn, curl }, finger) {
+function onBody(look, [x, y], { bodyTurn, curl }, finger) {
   if (curl > 0.5) return 'back';
-  const half = 95 + 57 * max(0, min(1, (y - 291) / 260)); // he is wider further down
+  const half = 95 + (57 + formOf(look).hips) * max(0, min(1, (y - 291) / 260)); // he is wider further down
   if (abs(x - 300) > 0.62 * half) return 'flank';
   if (bodyTurn > 0.5) return 'back';
   return y < (finger ? 452 : 474) ? 'chest' : 'belly';
@@ -108,7 +109,7 @@ function smallParts(look, state, finger, scale) {
 
   // His tail, where it isn't behind his body or the window he sits on.
   const { line, radius } = tailShape(look, state);
-  const body = bodyOutline(state);
+  const body = bodyOutline(look, state);
   const hidden = wrap < 0.5 && state.tailTurn < 0.5;
   const seen = line.map((point) => !(hidden && inside(point, body)) && !(sink > 10 && point[1] + sink > WINDOW_EDGE));
   const from = seen.indexOf(true);
@@ -171,7 +172,7 @@ function smallParts(look, state, finger, scale) {
     const nose = noseAt(state);
     parts.push({ room: 'nose', side: 0, line: [nose], thick: 20, find: (at) => onLine(at, [nose, nose], () => 20), name: () => ['nose'] });
   }
-  const skull = skullOutline(state);
+  const skull = skullOutline(look, state);
   for (const i of [0, 1]) {
     const outline = earOutline(look, state, i);
     const heights = outline.map(([, y]) => y);
@@ -203,8 +204,8 @@ export function finder(look, state, { finger = false, scale = 0.28 } = {}) {
   const room = ROOM[finger ? 'finger' : 'mouse'];
   const parts = smallParts(look, state, finger, scale)
     .map((part) => ({ ...part, near: near(part.line, part.thick + room[part.room] / scale) }));
-  const skull = skullOutline(state);
-  const body = bodyOutline(state);
+  const skull = skullOutline(look, state);
+  const body = bodyOutline(look, state);
   const beside = room.big / scale;
   const nearSkull = near(skull, max(beside, 34));
   const nearBody = near(body, beside);
@@ -253,7 +254,7 @@ export function finder(look, state, { finger = false, scale = 0.28 } = {}) {
     if (min(onSkull.away, onHisBody.away) > beside) return undefined;
     const chin = finger && !behind && state.curl < 0.3 && onSkull.away < beside && place[1] > 390 && abs(place[0] - 300) < 84;
     if (onSkull.away <= onHisBody.away || chin) return answer([onHead(place, state, finger)], at[0] < middle ? 0 : 1, onSkull);
-    return answer([onBody(local, state, finger)], at[0] < 300 ? 0 : 1, onHisBody, true);
+    return answer([onBody(look, local, state, finger)], at[0] < 300 ? 0 : 1, onHisBody, true);
   };
 }
 

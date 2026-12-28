@@ -2,16 +2,29 @@
 .cat {
   --fur: #fffefc;
   --fur-second: #e3b27c;
-  --fur-tail: var(--fur);
-  --fur-ear: var(--fur);
+  --fur-third: #3a3634;
+  --fur-white: #fffefc;
+  --fur-pale: #fffefc;
+  --fur-between: #f1d8bc;
+  --ear-left: var(--fur);
+  --ear-right: var(--fur);
   --fur-shade: #e9e3dc;
+  --fur-line: var(--fur-shade); /* the fine lines in his fur */
   --outline: #8d8177;
   --ear-inner: #f3cdbd;
   --nose: #dc9a90;
-  --eye: #858a4a;
-  --closed-eye: #4a423c;
+  --eye-left: #858a4a;
+  --eye-right: var(--eye-left);
+  --rim-left: #5b4d44;
+  --rim-right: var(--rim-left);
+  --closed-left: #4a423c;
+  --closed-right: var(--closed-left);
+  --whiskers: #a99d92;
+  --freckles: #cfc5bb;
+  --nose-line: #b9786f;
   --mouth: #6b5a50;
   --cloth: #3f8790;
+  --cloth-dark: #36686d;
   display: block;
   height: var(--tom, 190px); /* his approved size on screen, larger for fingers */
   width: auto;
@@ -22,37 +35,50 @@
 
 .cat .fur { fill: var(--fur); stroke: var(--outline); stroke-width: 5; }
 .cat .fur-fill { fill: var(--fur); }
-.cat .tail { fill: var(--fur-tail); }
+.cat .tail { fill: var(--fur); }
 .cat .outline { fill: none; stroke: var(--outline); stroke-width: 5; }
 .cat .thin { stroke-width: 3.6; }
 .cat .outline-too { stroke: var(--outline); stroke-width: 6.68; }
-.cat .stripe { fill: none; stroke: var(--fur-shade); stroke-width: 5; }
+.cat .stripe { fill: none; stroke: var(--fur-line); stroke-width: 5; }
 .cat .shade { fill: var(--fur-shade); }
-.cat .marking { fill: var(--fur-second); }
+.cat .mark-fur { fill: var(--fur); }
+.cat .mark-second { fill: var(--fur-second); }
+.cat .mark-third { fill: var(--fur-third); }
+.cat .mark-white { fill: var(--fur-white); }
+.cat .mark-pale { fill: var(--fur-pale); }
+.cat .mark-between { fill: var(--fur-between); }
 .cat .pad { fill: var(--nose); }
 
 /* The head is drawn at 0.69 scale, so its lines are wider here. */
 .cat .head .fur, .cat .head .outline, .cat .head .stripe { stroke-width: 6.68; }
-.cat .ear-fur, .cat .fur-ear { fill: var(--fur-ear); }
+.cat .ear-fur, .cat .fur-ear { fill: var(--ear-left); }
+.cat :is([data-part="earTurnRight"], [data-part="earSpunRight"], [data-part="earOverRight"]) :is(.ear-fur, .fur-ear) { fill: var(--ear-right); }
 .cat .ear-inner { fill: var(--ear-inner); }
 
-.cat .iris { fill: var(--eye); }
+.cat .iris { fill: var(--eye-left); }
 .cat .pupil { fill: #1d1a17; }
 .cat .glint { fill: #fff; }
-.cat .rim { fill: none; stroke: #5b4d44; stroke-width: 4.68; }
+.cat .rim { fill: none; stroke: var(--rim-left); stroke-width: 4.68; }
 .cat .lid { fill: none; stroke: #3a312b; } /* its width changes when he glares */
-.cat .closed { fill: none; stroke: var(--closed-eye); stroke-width: 8.02; }
+.cat .closed { fill: none; stroke: var(--closed-left); stroke-width: 8.02; }
+.cat [data-part="eyeRight"] .iris { fill: var(--eye-right); }
+.cat [data-part="eyeRight"] .rim { stroke: var(--rim-right); }
+.cat [data-part="eyeRight"] .closed { stroke: var(--closed-right); }
 .cat [data-hidden] { display: none; }
 
-.cat .nose { fill: var(--nose); stroke: #b9786f; stroke-width: 4.01; }
+.cat .nose { fill: var(--nose); stroke: var(--nose-line); stroke-width: 4.01; }
 .cat .mouth { fill: none; stroke: var(--mouth); stroke-width: 6.68; }
 .cat .tongue { fill: #e58c8c; stroke: #b9786f; stroke-width: 4.01; }
-.cat .freckles { fill: #cfc5bb; }
-.cat .whiskers { fill: none; stroke: #a99d92; stroke-width: 4.01; }
+.cat .freckles { fill: var(--freckles); }
+.cat .whiskers { fill: none; stroke: var(--whiskers); stroke-width: 4.01; }
 
 /* Accessories */
 .cat .cloth { fill: var(--cloth); stroke: var(--outline); stroke-width: 5; }
 .cat .cloth-band { fill: var(--cloth); stroke: var(--outline); stroke-width: 6.68; }
+.cat .cloth-dark { fill: var(--cloth-dark); }
+.cat .cloth-line { fill: none; stroke: var(--cloth-dark); stroke-width: 5; }
+.cat .arc-edge { fill: none; stroke: var(--outline); stroke-width: 34; }
+.cat .arc { fill: none; stroke: var(--cloth); stroke-width: 21; }
 .cat .bell { fill: #e2b04a; stroke: #a67c28; stroke-width: 4; }
 .cat .bell-slot { fill: none; stroke: #7a5a1c; stroke-width: 4; }
 
