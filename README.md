@@ -35,6 +35,12 @@ Then open http://127.0.0.1:8000/. The tests need Node.js 20 or newer: `npm test`
 
 Tom is an original drawing. The fonts are [Inter](web/fonts/OFL-Inter.txt) and [Cairo](web/fonts/OFL-Cairo.txt), both under the SIL Open Font License.
 
+## Licence
+
+- **Code:** [MIT](LICENSE).
+- **Tom:** his character, name, drawings and poses are not covered by MIT. All rights reserved, see [LICENSE-ART.md](LICENSE-ART.md).
+- **Fonts:** SIL Open Font License.
+
 by JoeLabs
 
 <div dir="rtl" lang="ar">
@@ -63,6 +69,12 @@ by JoeLabs
 ### التشغيل
 
 مفيش حاجة محتاجة تتسطّب. الأوامر موجودة فوق في [Run it](#run-it).
+
+### الترخيص
+
+- **الكود:** برخصة [MIT](LICENSE).
+- **توم:** شخصيته واسمه ورسوماته وأوضاعه مش داخلين في رخصة MIT، وكل الحقوق محفوظة. التفاصيل في [LICENSE-ART.md](LICENSE-ART.md).
+- **الخطوط:** برخصة SIL Open Font License.
 
 بواسطة JoeLabs
 
