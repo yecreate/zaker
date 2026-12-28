@@ -7,15 +7,27 @@ const languages = {
 };
 
 let current = 'en';
+let catName = '';
 const listeners = new Set();
 
 export const getLanguage = () => current;
 
-/** Translate a key, filling {placeholders} from values. */
+/** The cat's own name. Without one he is Tom / توم. */
+export const setName = (name) => { catName = name ?? ''; };
+
+/** Translate a key, filling {placeholders} from values. {cat} is always his name. */
 export function t(key, values = {}) {
-  const text = languages[current].strings[key];
+  const { strings } = languages[current];
+  const text = strings[key];
   if (text === undefined) throw new Error(`Missing string: ${key}`);
-  return text.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+  const all = { cat: catName || strings.tom, ...values };
+  return text.replace(/\{(\w+)\}/g, (match, name) => all[name] ?? match);
+}
+
+/** Translate a key that has a form for every kind of number, such as streakOne. */
+export function plural(key, count) {
+  const form = count === 0 ? 'zero' : new Intl.PluralRules(current).select(count);
+  return t(`${key}${form[0].toUpperCase()}${form.slice(1)}`, { count });
 }
 
 /** Pick a starting language from the browser's preferences. */
@@ -27,13 +39,16 @@ export function preferredLanguage(preferences = []) {
   return 'en';
 }
 
-/** Fill every element marked with data-i18n or data-i18n-label. */
+/** Fill every element marked with data-i18n, data-i18n-label or data-i18n-placeholder. */
 export function translate(root) {
   for (const el of root.querySelectorAll('[data-i18n]')) {
     el.textContent = t(el.dataset.i18n);
   }
   for (const el of root.querySelectorAll('[data-i18n-label]')) {
     el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+  }
+  for (const el of root.querySelectorAll('[data-i18n-placeholder]')) {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
   }
 }
 

@@ -308,3 +308,51 @@ test('impossible session lengths are refused', async () => {
   for (const length of [0, -5, NaN, Infinity, 13 * HOUR]) await assert.rejects(tab.start('focus', length), RangeError);
   assert.ok(await tab.start('focus', MINUTE), 'and the next one still works');
 });
+
+test('demo sessions never touch the real streak, history or protection', async () => {
+  const computer = createComputer(START);
+  const tab = computer.openTab();
+  const real = async () => { const { streak, protection } = await tab.progress(); return { streak, protection }; };
+  await tab.start('focus', 25 * MINUTE);
+  await computer.run(25 * MINUTE, tab);
+  const before = await real();
+  const history = await tab.history();
+  assert.equal(before.streak, 1);
+
+  const demo = async () => {
+    computer.pass(SECOND);
+    await tab.start('focus', 25 * SECOND, { demo: true });
+    computer.pass(SECOND);
+  };
+  for (const expected of [1, 2]) {
+    await demo();
+    await computer.run(25 * SECOND, tab);
+    assert.equal(tab.state().session, null);
+    assert.equal((await tab.progress()).demo.streak, expected);
+  }
+  await demo();
+  assert.equal((await computer.openTab().check(), await tab.check(), tab.state().session.demo), true);
+  await tab.emergencyExit();
+  assert.deepEqual((await tab.progress()).demo, { streak: 2, sessionsLeft: 7 });
+  await demo();
+  await tab.emergencyExit();
+  assert.equal((await tab.progress()).demo.streak, 0);
+
+  assert.deepEqual(await real(), before);
+  assert.deepEqual(await tab.history(), history);
+});
+
+test('quitting a demo session only loses the demo streak', async () => {
+  const computer = createComputer(START);
+  const tab = computer.openTab();
+  await tab.start('focus', MINUTE);
+  await computer.run(MINUTE, tab);
+  await tab.start('focus', MINUTE, { demo: true });
+  await computer.run(MINUTE, tab);
+  await tab.start('focus', 3 * MINUTE, { demo: true });
+  tab.holdQuit();
+  await computer.run(71 * SECOND, tab);
+  assert.equal(tab.state().session, null);
+  const { streak, demo } = await tab.progress();
+  assert.deepEqual([streak, demo.streak], [1, 0]);
+});

@@ -44,6 +44,17 @@ body {
 
 button, input, select, textarea { font: inherit; color: inherit; }
 
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 :focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
 
 /* Timers, numbers and dates: always left to right, with steady digit widths. */
@@ -58,6 +69,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
   padding: 12px clamp(16px, 4vw, 32px);
 }
 
@@ -106,14 +120,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--olive);
   color: #fff;
 }
-
-.stage {
-  display: grid;
-  place-items: center;
-  padding: 16px clamp(16px, 4vw, 32px);
-}
-
-.placeholder { margin: 0; font-size: 1.125rem; }
 
 .brand {
   padding: 12px;

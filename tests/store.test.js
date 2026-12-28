@@ -4,7 +4,7 @@ import { createStore, RECORDS } from '../web/js/core/store.js';
 import { TOM } from '../web/js/core/cat-config.js';
 import { FakeStorage } from './helpers.js';
 
-const session = { id: 'a', kind: 'focus', startedAt: 1000, endsAt: 2000, seenAt: 1000 };
+const session = { id: 'a', kind: 'focus', demo: false, startedAt: 1000, endsAt: 2000, seenAt: 1000 };
 const entry = { id: 'a', startedAt: 1000, endedAt: 2000, outcome: 'finished', day: '2026-12-28' };
 const open = (storage, extra) => createStore({ storage, events: {}, now: () => 5000, ...extra });
 const aside = (storage) => storage.names().filter((name) => name.startsWith('zaker:aside:'));
@@ -79,4 +79,11 @@ test('hears about other tabs until told to stop', () => {
   stop();
   events.dispatchEvent(new Event('storage'));
   assert.equal(heard, 1);
+});
+
+test('a session saved before demo mode existed is a real one', async () => {
+  const storage = new FakeStorage();
+  const { demo, ...older } = session;
+  storage.setItem('zaker:session', JSON.stringify({ version: 1, data: older }));
+  assert.equal((await open(storage).get('session')).demo, false);
 });

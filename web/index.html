@@ -11,6 +11,8 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/cat.css">
+  <link rel="stylesheet" href="css/desktop.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -26,9 +28,73 @@
     </div>
   </header>
 
-  <main id="stage" class="stage">
-    <p class="placeholder" data-i18n="placeholder">Tom is on his way.</p>
-    <noscript><p class="placeholder">Zaker needs JavaScript. / ذاكر محتاج JavaScript.</p></noscript>
+  <main class="stage">
+    <noscript><p class="no-script">Zaker needs JavaScript. / ذاكر محتاج JavaScript.</p></noscript>
+
+    <section class="panel timer" data-state="idle" aria-labelledby="timer-title">
+      <h2 id="timer-title" class="visually-hidden" data-i18n="timer">Focus timer</h2>
+      <p class="time num" data-timer="time" role="timer">25:00</p>
+      <p class="state" data-timer="state"></p>
+
+      <div class="actions">
+        <button type="button" class="primary" data-timer="focus" data-i18n="startFocus">Start focus</button>
+        <button type="button" data-timer="break" data-i18n="startBreak">Take a break</button>
+        <button type="button" data-timer="skip" data-i18n="skipBreak" hidden>Skip break</button>
+        <button type="button" class="hold" data-timer="hold" hidden><i data-timer="holdFill"></i><span data-timer="holdText"></span></button>
+        <div class="waiting" data-timer="waiting" hidden>
+          <p data-timer="waitText"></p>
+          <button type="button" class="primary" data-timer="keep" data-i18n="keepGoing">Keep going</button>
+        </div>
+        <button type="button" class="emergency" data-timer="emergency" data-i18n="emergency" hidden>Emergency exit</button>
+      </div>
+
+      <div class="setup" data-timer="setup">
+        <label><span data-i18n="focus">Focus</span> <input class="num" type="number" inputmode="numeric" min="1" max="180" value="25" data-timer="focusMinutes"> <span data-i18n="minutes">min</span></label>
+        <label><span data-i18n="break">Break</span> <input class="num" type="number" inputmode="numeric" min="1" max="60" value="5" data-timer="breakMinutes"> <span data-i18n="minutes">min</span></label>
+        <label class="check"><input type="checkbox" data-timer="demo"><span data-i18n="fastDemo">Fast demo: minutes run as seconds</span></label>
+      </div>
+
+      <p class="message" data-timer="message" role="status"></p>
+      <p class="streak" data-timer="streak"></p>
+      <div class="demo-streak" data-timer="demoBox" hidden>
+        <p data-timer="demoStreak"></p>
+        <p data-i18n="demoExplained">Each demo session counts as a day. Your real streak doesn't change.</p>
+      </div>
+    </section>
+
+    <div class="desktop">
+      <div class="scene">
+        <section class="window notes" data-i18n-label="notes" aria-label="Notes">
+          <div class="tom"><button type="button" class="pet" data-i18n-label="pet" aria-label="Pet Tom"></button></div>
+          <header class="titlebar"><span class="title" data-i18n="notes">Notes</span></header>
+          <textarea dir="auto" rows="5" spellcheck="false" autocomplete="off" data-i18n-label="notes" data-i18n-placeholder="notesHint" aria-label="Notes"></textarea>
+        </section>
+      </div>
+
+      <nav class="dock" data-i18n-label="dock" aria-label="Apps"></nav>
+    </div>
+
+    <section class="panel extras">
+      <details class="blocking">
+        <summary data-i18n="blocking">What Tom closes</summary>
+        <div class="modes" role="radiogroup" data-i18n-label="blocking">
+          <label><input type="radio" name="mode" value="default" checked><span data-i18n="modeDefault">Distractions</span></label>
+          <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict">Strict</span></label>
+        </div>
+        <p data-blocking="title"></p>
+        <div class="checks" data-blocking="list"></div>
+        <p class="note" data-blocking="note" role="status"></p>
+      </details>
+      <div class="showcase">
+        <h2 data-i18n="showcase">See Tom</h2>
+        <div>
+          <button type="button" data-show="hanging" data-i18n="showPaws">Hang paws</button>
+          <button type="button" data-show="licking" data-i18n="showWash">Wash</button>
+          <button type="button" data-show="sleeping" data-i18n="showSleep">Sleep</button>
+          <button type="button" data-show="tapStare" data-i18n="showWater">Water break</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="brand"><small data-i18n="brand">by JoeLabs</small></footer>

@@ -2,15 +2,20 @@
 
 const round = (value) => Math.round(value * 10) / 10;
 export const point = ([x, y]) => `${round(x)} ${round(y)}`;
+export const mix = (a, b, t) => a + (b - a) * t;
+export const ease = (t) => t * t * (3 - 2 * t);
+export const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
+/** Goes smoothly from 0 to 1 while value goes from one number to the other. */
+export const ramp = (value, from, to) => ease(clamp((value - from) / (to - from)));
 
-const neighbours = (points, i) => [-1, 0, 1, 2]
-  .map((step) => points[Math.max(0, Math.min(points.length - 1, i + step))]);
+/** How many steps a limb or a full tail is made of. */
+export const STEPS = 36;
 
 /**
  * Points along a very smooth curve steered by the given points (B-spline).
  * It starts and ends exactly on the first and last ones, and has no bumps.
  */
-function curve(points, samples) {
+export function curve(points, samples = STEPS) {
   const last = points.length - 1;
   const beyond = (end, before) => end.map((value, axis) => 2 * value - before[axis]);
   const all = [beyond(points[0], points[1]), ...points, beyond(points[last], points[last - 1])];
@@ -30,39 +35,114 @@ function curve(points, samples) {
 
 /** One continuous curved path through the points, with no corners. */
 export function smoothPath(points) {
-  const spans = points.slice(1).map((end, i) => {
-    const [a, b, c, d] = neighbours(points, i);
-    const first = [0, 1].map((axis) => b[axis] + (c[axis] - a[axis]) / 6);
-    const second = [0, 1].map((axis) => c[axis] - (d[axis] - b[axis]) / 6);
-    return `C${point(first)} ${point(second)} ${point(end)}`;
-  });
-  return `M${point(points[0])}${spans.join('')}`;
+  const last = points.length - 1;
+  let path = `M${point(points[0])}`;
+  for (let i = 0; i < last; i += 1) {
+    const [ax, ay] = points[Math.max(0, i - 1)];
+    const [bx, by] = points[i];
+    const [cx, cy] = points[i + 1];
+    const [dx, dy] = points[Math.min(last, i + 2)];
+    path += `C${round(bx + (cx - ax) / 6)} ${round(by + (cy - ay) / 6)} `
+      + `${round(cx - (dx - bx) / 6)} ${round(cy - (dy - by) / 6)} ${round(cx)} ${round(cy)}`;
+  }
+  return path;
 }
 
+/** While something moves, every second point is enough for a smooth curve. */
+export const outlinePath = (points, detail) => smoothPath(
+  detail === 'light' ? points.filter((_, i) => i % 2 === 0 || i === points.length - 1) : points,
+);
+
+const CAP = 7;
+
 /**
- * A limb or tail: a tube with a round end that follows the points.
+ * The outline of a limb or tail: a tube with a round end around a line.
  * The start is left open, so it blends into the body it grows from.
- * radius(t) gives the half width; length below 1 stops the tube early.
+ * radius(t) gives the half width. Order: one side, the round end, the other side.
+ * turns has the direction [x, y] of the line at every point of the outline.
  */
-export function tube(points, radius, { length = 1, samples = 36 } = {}) {
-  const line = curve(points, samples).slice(0, Math.round(samples * length) + 1);
+export function tube(line, radius) {
   const last = line.length - 1;
-  const direction = line.map((_, i) => {
+  const one = [];
+  const other = [];
+  const directions = [];
+  let dx = 0;
+  let dy = 1;
+  for (let i = 0; i <= last; i += 1) {
     const [ax, ay] = line[Math.max(0, i - 1)];
     const [bx, by] = line[Math.min(last, i + 1)];
-    const size = Math.hypot(bx - ax, by - ay) || 1;
-    return [(bx - ax) / size, (by - ay) / size];
-  });
-  const edge = (side) => line.map(([x, y], i) => {
-    const r = radius(i / last) * side;
-    return [x - direction[i][1] * r, y + direction[i][0] * r];
-  });
+    const size = Math.hypot(bx - ax, by - ay);
+    if (size > 0.01) {
+      dx = (bx - ax) / size;
+      dy = (by - ay) / size;
+    }
+    directions.push([dx, dy]);
+    const r = radius(i / last);
+    const [x, y] = line[i];
+    one.push([x - dy * r, y + dx * r]);
+    other.push([x + dy * r, y - dx * r]);
+  }
   const [ex, ey] = line[last];
-  const angle = Math.atan2(direction[last][1], direction[last][0]);
-  const cap = Array.from({ length: 7 }, (_, k) => {
-    const a = angle + Math.PI / 2 - (Math.PI * (k + 1)) / 8;
-    return [ex + Math.cos(a) * radius(1), ey + Math.sin(a) * radius(1)];
+  const angle = Math.atan2(dy, dx);
+  const end = radius(1);
+  const cap = Array.from({ length: CAP }, (_, k) => {
+    const a = angle + Math.PI / 2 - (Math.PI * (k + 1)) / (CAP + 1);
+    return [ex + Math.cos(a) * end, ey + Math.sin(a) * end];
   });
-  const outline = [...edge(1), ...cap, ...edge(-1).reverse()];
-  return { path: smoothPath(outline), outline, end: [ex, ey], direction: direction[last] };
+  return {
+    outline: [...one, ...cap, ...other.reverse()],
+    turns: [...directions, ...cap.map(() => [dx, dy]), ...directions.reverse()],
+    end: [ex, ey],
+    angle,
+  };
 }
+
+/* ---------- Turning drawn paths into points, so they can bend ---------- */
+
+/** Evenly spaced points along a path made of absolute M, L, C and Q commands. */
+export function samplePath(d, count) {
+  const dense = [];
+  let at = [0, 0];
+  for (const [, command, text] of d.matchAll(/([MLCQ])([^A-Z]*)/g)) {
+    const n = text.match(/-?[\d.]+/g).map(Number);
+    if (command === 'M') {
+      at = [n[0], n[1]];
+      dense.push(at);
+      continue;
+    }
+    const pairs = Array.from({ length: n.length / 2 }, (_, i) => [n[2 * i], n[2 * i + 1]]);
+    const size = { L: 1, C: 3, Q: 2 }[command];
+    for (let i = 0; i < pairs.length; i += size) {
+      const all = [at, ...pairs.slice(i, i + size)];
+      for (let k = 1; k <= 40; k += 1) {
+        // De Casteljau: works for lines and for both kinds of curve.
+        let points = all;
+        while (points.length > 1) {
+          const before = points;
+          points = before.slice(1).map((p, j) => [mix(before[j][0], p[0], k / 40), mix(before[j][1], p[1], k / 40)]);
+        }
+        dense.push(points[0]);
+      }
+      at = all[size];
+    }
+  }
+  return spaced(dense, count);
+}
+
+/** The same line with this many points, evenly spaced. */
+export function spaced(dense, count) {
+  const along = [0];
+  for (let i = 1; i < dense.length; i += 1) {
+    along.push(along[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]));
+  }
+  let i = 1;
+  return Array.from({ length: count }, (_, k) => {
+    const distance = (along.at(-1) * k) / (count - 1);
+    while (i < dense.length - 1 && along[i] < distance) i += 1;
+    const t = clamp((distance - along[i - 1]) / (along[i] - along[i - 1] || 1));
+    return [mix(dense[i - 1][0], dense[i][0], t), mix(dense[i - 1][1], dense[i][1], t)];
+  });
+}
+
+/** Points part of the way between two outlines with the same number of points. */
+export const between = (from, to, t) => from.map(([x, y], i) => [mix(x, to[i][0], t), mix(y, to[i][1], t)]);

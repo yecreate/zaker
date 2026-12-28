@@ -13,6 +13,7 @@ import { readEntry } from './streak.js';
 export const RECORDS = {
   session: { version: 1, upgrades: {}, read: readSession },
   history: { version: 1, upgrades: {}, read: readEntry },
+  demo: { version: 1, upgrades: {}, read: readEntry }, // demo sessions, kept out of the history
   cat: { version: 1, upgrades: {}, read: cleanCat },
   settings: { version: 1, upgrades: {}, read: cleanSettings },
   rules: { version: 1, upgrades: {}, read: cleanRules },

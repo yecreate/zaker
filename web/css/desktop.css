@@ -1,0 +1,410 @@
+/* The pretend desktop, the timer and the windows. */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "timer desktop" "extras desktop";
+  gap: 16px clamp(16px, 3vw, 48px);
+  align-items: start;
+  align-self: center;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 4vw, 32px) 16px;
+}
+
+/* As tall as the screen allows. Its size doesn't depend on the panels beside it. */
+.desktop {
+  grid-area: desktop;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 16px;
+  height: clamp(640px, 100dvh - 150px, 900px);
+}
+
+.timer { grid-area: timer; }
+.extras { grid-area: extras; }
+.scene { grid-area: 1 / 1; }
+.no-script { grid-column: 1 / -1; }
+
+/* ---------- Panels and controls ---------- */
+
+.panel {
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.panel p, .panel h2 { margin: 0; }
+
+.stage button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.35;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage button:hover { border-color: var(--olive); }
+
+.stage button.primary {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: #fff;
+  font-weight: 600;
+}
+
+.stage button.primary:hover { background: #465117; }
+
+.time {
+  font-size: clamp(3rem, 5vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-align: start;
+}
+
+[dir="rtl"] .time { text-align: right; }
+
+.state { color: var(--ink-soft); min-height: 1.5em; }
+
+.actions {
+  display: grid;
+  gap: 8px;
+  margin-block: 14px;
+}
+
+.stage .hold {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.hold i {
+  position: absolute;
+  inset: 0;
+  background: #f0c9c4;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+[dir="rtl"] .hold i { transform-origin: right; }
+.hold span { position: relative; }
+
+.waiting { display: grid; gap: 8px; }
+.stage .emergency { border-color: #c98b85; color: #8c2f28; }
+
+.setup {
+  display: grid;
+  gap: 8px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+
+.setup label { display: flex; align-items: center; gap: 8px; }
+.setup label:not(.check) > span:first-child { min-width: 4.5em; }
+
+input[type="number"] {
+  width: 76px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  text-align: center;
+}
+
+.check { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+
+input[type="checkbox"], input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--olive);
+}
+
+.message { margin-block: 10px 4px; min-height: 1.5em; font-weight: 600; }
+.streak { color: var(--ink-soft); font-size: 0.875rem; }
+
+.demo-streak {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px dashed #8d987c;
+  border-radius: 9px;
+  font-size: 0.875rem;
+}
+
+.demo-streak p:first-child { font-weight: 600; }
+.demo-streak p + p { color: var(--ink-soft); }
+
+.extras { display: grid; gap: 14px; }
+.blocking summary { cursor: pointer; font-weight: 600; padding-block: 10px; }
+.blocking > :not(summary) { margin-top: 6px; }
+.modes { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.modes label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.note { color: var(--ink-soft); font-size: 0.875rem; }
+.note.refused { color: #8c2f28; }
+
+.showcase h2 { font-size: 1rem; font-weight: 600; }
+.showcase div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.stage .showcase button { min-height: 40px; padding: 6px 12px; font-size: 0.9375rem; }
+
+/* ---------- Windows ---------- */
+
+.scene {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  --extra: clamp(290px, 34%, 420px);
+}
+
+.window {
+  background: var(--surface);
+  border: 1px solid #8d987c;
+  border-radius: 14px;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding-inline: 14px 6px;
+  background: #b9c4aa;
+  border-radius: 13px 13px 0 0;
+  font-weight: 600;
+}
+
+/* Tom sits on this one, so it must not make its own layer: his paw goes over everything. */
+.notes {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  width: min(820px, 100%);
+  margin-top: 212px;
+}
+
+.notes textarea {
+  display: block;
+  width: 100%;
+  min-height: 210px;
+  padding: 14px;
+  border: 0;
+  border-radius: 0 0 13px 13px;
+  background: none;
+  resize: none;
+}
+
+/* An empty note follows the language of the page, a written one its own text. */
+[dir="rtl"] .notes textarea:placeholder-shown { direction: rtl; }
+.notes textarea:focus-visible { outline-offset: -3px; }
+.notes textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+
+/* His floor is a little above the bottom of his drawing, for his tail and keyboard. */
+.tom {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% - 15px);
+  width: 203px;
+  height: 190px;
+  margin-left: -101px;
+  direction: ltr;
+  will-change: transform; /* a layer of his own, so the page behind him is not painted again */
+  pointer-events: none;
+}
+
+.stage .pet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 80px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.extra {
+  position: absolute;
+  z-index: 10;
+  top: calc(12px + var(--slot) * 30px);
+  /* Beside Tom, who sits in the middle, but never past the edge. */
+  inset-inline-start: calc(min(50% + 112px, 100% - var(--extra) - 72px) + var(--slot) * 14px);
+  width: var(--extra);
+  box-shadow: 0 10px 28px rgb(38 43 32 / 18%);
+  animation: open 0.18s ease-out;
+}
+
+.extra.closing { opacity: 0; transform: scale(0.96); transition: opacity 0.18s, transform 0.18s; }
+
+@keyframes open { from { opacity: 0; transform: scale(0.96); } }
+
+.stage .close-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.close-button svg {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #c9505c;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  transition: transform 0.1s, background 0.1s;
+}
+
+.close-button:hover svg { background: #b03d49; }
+.close-button.pressed svg { background: #8f2c37; transform: scale(0.82); }
+
+.content { height: clamp(220px, 28dvh, 300px); padding: 14px; overflow: hidden; border-radius: 0 0 13px 13px; }
+.content i { display: block; }
+.bar { height: 9px; border-radius: 5px; background: #d3dbc6; }
+.bar + .bar { margin-top: 7px; width: 80%; }
+.face { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #9fae86; }
+
+.feed { display: grid; gap: 16px; }
+.post { display: flex; gap: 10px; }
+.post > div { flex: 1; }
+.content.zoomies { background: #2b3140; }
+.video { height: 100%; display: grid; place-content: center; justify-items: center; gap: 34px; }
+.play { border: 24px solid transparent; border-inline-start: 38px solid #f3cdbd; border-inline-end: 0; }
+.track { width: 200px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--pink) 40%, #77808f 40%); }
+.boxes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.boxes i { height: 48px; border-radius: 6px; background: #d9a066; }
+.boxes i:nth-child(3n) { background: #c0824a; }
+.boxes i:nth-child(5n + 1) { background: none; }
+.article .picture { height: 86px; margin-bottom: 12px; border-radius: 8px; background: #e6b98a; }
+.player { display: grid; justify-items: center; gap: 10px; }
+.player .picture { width: 84px; height: 84px; border-radius: 12px; background: #3f8790; }
+.player .bar { margin: 0; width: 120px; }
+.call { height: 100%; display: grid; align-content: space-evenly; justify-items: center; gap: 6px; text-align: center; }
+.caller { width: 76px; height: 76px; }
+.who { display: grid; line-height: 1.4; }
+.who strong { font-size: 1.125rem; }
+.who span { color: var(--ink-soft); }
+.call-buttons { display: flex; gap: 12px; }
+.stage .call-buttons button { display: flex; align-items: center; gap: 8px; padding-inline: 12px; border-color: transparent; color: #fff; font-weight: 600; }
+.call-buttons svg { width: 20px; height: 20px; fill: currentcolor; }
+.stage .call-buttons .answer { background: #38753f; }
+.stage .call-buttons .answer:hover { background: #2c5f33; }
+.stage .call-buttons .decline { background: #b03d49; }
+.stage .call-buttons .decline:hover { background: #942f3a; }
+.call-buttons .decline svg { transform: rotate(135deg); }
+
+/* ---------- Dock ---------- */
+
+.dock {
+  justify-self: center;
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px;
+  overflow-x: auto;
+  background: rgb(247 249 243 / 92%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.stage .dock button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex: 1 0 auto;
+  min-width: 68px;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: none;
+  font-size: 0.8125rem;
+}
+
+.stage .dock button:hover { background: #e6ecdc; }
+.dock svg { width: 26px; height: 26px; fill: var(--olive); }
+.stage .dock .open { background: #dbe4d0; border-color: #9fae86; }
+
+/* ---------- Small laptops ---------- */
+
+/* Tom sits to one side, so windows open beside him and not behind him. */
+@media (min-width: 1001px) and (max-width: 1279px) {
+  .scene { --extra: 255px; }
+  .tom { left: 30%; }
+  [dir="rtl"] .tom { left: 70%; }
+}
+
+/* ---------- Phones and tablets ---------- */
+
+@media (max-width: 1000px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "timer" "scene" "dock" "extras";
+    align-self: start;
+    gap: 12px;
+    padding-inline: 12px;
+  }
+
+  /* Short, so Tom and the windows stay in view above the dock. */
+  .timer { padding: 10px 14px; }
+  .time { font-size: 2.5rem; }
+  .timer:has(.message:not(:empty)) .state { display: none; }
+  .message:empty { display: none; }
+  .message { margin-block: 0; order: 1; }
+  .actions { grid-template-columns: 1fr 1fr; margin-block: 8px; }
+  .waiting { grid-column: 1 / -1; }
+  .stage .actions button { padding-inline: 8px; }
+  .stage .hold, .stage .emergency { min-height: 60px; } /* two lines, so the page stays still while holding */
+  .setup { grid-template-columns: auto auto; justify-content: space-between; padding-block: 8px; gap: 2px 12px; }
+  .setup .check { grid-column: 1 / -1; }
+  .setup label:not(.check) > span:first-child { min-width: 0; }
+  input[type="number"] { width: 58px; }
+  .streak { margin-top: 6px; }
+  .desktop { display: contents; }
+  .scene { grid-area: scene; }
+  .dock { grid-area: dock; }
+  .notes { width: 100%; margin-top: 180px; }
+  .notes textarea { min-height: 230px; }
+
+  /* On top of the notes, so Tom only has to reach down. */
+  .extra {
+    top: calc(186px + var(--slot) * 12px);
+    inset-inline-start: auto;
+    inset-inline-end: calc(10px + var(--slot) * 6px);
+    scroll-margin-bottom: 84px; /* clear of the dock */
+    width: min(290px, 100% - 60px);
+  }
+
+  .dock { position: sticky; bottom: 8px; z-index: 30; justify-self: stretch; gap: 0; padding: 4px; background: var(--surface); }
+  .stage .dock button { flex: 1 1 0; min-width: 0; padding: 6px 2px; font-size: 0.6875rem; }
+}
+
+/* Room to spread the windows out, so every close button can be reached. */
+@media (min-width: 561px) and (max-width: 1000px) {
+  .extra { top: calc(186px + var(--slot) * 42px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extra { animation: none; }
+  .extra.closing, .close-button svg { transition: none; }
+}

@@ -4,19 +4,20 @@
 export const MAX_LENGTH = 12 * 60 * 60 * 1000;
 const isTime = (value) => Number.isFinite(value) && value > 0;
 
-export function createSession({ id, kind = 'focus', length, now }) {
+/** demo sessions run fast to show how things work, and never count for real. */
+export function createSession({ id, kind = 'focus', length, now, demo = false }) {
   if (!Number.isFinite(length) || length <= 0 || length > MAX_LENGTH) throw new RangeError('Bad session length');
   if (kind !== 'focus' && kind !== 'break') throw new TypeError('Unknown session kind');
-  return { id, kind, startedAt: now, endsAt: now + length, seenAt: now };
+  return { id, kind, demo, startedAt: now, endsAt: now + length, seenAt: now };
 }
 
 /** Return the saved session if it makes sense, otherwise undefined. */
 export function readSession(data) {
-  const { id, kind, startedAt, endsAt, seenAt } = data ?? {};
+  const { id, kind, demo, startedAt, endsAt, seenAt } = data ?? {};
   const fine = typeof id === 'string' && id !== '' && (kind === 'focus' || kind === 'break')
     && [startedAt, endsAt, seenAt].every(isTime)
     && endsAt > startedAt && endsAt - startedAt <= MAX_LENGTH;
-  return fine ? { id, kind, startedAt, endsAt, seenAt } : undefined;
+  return fine ? { id, kind, demo: demo === true, startedAt, endsAt, seenAt } : undefined;
 }
 
 export const timeLeft = (session, now) => Math.max(0, session.endsAt - now);

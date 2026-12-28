@@ -1,8 +1,7 @@
-// Every pose is a list of layers, back to front, on one shared canvas.
-// Tom's scale is fixed, so his head and body are the same size in all of them.
-import { head, tongue } from './head.js';
-import { body, chest, fur, leg, line, standingLeg, tail, wrappedTail } from './parts.js';
-import { distraction, fishTimer, hearts, keyboard, tap, windowEdge } from './props.js';
+// Every pose is a set of numbers, so Tom can move from any pose to any other.
+// His scale is not one of them: his head and body are the same size in all poses.
+import { standingLine, tailChain } from './parts.js';
+import { curve } from './shapes.js';
 
 export const VIEW_BOX = '-60 72 720 673';
 
@@ -15,45 +14,145 @@ const TAILS = {
 };
 export { TAILS as tailLines };
 
-const move = (x, content) => `<g transform="translate(${x} 0)">${content}</g>`;
-const resting = (look) => body(look) + standingLeg('left') + standingLeg('right') + chest(look) + wrappedTail(look);
+const mirrored = (points) => points.map(([x, y]) => [600 - x, y]);
+const tail = (look, name) => ({ ...tailChain(look, TAILS[name]), wrap: 0 });
+/** A front leg: its line, whether he stands on it, and how much inner line is left out. */
+const leg = (points, { inner = 0, over = 0 } = {}) => ({ line: curve(points), stand: 0, inner, over });
+const standing = (side) => ({ line: standingLine[side], stand: 1, inner: 0, over: 0 });
 
-const WASHING = { drop: 6, nod: 16, tilt: -5, eyes: 'closed' };
+const resting = (look) => ({
+  head: [0, 0],
+  drop: 0, // lowers the head without changing the neck
+  tilt: 0,
+  yaw: 0, // turns it sideways, minus is left
+  nod: 0, // slides the face down
+  gaze: [0, 0],
+  ears: [0, 0],
+  glare: 0,
+  closed: 0, // eyelids
+  tongue: 0,
+  left: standing('left'),
+  right: standing('right'),
+  lift: [0, 0], // paws, while typing
+  thighs: 1,
+  hind: 0, // hind legs stretched out
+  curl: 0, // lying curled up
+  sink: 0, // how far he has slid down behind the window
+  ...tailChain(look),
+  wrap: 1, // tail around his paws
+  keyboard: 0,
+  fish: 0,
+  tap: 0,
+  // How strongly each repeated movement is going.
+  washing: 0,
+  swinging: 0,
+  breathing: 0,
+});
 
-export const poses = {
-  sitting: (look) => resting(look) + head(look),
+/** Paw position for a leg that reaches out to the side, on the right of the canvas. */
+const SHOULDER = [346, 462];
+export const TOUCHING = [676, 150];
 
-  typing: (look) => tail(look, TAILS.typing) + body(look) + keyboard()
-    + leg([[258, 440], [256, 560], [250, 676]], { inner: 'right' })
-    + leg([[342, 440], [350, 540], [350, 640]], { inner: 'left' })
-    + chest(look) + fishTimer() + head(look, { nod: 10, gaze: [0, 4] }),
+/**
+ * His long paw: from the shoulder to any place, with the approved gentle sag.
+ * It gets longer, never thicker.
+ */
+export function armLine([x, y], side = 'right') {
+  const goal = side === 'right' ? [x, y] : [600 - x, y];
+  const [dx, dy] = [goal[0] - SHOULDER[0], goal[1] - SHOULDER[1]];
+  const length = Math.hypot(dx, dy) || 1;
+  const sag = Math.min(length, 700);
+  // Sideways from the arm, on the side where gravity pulls.
+  const [nx, ny] = [-dy / length, dx / length];
+  const at = (along, down) => [
+    SHOULDER[0] + dx * along + nx * sag * down, SHOULDER[1] + dy * along + ny * sag * down,
+  ];
+  const points = [SHOULDER, at(0.212, 0.109), at(0.591, 0.08), goal];
+  return curve(side === 'right' ? points : mirrored(points));
+}
 
-  glare: (look) => resting(look) + head(look, { drop: 6, eyes: 'glare', ears: -13 }),
+const POSES = {
+  sitting: () => ({}),
 
-  longPaw: (look) => distraction() + move(-88, tail(look, TAILS.longPaw) + body(look) + standingLeg('left')
-    + chest(look) + head(look, { drop: 6, yaw: 12, eyes: 'glare', gaze: [5, -2], ears: -13 })
-    + leg([[346, 462], [450, 432], [566, 304], [676, 150]])),
+  typing: (look) => ({
+    ...tail(look, 'typing'),
+    nod: 10,
+    gaze: [0, 4],
+    left: leg([[258, 440], [256, 560], [250, 676]], { inner: 9 }),
+    right: leg([[342, 440], [350, 558], [350, 676]], { inner: 9 }),
+    lift: [0, 1],
+    keyboard: 1,
+    fish: 1,
+  }),
 
-  petted: (look) => resting(look) + head(look, { drop: 3, eyes: 'closed' }) + hearts(),
+  glare: () => ({ drop: 6, glare: 1, ears: [-13, -13] }),
 
-  hanging: (look) => tail(look, TAILS.hanging) + body(look, { thighs: false }) + windowEdge(520)
-    + leg([[258, 440], [254, 540], [250, 648]], { inner: 'right' })
-    + leg([[342, 440], [350, 540], [352, 684]], { inner: 'left' })
-    + chest(look) + head(look, { nod: 8, gaze: [0, 4] }),
+  longPaw: (look) => ({
+    ...tail(look, 'longPaw'),
+    drop: 6,
+    yaw: 12,
+    glare: 1,
+    gaze: [5, -2],
+    ears: [-13, -13],
+    right: { line: armLine(TOUCHING), stand: 0, inner: 0, over: 1 },
+  }),
 
-  // His own way of washing: sitting back like a person, hind legs out.
-  licking: (look) => tail(look, TAILS.licking) + body(look, { thighs: false }) + standingLeg('right')
-    + leg([[212, 622], [140, 646], [78, 692]], { top: 54, wrist: 34, paw: 36, sole: true })
-    + leg([[388, 622], [460, 646], [522, 692]], { top: 54, wrist: 34, paw: 36, sole: true })
-    + chest(look) + head(look, WASHING)
-    + leg([[214, 540], [160, 456], [200, 376], [268, 334]]) + tongue(WASHING),
+  petted: () => ({ drop: 3, closed: 1 }),
 
-  sleeping: (look) => fur('M140 706C70 560 160 452 316 450C462 448 552 530 552 640C552 690 530 706 490 706Z')
-    + line('M392 668C366 606 404 552 470 560')
-    + head(look, { at: [-110, 388], tilt: -7, nod: 8, eyes: 'closed' })
-    + move(92, wrappedTail(look)),
+  hanging: (look) => ({
+    ...tail(look, 'hanging'),
+    nod: 8,
+    gaze: [0, 4],
+    thighs: 0,
+    left: leg([[258, 440], [254, 540], [250, 648]], { inner: 9 }),
+    right: leg([[342, 440], [350, 540], [352, 684]], { inner: 9 }),
+    sink: 170,
+    swinging: 1,
+  }),
 
-  tapStare: (look) => tap() + move(50, tail(look, TAILS.tapStare) + body(look)
-    + standingLeg('left') + standingLeg('right') + chest(look)
-    + head(look, { yaw: -21, tilt: -4, gaze: [-5, 1] })),
+  // His own way of washing: he sits back like a person, hind legs out.
+  licking: (look) => ({
+    ...tail(look, 'licking'),
+    drop: 6,
+    nod: 16,
+    tilt: -5,
+    closed: 1,
+    tongue: 1,
+    thighs: 0,
+    hind: 1,
+    left: leg([[214, 540], [160, 456], [200, 376], [268, 334]], { over: 1 }),
+    washing: 1,
+  }),
+
+  sleeping: (look) => {
+    const { tailBase: [x, y], ...curled } = tailChain(look);
+    return {
+      ...curled,
+      tailBase: [x + 92, y],
+      head: [-110, 388],
+      tilt: -7,
+      nod: 8,
+      closed: 1,
+      curl: 1,
+      thighs: 0,
+      left: leg([[262, 560], [264, 612], [266, 650]]),
+      right: leg([[338, 560], [336, 612], [334, 650]]),
+      breathing: 1,
+    };
+  },
+
+  tapStare: (look) => ({
+    ...tail(look, 'tapStare'), yaw: -21, tilt: -4, gaze: [-5, 1], tap: 1,
+  }),
 };
+
+export const POSE_NAMES = Object.keys(POSES);
+
+const saved = new WeakMap();
+/** All the numbers for one pose. The result is shared, so copy it before changing it. */
+export function pose(name, look) {
+  if (!saved.has(look)) saved.set(look, {});
+  const made = saved.get(look);
+  made[name] ??= { ...resting(look), ...POSES[name](look) };
+  return made[name];
+}

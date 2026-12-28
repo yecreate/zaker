@@ -74,3 +74,21 @@ export function protection(history, now) {
   const nextAt = protectedAt + PROTECTION_PERIOD;
   return now >= nextAt ? { available: true, nextAt: null } : { available: false, nextAt };
 }
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The same rules for demo sessions, where every finished session is one day.
+ * Returns the streak, and how many sessions until an emergency exit keeps it again.
+ */
+export function demoProgress(sessions) {
+  let days = 0;
+  const history = mergeHistory(sessions).map((entry, i) => {
+    if (entry.outcome === 'finished') days += 1;
+    const day = days * DAY;
+    return { ...entry, endedAt: day + i, day: new Date(day).toISOString().slice(0, 10) };
+  });
+  const { count, protectedAt } = replay(history);
+  const usedOn = Math.floor(protectedAt / DAY);
+  return { streak: count, sessionsLeft: Math.max(0, usedOn + PROTECTION_PERIOD / DAY - days) };
+}

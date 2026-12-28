@@ -3,9 +3,11 @@
 // is over as soon as its ID is in the history, whichever tab wrote it.
 import { advance, letGo, quitTimeLeft, startHold } from './quit.js';
 import { createSession, followClock, isOver, timeLeft } from './session.js';
-import { historyEntry, protection, streak } from './streak.js';
+import { demoProgress, historyEntry, protection, streak } from './streak.js';
 
 const SAVE_CLOCK_EVERY = 5000;
+/** Demo sessions have a list of their own, so they can never count for real. */
+export const listFor = (session) => (session.demo ? 'demo' : 'history');
 
 /** now is the clock on the wall; tick only counts forward and cannot be set. */
 export function createFocus({
@@ -42,13 +44,13 @@ export function createFocus({
     ended.add(over.id);
     show(null);
     const saving = [store.remove('session', over.id)];
-    if (over.kind === 'focus') saving.push(store.add('history', historyEntry(over, outcome, endedAt)));
+    if (over.kind === 'focus') saving.push(store.add(listFor(over), historyEntry(over, outcome, endedAt)));
     await Promise.allSettled(saving);
   }
 
   async function findRunning() {
     const saved = await store.get('session');
-    if (!saved || await store.has('history', saved.id) || ended.has(saved.id)) return null;
+    if (!saved || await store.has(listFor(saved), saved.id) || ended.has(saved.id)) return null;
     return saved;
   }
 
@@ -78,10 +80,10 @@ export function createFocus({
     check,
 
     /** Start a session, or join the one that is already running. */
-    start: (kind, length) => inTurn(async () => {
+    start: (kind, length, { demo = false } = {}) => inTurn(async () => {
       await update();
       if (session) return session;
-      const next = createSession({ id: newId(), kind, length, now: now() });
+      const next = createSession({ id: newId(), kind, length, demo, now: now() });
       await store.set('session', next);
       show(next);
       return next;
@@ -119,8 +121,8 @@ export function createFocus({
     },
 
     async progress() {
-      const history = await store.list('history');
-      return { streak: streak(history, now()), protection: protection(history, now()) };
+      const [history, demo] = await Promise.all([store.list('history'), store.list('demo')]);
+      return { streak: streak(history, now()), protection: protection(history, now()), demo: demoProgress(demo) };
     },
   };
 }

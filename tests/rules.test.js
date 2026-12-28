@@ -5,7 +5,7 @@ import { canChangeRules, cleanRules, isBlocked, siteRule } from '../web/js/core/
 import { cleanCat, OPTIONS, TOM } from '../web/js/core/cat-config.js';
 import { mood } from '../web/js/core/mood.js';
 import { cleanSettings, DEFAULT_SETTINGS } from '../web/js/core/settings.js';
-import { poses } from '../web/js/cat/poses.js';
+import { POSE_NAMES } from '../web/js/cat/poses.js';
 
 const focus = { kind: 'focus' };
 const normal = { mode: 'default', blocked: ['app:chirp', 'site:example.com'], allowed: [] };
@@ -53,7 +53,8 @@ test('moods follow their order of importance', () => {
   const all = { distractionSince: 1000, pettedAt: 1000, typedAt: 1000, breakSince: 1000 };
   const without = (...names) => Object.fromEntries(Object.entries(all).filter(([name]) => !names.includes(name)));
   assert.equal(mood(all, 1100), 'glare');
-  assert.equal(mood(all, 2500), 'longPaw');
+  assert.equal(mood(all, 2850), 'glare');
+  assert.equal(mood(all, 2950), 'longPaw');
   assert.equal(mood(without('distractionSince'), 1100), 'petted');
   assert.equal(mood(without('distractionSince', 'pettedAt'), 1100), 'typing');
   assert.equal(mood({ breakSince: 1000 }, 1100), 'tapStare');
@@ -62,8 +63,8 @@ test('moods follow their order of importance', () => {
 test('he relaxes when the distraction is closed, then drifts off to sleep', () => {
   const seen = [0, 30, 50, 90, 300].map((seconds) => mood({ activeAt: 1000 }, 1000 + seconds * 1000));
   assert.deepEqual(seen, ['sitting', 'hanging', 'licking', 'hanging', 'sleeping']);
-  assert.equal(mood({ activeAt: 0, typedAt: 300_000 }, 302_000), 'sitting');
-  for (const pose of seen) assert.ok(poses[pose]);
+  assert.equal(mood({ activeAt: 0, typedAt: 300_000 }, 305_000), 'sitting');
+  for (const pose of seen) assert.ok(POSE_NAMES.includes(pose));
 });
 
 test('a damaged saved cat keeps its good parts and borrows the rest from Tom', () => {

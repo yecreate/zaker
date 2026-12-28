@@ -38,9 +38,9 @@
 .cat .pupil { fill: #1d1a17; }
 .cat .glint { fill: #fff; }
 .cat .rim { fill: none; stroke: #5b4d44; stroke-width: 4.68; }
-.cat .lid { fill: none; stroke: #3a312b; stroke-width: 8.02; }
-.cat .lid.glare { stroke-width: 9.36; }
+.cat .lid { fill: none; stroke: #3a312b; } /* its width changes when he glares */
 .cat .closed { fill: none; stroke: var(--closed-eye); stroke-width: 8.02; }
+.cat [data-hidden] { display: none; }
 
 .cat .nose { fill: var(--nose); stroke: #b9786f; stroke-width: 4.01; }
 .cat .mouth { fill: none; stroke: var(--mouth); stroke-width: 6.68; }

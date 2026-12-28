@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayBefore, localDay, mergeHistory, protection, streak } from '../web/js/core/streak.js';
+import { dayBefore, demoProgress, localDay, mergeHistory, protection, streak } from '../web/js/core/streak.js';
 import { DAY, HOUR, inZone } from './helpers.js';
 
 const NOON = new Date(2026, 11, 28, 12).getTime();
@@ -65,3 +65,15 @@ test('days are right across months, years and summer time', () => inZone('Africa
   });
   assert.equal(streak(days, new Date(2026, 3, 26, 0, 10).getTime()), 3);
 }));
+
+test('demo sessions count as days, with the same rules', () => {
+  const run = (outcomes) => demoProgress(outcomes.map((outcome, i) => entry(0, outcome, i * 1000)));
+  const done = (count) => Array(count).fill('finished');
+  assert.deepEqual(run([]), { streak: 0, sessionsLeft: 0 });
+  assert.deepEqual(run(done(3)), { streak: 3, sessionsLeft: 0 });
+  assert.deepEqual(run([...done(3), 'emergency', 'finished']), { streak: 4, sessionsLeft: 6 });
+  assert.equal(run([...done(3), 'emergency', 'emergency']).streak, 0);
+  assert.equal(run([...done(3), 'emergency', ...done(7), 'emergency']).streak, 10);
+  assert.equal(run([...done(3), 'quit', 'finished']).streak, 1);
+  assert.equal(run(['emergency', 'finished']).sessionsLeft, 0, 'no streak to save, so nothing is used');
+});

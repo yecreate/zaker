@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import en from '../web/js/lang/en.js';
 import ar from '../web/js/lang/ar.js';
-import { preferredLanguage, t } from '../web/js/ui/i18n.js';
+import { APPS } from '../web/js/ui/apps.js';
+import { plural, preferredLanguage, t } from '../web/js/ui/i18n.js';
 
 const placeholders = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
 
@@ -22,9 +23,13 @@ test('strings use Western digits only', () => {
 });
 
 test('every key used in the page exists', () => {
-  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  const keys = [...html.matchAll(/data-i18n(?:-label)?="(\w+)"/g)].map((m) => m[1]);
+  const read = (path) => readFileSync(new URL(`../web/${path}`, import.meta.url), 'utf8');
+  const html = read('index.html') + read('js/ui/apps.js');
+  const keys = [...html.matchAll(/data-i18n(?:-label|-placeholder)?="(\w+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 0);
+  keys.push(...['desktop', 'timer', 'blocking', 'main'].flatMap((name) => (
+    [...read(name === 'main' ? 'js/main.js' : `js/ui/${name}.js`).matchAll(/\b(?:t|say)\('(\w+)'/g)].map((m) => m[1])
+  )), ...APPS.map(({ name }) => name));
   for (const key of keys) assert.ok(Object.hasOwn(en, key), key);
 });
 
@@ -37,4 +42,8 @@ test('starting language follows browser preferences', () => {
 
 test('unknown keys fail loudly', () => {
   assert.throws(() => t('nope'), /Missing string/);
+});
+
+test('the streak has a sentence for every number', () => {
+  for (const count of [0, 1, 2, 3, 11, 100]) assert.match(plural('streak', count), count ? new RegExp(`\\b${count}\\b`) : /streak/i);
 });
