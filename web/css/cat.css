@@ -1,0 +1,71 @@
+/* Tom's approved colours and line widths. The cat maker overrides the variables. */
+.cat {
+  --fur: #fffefc;
+  --fur-second: #e3b27c;
+  --fur-tail: var(--fur);
+  --fur-ear: var(--fur);
+  --fur-shade: #e9e3dc;
+  --outline: #8d8177;
+  --ear-inner: #f3cdbd;
+  --nose: #dc9a90;
+  --eye: #858a4a;
+  --closed-eye: #4a423c;
+  --mouth: #6b5a50;
+  --cloth: #3f8790;
+  display: block;
+  height: 190px; /* his approved size on screen */
+  width: auto;
+  overflow: visible;
+}
+
+.cat path, .cat ellipse, .cat circle { stroke-linecap: round; stroke-linejoin: round; }
+
+.cat .fur { fill: var(--fur); stroke: var(--outline); stroke-width: 5; }
+.cat .fur-fill { fill: var(--fur); }
+.cat .tail { fill: var(--fur-tail); }
+.cat .outline { fill: none; stroke: var(--outline); stroke-width: 5; }
+.cat .stripe { fill: none; stroke: var(--fur-shade); stroke-width: 5; }
+.cat .shade { fill: var(--fur-shade); }
+.cat .marking { fill: var(--fur-second); }
+.cat .pad { fill: var(--nose); }
+
+/* The head is drawn at 0.69 scale, so its lines are wider here. */
+.cat .head .fur, .cat .head .outline, .cat .head .stripe { stroke-width: 6.68; }
+.cat [data-part="ear"] .fur, .cat .ear-fur { fill: var(--fur-ear); }
+.cat .ear-inner { fill: var(--ear-inner); }
+
+.cat .iris { fill: var(--eye); }
+.cat .pupil { fill: #1d1a17; }
+.cat .glint { fill: #fff; }
+.cat .rim { fill: none; stroke: #5b4d44; stroke-width: 4.68; }
+.cat .lid { fill: none; stroke: #3a312b; stroke-width: 8.02; }
+.cat .lid.glare { stroke-width: 9.36; }
+.cat .closed { fill: none; stroke: var(--closed-eye); stroke-width: 8.02; }
+
+.cat .nose { fill: var(--nose); stroke: #b9786f; stroke-width: 4.01; }
+.cat .mouth { fill: none; stroke: var(--mouth); stroke-width: 6.68; }
+.cat .tongue { fill: #e58c8c; stroke: #b9786f; stroke-width: 4.01; }
+.cat .freckles { fill: #cfc5bb; }
+.cat .whiskers { fill: none; stroke: #a99d92; stroke-width: 4.01; }
+
+/* Accessories */
+.cat .cloth { fill: var(--cloth); stroke: var(--outline); stroke-width: 5; }
+.cat .cloth-band { fill: var(--cloth); stroke: var(--outline); stroke-width: 6.68; }
+.cat .bell { fill: #e2b04a; stroke: #a67c28; stroke-width: 4; }
+.cat .bell-slot { fill: none; stroke: #7a5a1c; stroke-width: 4; }
+
+/* Props */
+.cat .keyboard { fill: #55621f; }
+.cat .key { fill: #f1f3e6; }
+.cat .fish { fill: #3f8790; stroke: #2c646c; stroke-width: 2.5; }
+.cat .fish-fin { fill: #2c646c; }
+.cat .fish-eye { fill: #fff; }
+.cat .screen { fill: #eef6ee; }
+.cat .digits { fill: #1d3a3e; font: 700 17px "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+.cat .window { fill: #f7f9f3; stroke: #8d987c; stroke-width: 3.6; }
+.cat .window-bar { fill: #b9c4aa; stroke: #8d987c; stroke-width: 3.6; }
+.cat .close { fill: #c9505c; }
+.cat .close-x { fill: none; stroke: #fff; stroke-width: 4.4; }
+.cat .tap { fill: #a9b3b8; stroke: #6f7b81; stroke-width: 3; }
+.cat .water { fill: #6fb7d6; }
+.cat .heart { fill: #e8737f; }
