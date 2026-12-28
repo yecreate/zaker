@@ -1,0 +1,127 @@
+/* Colours come from Tom: olive eyes, pink nose, warm-grey outline. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Arabic letters only, so digits always come from Inter. */
+@font-face {
+  font-family: "Cairo";
+  src: url("../fonts/cairo-arabic.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+060C-060D, U+061B, U+061F, U+0621-065F, U+0670-06EF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+:root {
+  --bg: #dbe4d0;
+  --surface: #f7f9f3;
+  --ink: #262b20;
+  --ink-soft: #545c49;
+  --line: #b9c4aa;
+  --olive: #55621f;
+  --pink: #e8929b;
+  --radius: 12px;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.5 "Inter", "Cairo", system-ui, sans-serif;
+}
+
+:lang(ar) { line-height: 1.7; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid var(--olive); outline-offset: 2px; }
+
+/* Timers, numbers and dates: always left to right, with steady digit widths. */
+.num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px clamp(16px, 4vw, 32px);
+}
+
+.wordmark {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.375rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.wordmark-alt { color: var(--olive); }
+
+.preview-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.lang-toggle {
+  margin-inline-start: auto;
+  display: flex;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* The toggle itself stays LTR (EN, then Arabic), so its margins need flipping. */
+[dir="rtl"] .lang-toggle { margin-inline: 0 auto; }
+
+.lang-toggle button {
+  min-width: 48px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.lang-toggle button[aria-pressed="true"] {
+  background: var(--olive);
+  color: #fff;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  padding: 16px clamp(16px, 4vw, 32px);
+}
+
+.placeholder { margin: 0; font-size: 1.125rem; }
+
+.brand {
+  padding: 12px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 560px) {
+  .preview-note { order: 3; flex-basis: 100%; }
+}

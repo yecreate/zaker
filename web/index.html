@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="A focus timer with a cat who closes your distractions.">
+  <meta name="theme-color" content="#dbe4d0">
+  <title>Zaker / ذاكر</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="wordmark">
+      <span lang="en" dir="ltr">Zaker</span>
+      <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span>
+    </h1>
+    <p class="preview-note" data-i18n="previewNote">Preview: blocking is simulated</p>
+    <div class="lang-toggle" role="group" data-i18n-label="language" aria-label="Language" dir="ltr">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="ar" lang="ar" aria-pressed="false">عربي</button>
+    </div>
+  </header>
+
+  <main id="stage" class="stage">
+    <p class="placeholder" data-i18n="placeholder">Tom is on his way.</p>
+    <noscript><p class="placeholder">Zaker needs JavaScript. / ذاكر محتاج JavaScript.</p></noscript>
+  </main>
+
+  <footer class="brand"><small data-i18n="brand">by JoeLabs</small></footer>
+</body>
+</html>
