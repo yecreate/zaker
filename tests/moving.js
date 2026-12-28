@@ -21,8 +21,16 @@ export function landmarks(state, look = TOM) {
     tailMiddle: low(tail[18]),
   };
 }
+/** Everything he can be doing: every pose, turned away, and being petted. */
 export const moods = POSE_NAMES;
-export const sceneFor = (mood) => ({ mood, session: true, button: mood === 'longPaw' ? BUTTON : undefined, stroking: mood === 'petted' });
+const STROKED = { name: 'melt', variant: 0, side: 1, age: 1 };
+export const sceneFor = (mood) => ({
+  mood: { petted: 'sitting', away: 'sitting' }[mood] ?? mood,
+  session: true,
+  away: mood === 'away',
+  button: mood === 'longPaw' ? BUTTON : undefined,
+  reaction: mood === 'petted' ? STROKED : undefined,
+});
 
 /** A copy that later frames don't change. */
 const snapshot = (state) => ({

@@ -50,13 +50,12 @@ test('typed addresses become site rules', () => {
 });
 
 test('moods follow their order of importance', () => {
-  const all = { distractionSince: 1000, pettedAt: 1000, typedAt: 1000, breakSince: 1000 };
+  const all = { distractionSince: 1000, typedAt: 1000, breakSince: 1000 };
   const without = (...names) => Object.fromEntries(Object.entries(all).filter(([name]) => !names.includes(name)));
   assert.equal(mood(all, 1100), 'glare');
   assert.equal(mood(all, 2850), 'glare');
   assert.equal(mood(all, 2950), 'longPaw');
-  assert.equal(mood(without('distractionSince'), 1100), 'petted');
-  assert.equal(mood(without('distractionSince', 'pettedAt'), 1100), 'typing');
+  assert.equal(mood(without('distractionSince'), 1100), 'typing');
   assert.equal(mood({ breakSince: 1000 }, 1100), 'tapStare');
 });
 

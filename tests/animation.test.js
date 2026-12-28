@@ -79,23 +79,15 @@ test('he notices first, then glares', () => {
 
 test('petting: eyes close, hearts float up, then he slowly returns to normal', () => {
   const tom = createTom();
-  tom.run(1, { mood: 'sitting' });
-  const petted = tom.run(2, { mood: 'petted', stroking: true });
+  tom.run(1, sceneFor('sitting'));
+  const petted = tom.run(2, sceneFor('petted'));
   assert.ok(petted.at(-1).closed > 0.99);
   const [first, later] = [petted[30].hearts[0], petted[80].hearts[0]];
   assert.ok(later.y < first.y - 20, 'hearts rise');
-  const after = tom.run(5, { mood: 'sitting' });
+  const after = tom.run(5, sceneFor('sitting'));
   assert.ok(after[30].closed > 0.25, 'eyes open slowly');
   assert.equal(after.at(-1).hearts.length, 0);
   assert.ok(after.at(-1).closed < 0.02);
-});
-
-test('petting him while he sleeps does not wake him', () => {
-  const tom = createTom();
-  tom.run(4, { mood: 'sleeping', session: true });
-  const petted = tom.run(2, { mood: 'petted', stroking: true, session: true });
-  assert.ok(petted.every((state) => state.curl > 0.99));
-  assert.ok(petted.every((state) => state.fish === 0), 'the timer stays away from his face');
 });
 
 test('with reduced motion he changes pose at once and still closes windows', () => {

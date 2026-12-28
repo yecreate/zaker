@@ -235,10 +235,9 @@ input[type="checkbox"], input[type="radio"] {
   border: 0;
   border-radius: 40px;
   background: none;
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: pan-y;
 }
+
+.scene.on-tom, .scene.on-tom * { cursor: grab; }
 
 .extra {
   position: absolute;

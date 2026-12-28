@@ -35,7 +35,7 @@ const head = find('.pet');
 const tom = createTom({
   place: find('.tom'), head, look: cat ?? {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
 });
-listen({ tom, head });
+listen({ tom, area: find('.scene'), head });
 
 const desktop = createDesktop({ dock: find('.dock'), windows: find('.scene'), onChange: enforce });
 const blocking = createBlocking({

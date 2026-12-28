@@ -24,6 +24,8 @@
 .cat .fur-fill { fill: var(--fur); }
 .cat .tail { fill: var(--fur-tail); }
 .cat .outline { fill: none; stroke: var(--outline); stroke-width: 5; }
+.cat .thin { stroke-width: 3.6; }
+.cat .outline-too { stroke: var(--outline); stroke-width: 6.68; }
 .cat .stripe { fill: none; stroke: var(--fur-shade); stroke-width: 5; }
 .cat .shade { fill: var(--fur-shade); }
 .cat .marking { fill: var(--fur-second); }
@@ -31,7 +33,7 @@
 
 /* The head is drawn at 0.69 scale, so its lines are wider here. */
 .cat .head .fur, .cat .head .outline, .cat .head .stripe { stroke-width: 6.68; }
-.cat [data-part="ear"] .fur, .cat .ear-fur { fill: var(--fur-ear); }
+.cat .ear-fur, .cat .fur-ear { fill: var(--fur-ear); }
 .cat .ear-inner { fill: var(--ear-inner); }
 
 .cat .iris { fill: var(--eye); }
@@ -69,3 +71,6 @@
 .cat .tap { fill: #a9b3b8; stroke: #6f7b81; stroke-width: 3; }
 .cat .water { fill: #6fb7d6; }
 .cat .heart { fill: #e8737f; }
+.cat .sparkle { fill: #e2b04a; }
+.cat .ripple { fill: none; stroke: #b98a6a; stroke-width: 5; }
+.cat .cross { fill: none; stroke: #b5473f; stroke-width: 6.5; }

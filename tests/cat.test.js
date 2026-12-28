@@ -5,7 +5,7 @@ import { tailOutline } from '../web/js/cat/parts.js';
 import { catFrame, catMarkup } from '../web/js/cat/rig.js';
 import { OPTIONS, TOM } from '../web/js/core/cat-config.js';
 
-const expected = ['sitting', 'typing', 'glare', 'longPaw', 'petted', 'hanging', 'licking', 'sleeping', 'tapStare'];
+const expected = ['sitting', 'typing', 'glare', 'longPaw', 'petted', 'hanging', 'licking', 'sleeping', 'tapStare', 'away'];
 const looks = [TOM, ...Object.entries(OPTIONS).flatMap(([part, choices]) => choices
   .filter((choice) => choice !== TOM[part]).map((choice) => ({ ...TOM, [part]: choice })))];
 /** Every attribute of one pose, as { 'part attribute': value }. */

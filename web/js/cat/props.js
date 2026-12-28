@@ -35,6 +35,29 @@ export const tap = () => `<g transform="translate(-80 90) scale(1.45)">
 /** The approved places for hearts: [x, y, size, angle]. */
 export const HEARTS = [[492, 190, 2.2, 12], [544, 130, 1.5, -10], [476, 116, 1.2, 6]];
 export const MOST_HEARTS = 6;
-export const hearts = () => Array.from({ length: MOST_HEARTS }, (_, i) => (
+export const MOST_SPARKLES = 5;
+const times = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+const RIPPLES = '<path class="ripple" d="M0 -22Q11 0 0 22M16 -15Q24 0 16 15M31 -8Q36 0 31 8"/>';
+
+/** Everything that floats around him: hearts, sparkles, purring and small annoyed marks. */
+export const marks = () => times(MOST_HEARTS, (i) => (
   `<path data-part="heart${i}" class="heart" opacity="0" d="M0 9C-14 0 -14 -12 -6 -13C-2 -13 0 -10 0 -7C0 -10 2 -13 6 -13C14 -12 14 0 0 9Z"/>`
-)).join('');
+)) + times(MOST_SPARKLES, (i) => (
+  `<path data-part="sparkle${i}" class="sparkle" opacity="0" d="M0 -13Q2 -2 13 0Q2 2 0 13Q-2 2 -13 0Q-2 -2 0 -13Z"/>`
+)) + `<g data-part="purrLeft" opacity="0"><g transform="scale(-1 1)">${RIPPLES}</g></g><g data-part="purrRight" opacity="0">${RIPPLES}</g>`
+  + '<path data-part="cross" class="cross" opacity="0" d="M-20 -6L-32 -20M-2 -14L-4 -33M16 -9L28 -24"/>';
+
+const place = ({ x, y, tilt = 0, size = 1 }) => (
+  `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${tilt.toFixed(1)}) scale(${size.toFixed(3)})`
+);
+export function marksFrame({ hearts = [], sparkles = [], purr, annoyed }, set) {
+  const show = (name, mark) => {
+    set(name, 'opacity', mark ? mark.shown.toFixed(2) : '0');
+    if (mark) set(name, 'transform', place(mark));
+  };
+  for (let i = 0; i < MOST_HEARTS; i += 1) show(`heart${i}`, hearts[i]);
+  for (let i = 0; i < MOST_SPARKLES; i += 1) show(`sparkle${i}`, sparkles[i]);
+  show('purrLeft', purr?.[0]);
+  show('purrRight', purr?.[1]);
+  show('cross', annoyed);
+}

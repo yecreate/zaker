@@ -1,11 +1,11 @@
-// Typing, mouse, touch and petting. It only ever learns that a key was pressed,
-// never which one.
+// Typing, mouse and touch. It only ever learns that a key was pressed, never which
+// one, and it only passes on where Tom is touched. Nothing is saved.
 
 const SAME_PRESS = 40; // a key press and the text it changes arrive together
-const STROKE = 110; // pixels moved over his head before it counts as petting
-const STROKE_WINDOW = 700;
+const CONTROLS = 'button, a, input, select, textarea, label, summary';
 
-export function listen({ tom, head }) {
+/** area is the part of the page he lives in, head the button that pets him with the keyboard. */
+export function listen({ tom, area, head }) {
   let lastPress = -Infinity;
   let lastKey = -Infinity;
   const pressed = () => {
@@ -23,24 +23,57 @@ export function listen({ tom, head }) {
     if (event.target.matches('textarea') && performance.now() - lastKey > SAME_PRESS) pressed();
   });
 
-  const watch = (event) => tom.watch(event.clientX, event.clientY);
-  document.addEventListener('pointermove', watch, { passive: true });
-  document.addEventListener('pointerdown', watch, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => tom.lookAway());
+  document.addEventListener('pointermove', (event) => {
+    tom.watch(event.clientX, event.clientY);
+    if (event.pointerType === 'mouse') area.classList.toggle('on-tom', area.contains(event.target) && onTom(event, false));
+    tom.move(place(event));
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse') tom.lookAway();
+  });
 
-  let stroke = [];
-  let previous = null;
-  head.addEventListener('pointermove', (event) => {
-    const time = performance.now();
-    const from = previous ?? event;
-    stroke.push({ time, moved: Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) });
-    previous = { clientX: event.clientX, clientY: event.clientY };
-    stroke = stroke.filter((part) => time - part.time < STROKE_WINDOW);
-    if (stroke.reduce((sum, part) => sum + part.moved, 0) > STROKE) tom.pet();
+  const place = (event) => ({
+    id: event.pointerId, x: event.clientX, y: event.clientY, finger: event.pointerType !== 'mouse',
   });
-  head.addEventListener('pointerleave', () => {
-    stroke = [];
-    previous = null;
+  /** Whether a touch is meant for him. Buttons next to him, or while he works, come first. */
+  function onTom({ target, clientX, clientY }, finger) {
+    const found = tom.find(clientX, clientY, finger);
+    if (!found) return false;
+    const control = target.closest?.(CONTROLS);
+    return !control || control === head || (found.exact && !(tom.busy && control.matches('button')));
+  }
+
+  // He has no element of his own that catches touches, so the page scrolls and
+  // works normally everywhere around him. Only a touch that starts on him is kept
+  // from scrolling, selecting text or opening the long-press menu.
+  area.addEventListener('touchstart', (event) => {
+    const [touch] = event.changedTouches;
+    if (event.touches.length === 1 && event.cancelable && onTom(touch, true)) event.preventDefault();
+  }, { passive: false });
+  area.addEventListener('mousedown', (event) => {
+    if (event.button === 0 && onTom(event, false)) event.preventDefault();
   });
+  let touching = false;
+  area.addEventListener('contextmenu', (event) => { if (touching) event.preventDefault(); });
+
+  document.addEventListener('pointerdown', (event) => {
+    tom.watch(event.clientX, event.clientY);
+    const at = place(event);
+    if (event.button !== 0 || !area.contains(event.target) || !onTom(event, at.finger)) tom.clicked();
+    else if (tom.down(at)) touching = at.finger;
+  }, { passive: true });
+  for (const name of ['pointerup', 'pointercancel']) {
+    document.addEventListener(name, (event) => {
+      tom.up({ id: event.pointerId, cancelled: name === 'pointercancel' });
+      touching = false;
+    });
+  }
+  // A click on him doesn't belong to what is behind him.
+  area.addEventListener('click', (event) => {
+    if (event.detail > 0 && event.target.closest(CONTROLS) && onTom(event, false)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
   head.addEventListener('click', () => tom.pet());
 }

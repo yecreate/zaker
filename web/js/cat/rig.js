@@ -5,9 +5,10 @@ import { headFrame, headMarkup, tongueMarkup, uniqueId } from './head.js';
 import {
   bodyFrame, bodyMarkup, chestMarkup, hindFrame, legFrame, legMarkup, tailFrame, tailMarkup,
 } from './parts.js';
-import { pose as poseNumbers, VIEW_BOX } from './poses.js';
-import { fishTimer, hearts, HEARTS, keyboard, MOST_HEARTS, tap } from './props.js';
+import { pose as poseNumbers, VIEW_BOX, WINDOW_EDGE } from './poses.js';
+import { fishTimer, HEARTS, keyboard, marks, marksFrame, tap } from './props.js';
 import { curve, ramp } from './shapes.js';
+import { napeFrame, napeMarkup } from './turn.js';
 
 const part = (name, content = '') => `<g data-part="${name}">${content}</g>`;
 
@@ -23,18 +24,15 @@ export function catMarkup(look) {
     ${part('low', part('legs', legMarkup('left') + legMarkup('right'))
       + legMarkup('hindLeft', true) + legMarkup('hindRight', true) + chestMarkup(look))}
     ${part('fish', fishTimer())}
-    ${part('low', part('tailUnder', behindWindow(tailMarkup('tailFront'), 'tail')) + headMarkup(look)
+    ${part('low', part('tailUnder', behindWindow(tailMarkup('tailFront'), 'tail')) + headMarkup(look) + napeMarkup(look)
       + part('tailOver') + part('legsOver') + tongueMarkup())}
-    ${part('hearts', hearts())}`;
+    ${part('marks', marks())}`;
 }
 
 // How far a paw rises while typing: nothing at the shoulder, most at the toes.
 const LIFTED = curve([[0, 0], [0, -18], [0, -36]]);
 const lifted = (line, amount) => (Math.abs(amount) < 0.001 ? line
   : line.map(([x, y], i) => [x, y + LIFTED[i][1] * amount]));
-
-/** The window he sits on starts here; what sinks below it is hidden behind it. */
-export const WINDOW_EDGE = 690;
 
 const shift = (x, y) => `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
 const visible = (value) => ramp(value, 0, 1).toFixed(2);
@@ -50,7 +48,7 @@ export function catFrame(look, state, set, detail = () => 'full') {
   // Sitting, he and his tail reach over the edge a little, so it hides them bit by bit.
   set('bodyShown', 'height', (900 + WINDOW_EDGE + 40 * (1 - ramp(sink, 0, 28)) - sink).toFixed(2));
   set('tailShown', 'height', (900 + WINDOW_EDGE + 90 * (1 - ramp(sink, 0, 110)) - sink).toFixed(2));
-  if (detail('body', [state.curl, state.thighs, state.rise ?? 0])) bodyFrame(state, set);
+  if (detail('body', [state.curl, state.thighs, state.bodyTurn, state.rise ?? 0])) bodyFrame(state, set);
   for (const [i, side] of ['left', 'right'].entries()) {
     const { line, stand, inner } = state[side];
     const how = detail(side, [stand, inner, state.lift[i]], line);
@@ -58,9 +56,10 @@ export function catFrame(look, state, set, detail = () => 'full') {
   }
   const hind = detail('hind', [state.hind]);
   if (hind) hindFrame(state.hind, set, hind);
-  const tail = detail('tail', [state.wrap, ...state.tailBase, ...state.tailAngles, ...state.tailSteps]);
+  const tail = detail('tail', [state.wrap, state.tailTurn, ...state.tailBase, ...state.tailAngles, ...state.tailSteps]);
   if (tail) tailFrame(look, state, set, tail);
   headFrame(look, state, set, detail);
+  napeFrame(state, set);
   set('keyboard', 'opacity', visible(state.keyboard));
   set('keyboard', 'transform', shift(0, 26 * (1 - state.keyboard)));
   set('fish', 'opacity', visible(state.fish));
@@ -73,12 +72,7 @@ export function catFrame(look, state, set, detail = () => 'full') {
     set(name, 'transform', shift(0, moved?.fall ?? 0));
     set(name, 'opacity', (moved?.shown ?? 1).toFixed(2));
   }
-  const floating = state.hearts ?? [];
-  for (let i = 0; i < MOST_HEARTS; i += 1) {
-    const heart = floating[i];
-    set(`heart${i}`, 'opacity', heart ? heart.shown.toFixed(2) : '0');
-    if (heart) set(`heart${i}`, 'transform', `${shift(heart.x, heart.y)} rotate(${heart.tilt.toFixed(1)}) scale(${heart.size.toFixed(3)})`);
-  }
+  marksFrame(state, set);
 }
 
 /** Which layer the parts that can change layers are in. They swap while they don't overlap. */
@@ -133,6 +127,11 @@ export function createCat(chosen = {}) {
     look,
     draw(state) {
       catFrame(look, state, set, detail);
+      const turning = state.headTurn > 0.001;
+      if (last.get('edge') !== turning) {
+        last.set('edge', turning);
+        parts.onSkull[0].setAttribute('clip-path', turning ? parts.onSkull[0].dataset.edge : 'none');
+      }
       const clip = state.sink > 0.1;
       if (last.get('clip') !== clip) {
         last.set('clip', clip);

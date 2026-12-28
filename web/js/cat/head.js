@@ -1,6 +1,7 @@
 // Tom's approved head. Shapes are drawn on their own grid, centred on x = 300,
 // then placed on the body at one fixed size that is the same in every pose.
 import { between, mix, ramp, samplePath, smoothPath } from './shapes.js';
+import { earOutlineAt, earsBehind, earsFrame, earsInFront, slide, snoutAt } from './turn.js';
 
 const SCALE = 0.69;
 const PLACE = [93, 40.9];
@@ -10,16 +11,25 @@ const SKULL = 'M300 132C352 131 400 140 432 172C462 204 474 252 473 302C472 352 
 const CHIN_SHADE = 'M150 356C190 394 250 398 300 398C350 398 410 394 450 356C436 384 420 392 404 396C370 407 336 409 300 409C264 409 230 407 196 396C180 392 164 384 150 356Z';
 
 // Drawn for the left side; the right side is mirrored.
+const TUFT = '<path class="ear-fur" d="M160 190C168 172 184 160 205 154L196 176Z"/>';
 const EARS = {
-  pointed: '<path class="fur" d="M136 226C128 170 129 110 141 76C146 64 155 64 164 71C194 94 220 122 240 150Z"/>'
-    + '<path class="ear-inner" d="M153 196C146 158 147 122 154 95C178 113 198 134 212 153C190 160 168 174 153 196Z"/>'
-    + '<path class="ear-fur" d="M160 190C168 172 184 160 205 154L196 176Z"/>',
-  rounded: '<path class="fur" d="M136 226C122 172 122 128 138 104C154 82 184 86 206 106C222 121 234 136 240 150Z"/>'
-    + '<path class="ear-inner" d="M153 196C143 160 144 132 155 118C168 106 186 114 198 128C206 137 210 146 212 153C190 160 168 174 153 196Z"/>'
-    + '<path class="ear-fur" d="M160 190C168 172 184 160 205 154L196 176Z"/>',
-  folded: '<path class="fur" d="M136 226C126 180 128 142 146 122C164 106 208 118 240 150Z"/>'
-    + '<path class="fur" d="M146 122C164 106 208 118 240 150C216 160 186 172 158 184C146 166 140 142 146 122Z"/>',
+  pointed: {
+    fur: 'M136 226C128 170 129 110 141 76C146 64 155 64 164 71C194 94 220 122 240 150',
+    inner: 'M153 196C146 158 147 122 154 95C178 113 198 134 212 153C190 160 168 174 153 196',
+    detail: TUFT,
+  },
+  rounded: {
+    fur: 'M136 226C122 172 122 128 138 104C154 82 184 86 206 106C222 121 234 136 240 150',
+    inner: 'M153 196C143 160 144 132 155 118C168 106 186 114 198 128C206 137 210 146 212 153C190 160 168 174 153 196',
+    detail: TUFT,
+  },
+  folded: {
+    fur: 'M136 226C126 180 128 142 146 122C164 106 208 118 240 150',
+    detail: '<path class="fur" d="M146 122C164 106 208 118 240 150C216 160 186 172 158 184C146 166 140 142 146 122Z"/>',
+  },
 };
+const earMarkup = ({ fur, inner, detail }) => `<path class="fur" d="${fur}Z"/>${
+  inner ? `<path class="ear-inner" d="${inner}Z"/>` : ''}${detail}`;
 
 /* ---------- Eyes ---------- */
 
@@ -87,17 +97,8 @@ const TURNING = {
   whiskersRight: [388, 176],
 };
 
-/**
- * Slide a feature around the round head, as if the head turned sideways.
- * Features on the far side also get narrower.
- */
-function around([x, radius], yaw) {
-  const rest = Math.asin((x - CENTRE) / radius);
-  const angle = rest + (yaw * Math.PI) / 180;
-  const moved = CENTRE + radius * Math.sin(angle);
-  const width = Math.cos(angle) / Math.cos(rest);
-  return `translate(${moved.toFixed(2)} 0) scale(${width.toFixed(4)} 1) translate(${-x} 0)`;
-}
+/** How far his ears follow a small turn of the head. */
+const around = ([x, radius], yaw) => slide(x, radius, (yaw * Math.PI) / 180).transform;
 
 const placed = ({ head: [x, y], tilt, drop }) => (
   `translate(${(PLACE[0] + x).toFixed(2)} ${(PLACE[1] + y).toFixed(2)}) scale(${SCALE}) `
@@ -108,6 +109,26 @@ const placed = ({ head: [x, y], tilt, drop }) => (
 export const onCanvas = ({ head: [x, y], drop }, [hx, hy]) => [
   PLACE[0] + x + hx * SCALE, PLACE[1] + y + (hy + drop) * SCALE,
 ];
+
+/* ---------- Where things are, for touching them ---------- */
+
+/** A point of the head on Tom's canvas, exactly where it is drawn. */
+export function headPoint({ head: [x, y], tilt, drop, sink }, [hx, hy]) {
+  const angle = (tilt * Math.PI) / 180;
+  const [dx, dy] = [hx - CENTRE, hy - 300];
+  return [
+    PLACE[0] + x + SCALE * (CENTRE + dx * Math.cos(angle) - dy * Math.sin(angle)),
+    PLACE[1] + y + sink + SCALE * (300 + drop + dx * Math.sin(angle) + dy * Math.cos(angle)),
+  ];
+}
+const SKULL_POINTS = samplePath(SKULL, 25).slice(1);
+export const skullOutline = (state) => SKULL_POINTS.map((point) => headPoint(state, point));
+export const earOutline = (look, state, side) => (
+  earOutlineAt(look.ears, EARS[look.ears], side, state.headTurn).map((point) => headPoint(state, point))
+);
+export const noseAt = (state) => headPoint(state, [
+  CENTRE + 190 * Math.sin((state.yaw * Math.PI) / 180 - state.headTurn * Math.PI), 316 + state.nod,
+]);
 
 /* ---------- Drawing ---------- */
 
@@ -134,8 +155,9 @@ function patches(look) {
   if (look.pattern !== 'patches') return '';
   const id = uniqueId('skull');
   return `<clipPath id="${id}"><path d="${SKULL}"/></clipPath><g clip-path="url(#${id})">
-    <path class="marking" d="M330 120C322 160 344 196 384 204C424 212 452 240 490 250V110Z"/>
+    <g data-part="patchFront"><path class="marking" d="M330 120C322 160 344 196 384 204C424 212 452 240 490 250V110Z"/>
     <path class="marking" d="M110 290C150 292 172 324 160 356C152 380 130 392 110 400Z"/></g>
+    <path data-part="patchBack" class="marking" d="M270 120C278 160 256 196 216 204C176 212 148 240 110 250V110Z"/></g>
     <path class="outline" d="${SKULL}"/>`;
 }
 
@@ -145,20 +167,24 @@ const HATS = {
 };
 
 export function headMarkup(look) {
-  const ear = (side) => part(`ear${side}`, EARS[look.ears]);
+  const ear = (side) => part(`ear${side}`, earMarkup(EARS[look.ears]));
+  const edge = uniqueId('edge');
   const freckles = `<g class="freckles">${FRECKLES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('')}</g>`;
   const whiskers = `<g class="whiskers">${WHISKERS.map((d) => `<path d="${d}"/>`).join('')}</g>`;
   return `<g class="head" data-part="head">
     ${part('earTurnLeft', ear('Left'))}${part('earTurnRight', mirror(ear('Right')))}
-    <path class="fur" d="${SKULL}"/>${patches(look)}<path class="shade" d="${CHIN_SHADE}"/>
-    ${part('face', part('forehead', '<path class="stripe" d="M284 150V174M300 146V178M316 150V174"/>')
-      + part('eyeLeft', eye(-1)) + part('eyeRight', eye(1))
+    ${earsBehind(EARS[look.ears])}<ellipse data-part="snout" class="fur" cy="330" rx="60" ry="50"/>
+    <path class="fur" d="${SKULL}"/>${patches(look)}<path data-part="chinShade" class="shade" d="${CHIN_SHADE}"/>
+    <clipPath id="${edge}"><path d="${SKULL}"/></clipPath>
+    ${part('face', `<g data-part="onSkull" data-edge="url(#${edge})">${
+      part('forehead', '<path class="stripe" d="M284 150V174M300 146V178M316 150V174"/>')
+      + part('eyeLeft', eye(-1)) + part('eyeRight', eye(1))}</g>`
       + part('muzzle', '<path class="stripe" d="M281 268Q276 288 279 300M319 268Q324 288 321 300"/>'
         + `<path class="nose" d="${NOSE}"/><path class="mouth" d="${MOUTH}"/>`
         + '<path class="stripe" d="M282 372Q300 380 318 372"/>')
       + part('frecklesLeft', freckles) + part('frecklesRight', mirror(freckles))
       + part('whiskersLeft', whiskers) + part('whiskersRight', mirror(whiskers)))}
-    ${HATS[look.accessory] ?? ''}</g>`;
+    ${earsInFront()}${HATS[look.accessory] ?? ''}</g>`;
 }
 
 /** Drawn separately so it can lie on top of the paw he is washing. */
@@ -170,17 +196,29 @@ export const tongueMarkup = () => part('tongue', `<path data-part="tongueShape" 
  * the head never changes.
  */
 export function headFrame(look, state, set, detail = () => 'full') {
-  const { yaw, nod, gaze: [gazeX, gazeY], ears: [left, right], glare, closed, tongue } = state;
+  const { yaw, nod, gaze: [gazeX, gazeY], ears: [left, right], glare, closed, tongue, headTurn, cross } = state;
   const place = placed(state);
   set('head', 'transform', place);
-  if (detail('turn', [yaw])) {
+  if (detail('turn', [yaw, headTurn])) {
     // Only the ear on the near side visibly moves.
     set('earTurnLeft', 'transform', around(TURNING.forehead, Math.max(0, yaw) * 0.3));
     set('earTurnRight', 'transform', around(TURNING.forehead, Math.min(0, yaw) * 0.3));
-    for (const [name, spot] of Object.entries(TURNING)) set(name, 'transform', around(spot, yaw));
+    for (const [name, [x, radius]] of Object.entries(TURNING)) {
+      const { transform, shown } = slide(x, name === 'muzzle' ? mix(radius, 180, ramp(headTurn, 0, 0.3)) : radius, (yaw * Math.PI) / 180 - headTurn * Math.PI);
+      set(name, 'transform', transform);
+      set(name, 'opacity', headTurn > 0.001 ? shown : '1');
+    }
+    set('snout', 'opacity', headTurn > 0.01 && headTurn < 0.99 ? '1' : '0');
+    set('snout', 'cx', snoutAt(headTurn).toFixed(2));
+    set('chinShade', 'opacity', (1 - ramp(headTurn, 0.3, 0.6)).toFixed(2));
+    if (look.pattern === 'patches') {
+      set('patchFront', 'opacity', (1 - ramp(headTurn, 0.25, 0.6)).toFixed(2));
+      set('patchBack', 'opacity', ramp(headTurn, 0.4, 0.75).toFixed(2));
+    }
   }
   set('earLeft', 'transform', `rotate(${left.toFixed(2)} 185 180)`);
   set('earRight', 'transform', `rotate(${right.toFixed(2)} 185 180)`);
+  if (detail('ears', [headTurn, left, right])) earsFrame(look.ears, EARS[look.ears], state, set);
   set('face', 'transform', `translate(0 ${nod.toFixed(2)})`);
 
   if (detail('eyes', [glare, closed])) {
@@ -192,8 +230,8 @@ export function headFrame(look, state, set, detail = () => 'full') {
     set('eyeOpen', 'opacity', shown);
     set('eyeShut', 'opacity', shut);
   }
-  set('pupilLeft', 'transform', `translate(${gazeX.toFixed(2)} ${gazeY.toFixed(2)})`);
-  set('pupilRight', 'transform', `translate(${(-gazeX).toFixed(2)} ${gazeY.toFixed(2)})`);
+  set('pupilLeft', 'transform', `translate(${(gazeX + cross * 11).toFixed(2)} ${(gazeY + cross * 5).toFixed(2)})`);
+  set('pupilRight', 'transform', `translate(${(cross * 11 - gazeX).toFixed(2)} ${(gazeY + cross * 5).toFixed(2)})`);
 
   set('tongue', 'transform', place);
   set('tongue', 'opacity', ramp(tongue, 0, 0.2).toFixed(2));

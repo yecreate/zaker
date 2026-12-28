@@ -1,7 +1,7 @@
 // Every pose is a set of numbers, so Tom can move from any pose to any other.
 // His scale is not one of them: his head and body are the same size in all poses.
 import { standingLine, tailChain } from './parts.js';
-import { curve } from './shapes.js';
+import { clamp, curve } from './shapes.js';
 
 export const VIEW_BOX = '-60 72 720 673';
 
@@ -11,11 +11,19 @@ const TAILS = {
   hanging: [[440, 610], [508, 566], [544, 490], [534, 418], [520, 352], [546, 282]],
   licking: [[220, 610], [138, 634], [44, 640], [8, 566], [34, 486], [6, 420]],
   tapStare: [[380, 634], [458, 660], [546, 654], [578, 566], [550, 486], [574, 420]],
+  away: [[300, 618], [308, 672], [372, 700], [462, 698], [536, 668], [562, 598]],
 };
 export { TAILS as tailLines };
+/** The window he sits on starts here; what sinks below it is hidden behind it. */
+export const WINDOW_EDGE = 690;
 
 const mirrored = (points) => points.map(([x, y]) => [600 - x, y]);
 const tail = (look, name) => ({ ...tailChain(look, TAILS[name]), wrap: 0 });
+TAILS.hangingLeft = mirrored(TAILS.hanging);
+TAILS.awayLeft = mirrored(TAILS.away);
+const OTHER_SIDE = { licking: 'typing', hanging: 'hangingLeft', away: 'awayLeft' };
+/** Where his tail goes when he whips it away from the side it has in a pose. */
+export const otherTail = (look, name) => tail(look, OTHER_SIDE[name] ?? 'licking');
 /** A front leg: its line, whether he stands on it, and how much inner line is left out. */
 const leg = (points, { inner = 0, over = 0 } = {}) => ({ line: curve(points), stand: 0, inner, over });
 const standing = (side) => ({ line: standingLine[side], stand: 1, inner: 0, over: 0 });
@@ -30,7 +38,12 @@ const resting = (look) => ({
   ears: [0, 0],
   glare: 0,
   closed: 0, // eyelids
+  cross: 0, // cross-eyed
   tongue: 0,
+  // Turning around, from facing us (0) to showing his back (1).
+  headTurn: 0,
+  bodyTurn: 0,
+  tailTurn: 0,
   left: standing('left'),
   right: standing('right'),
   lift: [0, 0], // paws, while typing
@@ -68,6 +81,14 @@ export function armLine([x, y], side = 'right') {
     SHOULDER[0] + dx * along + nx * sag * down, SHOULDER[1] + dy * along + ny * sag * down,
   ];
   const points = [SHOULDER, at(0.212, 0.109), at(0.591, 0.08), goal];
+  return curve(side === 'right' ? points : mirrored(points));
+}
+
+/** A paw that holds something in front of his belly from below, without going far for it. */
+export function hugLine([x, y], side) {
+  const px = clamp(side === 'right' ? x : 600 - x, 235, 365);
+  const py = clamp(y + 42, 520, 630);
+  const points = [[346, 440], [390, 446 + (py - 440) * 0.55], [px + 33, py]];
   return curve(side === 'right' ? points : mirrored(points));
 }
 
@@ -144,6 +165,8 @@ const POSES = {
   tapStare: (look) => ({
     ...tail(look, 'tapStare'), yaw: -21, tilt: -4, gaze: [-5, 1], tap: 1,
   }),
+
+  away: (look) => ({ ...tail(look, 'away'), headTurn: 1, bodyTurn: 1, tailTurn: 1 }),
 };
 
 export const POSE_NAMES = Object.keys(POSES);
