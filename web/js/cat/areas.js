@@ -5,7 +5,7 @@ import { formOf } from './build.js';
 import { earOutline, headLocal, headPoint, noseAt, skullOutline } from './head.js';
 import { bodyOutline, hindLine, tailOutline, tailShape } from './parts.js';
 import { WINDOW_EDGE } from './poses.js';
-import { FLOOR, leanAt } from './shapes.js';
+import { leanAt } from './shapes.js';
 
 const { abs, hypot, max, min } = Math;
 

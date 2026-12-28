@@ -12,3 +12,9 @@ h2 { font-size: 1.125rem; margin: 20px 0 8px; }
 .panel .cat { width: 100%; height: auto; }
 
 .strip { display: flex; flex-wrap: wrap; gap: 8px 0; padding: 10px; border-radius: 8px; margin-bottom: 6px; }
+
+/* The pretend window in the paw and hanging poses */
+.cat .window-bar { fill: #b9c4aa; stroke: #8d987c; stroke-width: 3.6; }
+.cat .close-x { fill: none; stroke: #fff; stroke-width: 4.4; }
+.cat .window { fill: #f7f9f3; stroke: #8d987c; stroke-width: 3.6; }
+.cat .close { fill: #c9505c; }

@@ -95,10 +95,6 @@
 .cat .fish-eye { fill: #fff; }
 .cat .screen { fill: #eef6ee; }
 .cat .digits { fill: #1d3a3e; font: 700 17px "Inter", sans-serif; font-variant-numeric: tabular-nums; }
-.cat .window { fill: #f7f9f3; stroke: #8d987c; stroke-width: 3.6; }
-.cat .window-bar { fill: #b9c4aa; stroke: #8d987c; stroke-width: 3.6; }
-.cat .close { fill: #c9505c; }
-.cat .close-x { fill: none; stroke: #fff; stroke-width: 4.4; }
 .cat .tap { fill: #a9b3b8; stroke: #6f7b81; stroke-width: 3; }
 .cat .water { fill: #6fb7d6; }
 .cat .stroked { fill: none; stroke: var(--outline); stroke-width: 4; }

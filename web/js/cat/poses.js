@@ -14,7 +14,6 @@ const TAILS = {
   tapStare: [[380, 634], [458, 660], [546, 654], [578, 566], [550, 486], [574, 420]],
   away: [[300, 618], [308, 672], [372, 700], [462, 698], [536, 668], [562, 598]],
 };
-export { TAILS as tailLines };
 /** The window he sits on starts here; what sinks below it is hidden behind it. */
 export const WINDOW_EDGE = 690;
 

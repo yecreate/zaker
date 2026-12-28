@@ -56,7 +56,7 @@ function coatShapes(look) {
 }
 
 /** Whether he has markings on his body. */
-export const hasCoat = (look) => ['belly', 'front', 'back', 'lying'].some((place) => coatShapes(look)[place].length > 0);
+const hasCoat = (look) => ['belly', 'front', 'back', 'lying'].some((place) => coatShapes(look)[place].length > 0);
 
 /** His markings, cut off at the edge of his body, and his outline over them. */
 function bodyMarks(look, coatId) {

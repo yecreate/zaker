@@ -1,0 +1,69 @@
+# Zaker / ذاكر
+
+[العربية](#بالعربي)
+
+A focus timer with a cartoon cat called Tom. He sits on your window, taps along when you type, watches the mouse, and closes your distractions with a long paw.
+
+> **This is a preview, and blocking is simulated.** Everything happens on a pretend desktop inside the page. Zaker can't see, block or close your real apps, sites or tabs yet.
+
+## What you can try
+
+- Start a focus session, then open one of the pretend apps in the dock.
+- Pet Tom, poke him, or bother him until he turns his back.
+- Make your own cat, with colours from a photo if you like, and share it as a short code.
+- Leave early: hold for 10 seconds, wait 60, and lose your streak. The emergency exit always works at once.
+- Switch between English and Egyptian Arabic.
+
+## Privacy
+
+- No account, ads, analytics or outside requests.
+- Your sessions, settings and cat are saved only in this browser.
+- Tom knows that a key was pressed, never which one. Notes aren't saved.
+- A photo used for colours stays in memory until you close the cat maker.
+
+## Run it
+
+There is nothing to install or build. The page needs a local web server, for example with Python:
+
+```
+python3 -m http.server 8000 --bind 127.0.0.1 --directory web
+```
+
+Then open http://127.0.0.1:8000/. The tests need Node.js 20 or newer: `npm test`.
+
+## Credits
+
+Tom is an original drawing. The fonts are [Inter](web/fonts/OFL-Inter.txt) and [Cairo](web/fonts/OFL-Cairo.txt), both under the SIL Open Font License.
+
+by JoeLabs
+
+<div dir="rtl" lang="ar">
+
+## بالعربي
+
+مؤقت تركيز معاه قط كرتون اسمه توم. بيقعد فوق الشباك، وبيدق على الكيبورد مع كل كتابة، وبيتابع الماوس، وبيقفل المشتتات بإيده الطويلة.
+
+> **دي نسخة تجريبية، والقفل فيها تمثيل مش حقيقي.** كل حاجة بتحصل على سطح مكتب وهمي جوه الصفحة. ذاكر لسه مش بيشوف ولا بيمنع ولا بيقفل أي برامج أو مواقع أو تابات حقيقية.
+
+### إيه اللي ممكن يتجرّب
+
+- بدء جلسة تركيز، وبعدها فتح برنامج من البرامج الوهمية اللي تحت.
+- الطبطبة على توم، أو مضايقته لحد ما يدّي ضهره.
+- تصميم قط جديد، وممكن بألوان من صورة، ومشاركته بكود قصير.
+- الخروج بدري: ضغطة 10 ثواني، وبعدها انتظار 60 ثانية، والأيام المتتالية بتضيع. خروج الطوارئ شغال فورًا دايمًا.
+- التبديل بين الإنجليزي والمصري.
+
+### الخصوصية
+
+- من غير حساب ولا إعلانات ولا تتبّع، والصفحة مش بتتصل بأي موقع تاني.
+- الجلسات والإعدادات والقط بيتحفظوا في المتصفح ده بس.
+- توم بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار. والملاحظات مش بتتحفظ.
+- صورة الألوان بتفضل في الذاكرة لحد قفل صفحة تصميم القط.
+
+### التشغيل
+
+مفيش حاجة محتاجة تتسطّب. الأوامر موجودة فوق في [Run it](#run-it).
+
+بواسطة JoeLabs
+
+</div>
