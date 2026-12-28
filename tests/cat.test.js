@@ -2,17 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { poses, tailLines } from '../web/js/cat/poses.js';
 import { tailShape, wrapLines } from '../web/js/cat/parts.js';
-import { TOM } from '../web/js/cat/rig.js';
+import { OPTIONS, TOM } from '../web/js/core/cat-config.js';
 
 const expected = ['sitting', 'typing', 'glare', 'longPaw', 'petted', 'hanging', 'licking', 'sleeping', 'tapStare'];
-const looks = [
-  TOM,
-  { ...TOM, eyes: 'almond' },
-  ...['rounded', 'folded'].map((ears) => ({ ...TOM, ears })),
-  ...['slim', 'short'].map((tail) => ({ ...TOM, tail })),
-  { ...TOM, pattern: 'patches' },
-  ...['collar', 'beanie'].map((accessory) => ({ ...TOM, accessory })),
-];
+const looks = [TOM, ...Object.entries(OPTIONS).flatMap(([part, choices]) => choices
+  .filter((choice) => choice !== TOM[part]).map((choice) => ({ ...TOM, [part]: choice })))];
 const everyDrawing = () => looks.flatMap((look) => Object.entries(poses)
   .map(([name, draw]) => [`${name} ${JSON.stringify(look)}`, draw(look)]));
 

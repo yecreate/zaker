@@ -1,14 +1,5 @@
+import { TOM } from '../core/cat-config.js';
 import { poses, VIEW_BOX } from './poses.js';
-
-/** Everything the cat maker can change. Colours are the variables in cat.css. */
-export const TOM = {
-  eyes: 'round', // round, almond
-  ears: 'pointed', // pointed, rounded, folded
-  tail: 'fluffy', // fluffy, slim, short
-  pattern: 'solid', // solid, patches
-  accessory: 'none', // none, collar, beanie
-  colours: {}, // for example { fur: '#333', eye: '#c90' }
-};
 
 /** Create an SVG of the cat in one pose. */
 export function drawCat(pose, { label = '', look = {} } = {}) {
