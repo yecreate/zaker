@@ -1,0 +1,29 @@
+# Runs all the tests on every push and pull request. It can only read the code.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 is the oldest version the README promises.
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      # Two files at a time: all at once can time out on a small machine.
+      - run: ls tests/*.test.js | xargs -P2 -n1 node --test

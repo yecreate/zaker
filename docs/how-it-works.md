@@ -1,0 +1,126 @@
+# How Zaker works
+
+Zaker is a static web page: HTML, CSS and JavaScript modules, with no framework, build step or server code. The published site is the [`web/`](../web) folder exactly as it is in the repo.
+
+The code is split in three, so that the parts that matter can later be reused by desktop and Android apps:
+
+| Folder | What is in it | Needs a page? |
+|---|---|---|
+| [`web/js/core/`](../web/js/core) | The rules: timer, quitting, streaks, blocking, storage, moods, touch reactions | No |
+| [`web/js/cat/`](../web/js/cat) | The cat: shapes, poses and movement | Only to put him on screen |
+| [`web/js/ui/`](../web/js/ui) | Buttons, the pretend desktop, mouse and keyboard | Yes |
+
+`core/` never touches the page, so its rules can be tested directly with Node.
+
+## How Tom is drawn
+
+Tom is one SVG image made by code, not a set of pictures. Each piece (head, legs, tail, ears) is a named part, and [`cat/rig.js`](../web/js/cat/rig.js) works out the attributes of every part from a list of numbers.
+
+A **pose** is one such list: how far the head drops, how closed the eyes are, the line each front leg follows, and so on ([`cat/poses.js`](../web/js/cat/poses.js)). Sleeping and typing are the same drawing with different numbers.
+
+**Why:**
+
+- Any pose can blend into any other, without drawing the steps in between.
+- The cat maker only has to change shapes and colours, and every pose still works.
+- It stays sharp at any size and needs no image files.
+
+**Cost:** drawing by code is slow to design, and redrawing many shapes takes real work from an old computer.
+
+## How he moves
+
+Each number follows its target like a heavy object on a spring that never bounces ([`cat/motion.js`](../web/js/cat/motion.js)). Eyes follow quickly, the head more slowly and the body slowest. The target can change halfway and the movement stays smooth. The spring is solved exactly, so the path is the same at 30 or 60 frames a second.
+
+On top of the pose, [`cat/animate.js`](../web/js/cat/animate.js) adds small habits at random times: a slow blink, an ear flick, a lazy tail. When he turns his back, his head goes first, then his body, then his tail.
+
+What he does comes from [`core/mood.js`](../web/js/core/mood.js):
+
+| Situation | What he does |
+|---|---|
+| A blocked window is open | Glares, then reaches out with the long paw |
+| You are typing | Taps his keyboard |
+| A break has just started | Stares at a dripping tap, as a reminder to drink water |
+| Nothing for a while | Sits, hangs his paws over the edge, washes, then sleeps |
+
+The **long paw** ([`cat/long-paw.js`](../web/js/cat/long-paw.js)) is aimed at the real close button on the page. It rises, stretches, taps once and pulls back, and the window closes at the tap. If you close the window first, he never taps.
+
+**Saving work:** he is redrawn every frame only while something moves. When he is still, the page waits until his next habit, at most one second. Parts that have not changed are left alone. If your system asks for reduced motion, he changes pose without animating.
+
+## Touching him
+
+- **Where:** [`cat/areas.js`](../web/js/cat/areas.js) finds which area was touched using the same outlines that draw him, so the areas follow every pose and every cat. Fingers get more room than a mouse.
+- **What kind:** [`core/gestures.js`](../web/js/core/gestures.js) turns movements into a tap, a hold or a stroke.
+- **Reaction:** [`core/reactions.js`](../web/js/core/reactions.js) decides what he does, using the table in [touch-areas.md](touch-areas.md). Stroking against the fur annoys him.
+- **Mood:** [`core/temper.js`](../web/js/core/temper.js) keeps one number for how he feels. Bother him enough and he turns his back.
+
+**Why it is built this way:** gestures and reactions only receive positions and times, so an Android app can feed them the same things. His mood is never saved, and touching him never changes the timer or streak.
+
+He has no invisible box that catches touches, so the page scrolls and works normally around him. A button called "Pet Tom" lets keyboard users stroke him.
+
+## Blocking
+
+**In this preview, blocking is simulated.** The apps and the website are invented windows inside the page ([`ui/apps.js`](../web/js/ui/apps.js)). A web page cannot see or close your other programs.
+
+The decision itself is real and lives in [`core/blocker.js`](../web/js/core/blocker.js):
+
+- A rule is a short text such as `app:pigeon` or `site:nibble.example`. A site rule also covers its subdomains.
+- **Default mode** blocks a list. **Strict mode** allows only a list.
+- Blocking applies only during a focus session, not during breaks.
+- Calls and Zaker itself are always allowed.
+- During a session the rules can get stricter, never looser. Without this, the easiest way to beat a session would be to edit the list.
+
+## Sessions and quitting
+
+A session saves its **end time**, not a countdown ([`core/session.js`](../web/js/core/session.js)). Reloading the page or closing the laptop does not change when it ends, and nothing needs to be online.
+
+The computer's clock can be wrong or changed:
+
+- If the clock goes **back** to before the last time Zaker looked at it, the session moves with it, so the time left stays the same as then. A smaller step back, made while the page was closed, goes unnoticed and the session lasts longer.
+- If the clock goes **forward**, it counts as time passed. From inside the page it looks exactly like a laptop waking from sleep, so changing the clock forward can end a session early.
+
+[`core/focus.js`](../web/js/core/focus.js) runs the session. Several tabs share one, and each session counts once.
+
+**Quitting early** means holding a button for 10 seconds, waiting 60, and losing the streak ([`core/quit.js`](../web/js/core/quit.js)). The wait uses a counter that changing the clock cannot move. It is never saved, so closing the page cancels quitting and the session carries on.
+
+The **emergency exit** always works at once. Friction is for weak moments, and it must never trap someone who really has to leave.
+
+## Streaks
+
+The streak is not stored as a number. It is worked out from the history of sessions every time ([`core/streak.js`](../web/js/core/streak.js)).
+
+- Each entry has the session's ID, so two tabs, and later two devices, cannot count it twice.
+- Each entry saves its local date, so travelling does not rewrite the past.
+- A streak stays alive if its last day was today or yesterday.
+- An emergency exit keeps the streak once every 7 days. With no streak to lose, it does not use up that protection.
+
+**Cost:** the whole history is read again each time. That is small now, but after years of use it may be worth keeping a summary.
+
+## Storage and privacy
+
+Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
+
+- Every record has a version number, so a newer app can upgrade older data.
+- Data is checked when it is read. Damaged data is set aside before anything is written over it.
+- If the browser refuses to save, the value is kept until the tab closes.
+- Every key starts with `zaker:`, because all sites on one GitHub Pages domain share the same storage.
+
+**Why one module:** syncing can be added later by replacing this file, without rewriting the app.
+
+Privacy rules:
+
+- Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
+- Notes are not saved.
+- The page's security policy blocks requests such as `fetch`, and loading anything from other sites. It does not stop a script from opening another address, so a test also checks that the code makes no network calls.
+- Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
+
+**Cost:** data lives in one browser. Clearing site data deletes it, and someone who knows the developer tools can edit it. Zaker is a tool for keeping a promise to yourself, not a lock against yourself.
+
+## Tests
+
+The tests in [`tests/`](../tests) run with Node's built-in test runner, with no packages to install. GitHub runs them on every push and pull request. They check, among other things:
+
+- The rules, with a fake clock and fake storage: sleeping laptops, changed clocks, time zones, several tabs.
+- Movement: no sudden jumps between poses, and nothing bounces.
+- Promises about privacy: no network calls, no reading keys, no storage outside one file.
+- Tom's look: a fingerprint of every pose ([`tests/approved.json`](../tests/approved.json)) fails if his drawing changes by accident.
+
+What they cannot check is how it looks and feels, so that is checked by eye in a browser. The pages in [`dev/`](../dev) show every pose, cat and touch area.

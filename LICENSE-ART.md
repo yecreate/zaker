@@ -20,6 +20,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/turn.js` | Back view and turning around |
 | `web/js/cat/wear.js` | Accessories |
 | `web/css/cat.css` | Colours and line widths |
+| `docs/tom.gif` | Animation of Tom, recorded from the app |
 
 ## Files where only a part is reserved
 
@@ -34,6 +35,7 @@ The rest of each file is under the MIT licence.
 | `web/js/core/palette.js` | His colours |
 | `web/js/core/ready-made.js` | The designs of the ready-made cats |
 | `docs/cat-maker.md` | Descriptions of him and the other cats |
+| `docs/how-it-works.md` | Descriptions of how he looks, moves and reacts |
 | `docs/touch-areas.md` | Descriptions of his character and reactions |
 
 His name also appears in the texts, comments and tests of other files. The MIT licence gives no right to use it for another character or product.
