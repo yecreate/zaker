@@ -20,6 +20,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/turn.js` | Back view and turning around |
 | `web/js/cat/wear.js` | Accessories |
 | `web/css/cat.css` | Colours and line widths |
+| `docs/tom.gif` | Animation of Tom, recorded from the app |
 
 ## Files where only a part is reserved
 

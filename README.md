@@ -4,6 +4,8 @@
 
 [العربية](#بالعربي)
 
+![Tom, a white cartoon cat on top of a notes window, taps his keyboard while a note is typed, glares when a chat app opens, closes it with a long paw, then enjoys being petted.](docs/tom.gif)
+
 A focus timer with a cartoon cat called Tom. He sits on your window, taps along when you type, watches the mouse, and closes your distractions with a long paw.
 
 **[Try the live preview](https://yecreate.github.io/zaker/)**
@@ -52,6 +54,8 @@ by JoeLabs
 <div dir="rtl" lang="ar">
 
 ## بالعربي
+
+![توم، قط كرتون أبيض قاعد فوق شباك الملاحظات، بيدق على الكيبورد مع الكتابة، وبيبص بضيق لما برنامج دردشة يتفتح، وبيقفله بإيده الطويلة، وبعدها بيتبسط بالطبطبة.](docs/tom.gif)
 
 مؤقت تركيز معاه قط كرتون اسمه توم. بيقعد فوق الشباك، وبيدق على الكيبورد مع كل كتابة، وبيتابع الماوس، وبيقفل المشتتات بإيده الطويلة.
 
