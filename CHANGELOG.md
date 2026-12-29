@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.0 (not released yet)
+## v0.1.0 (2026-12-29)
 
 The first version: a preview of Zaker that runs in the browser. **Blocking is simulated:** it works on a pretend desktop inside the page, and cannot see or close your real apps, sites or tabs.
 
