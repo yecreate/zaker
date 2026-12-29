@@ -1,5 +1,7 @@
 # Zaker / ذاكر
 
+[![Tests](https://github.com/yecreate/zaker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yecreate/zaker/actions/workflows/tests.yml)
+
 [العربية](#بالعربي)
 
 A focus timer with a cartoon cat called Tom. He sits on your window, taps along when you type, watches the mouse, and closes your distractions with a long paw.
