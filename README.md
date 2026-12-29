@@ -27,7 +27,9 @@ A focus timer with a cartoon cat called Tom. He sits on your window, taps along 
 
 ## Run it
 
-There is nothing to install or build. The page needs a local web server, for example with Python:
+There is nothing to install or build. How it works, and why: [docs/how-it-works.md](docs/how-it-works.md).
+
+The page needs a local web server, for example with Python:
 
 ```
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
@@ -75,6 +77,8 @@ by JoeLabs
 ### التشغيل
 
 مفيش حاجة محتاجة تتسطّب. الأوامر موجودة فوق في [Run it](#run-it).
+
+شرح طريقة الشغل وأسبابها (بالإنجليزي): [docs/how-it-works.md](docs/how-it-works.md).
 
 ### الترخيص
 
