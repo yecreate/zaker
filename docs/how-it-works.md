@@ -74,7 +74,7 @@ A session saves its **end time**, not a countdown ([`core/session.js`](../web/js
 
 The computer's clock can be wrong or changed:
 
-- If the clock goes **back**, the session moves with it, so the time left stays the same.
+- If the clock goes **back** to before the last time Zaker looked at it, the session moves with it, so the time left stays the same as then. A smaller step back, made while the page was closed, goes unnoticed and the session lasts longer.
 - If the clock goes **forward**, it counts as time passed. From inside the page it looks exactly like a laptop waking from sleep, so changing the clock forward can end a session early.
 
 [`core/focus.js`](../web/js/core/focus.js) runs the session. Several tabs share one, and each session counts once.
@@ -109,7 +109,7 @@ Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
 - Notes are not saved.
-- The page's security policy stops its scripts from sending anything over the network.
+- The page's security policy blocks requests such as `fetch`, and loading anything from other sites. It does not stop a script from opening another address, so a test also checks that the code makes no network calls.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 
 **Cost:** data lives in one browser. Clearing site data deletes it, and someone who knows the developer tools can edit it. Zaker is a tool for keeping a promise to yourself, not a lock against yourself.
