@@ -21,6 +21,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/wear.js` | Accessories |
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
+| `web/images/social-preview.png` | Link preview banner with Tom |
 
 ## Files where only a part is reserved
 
