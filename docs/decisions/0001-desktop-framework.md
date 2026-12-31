@@ -71,3 +71,17 @@ The first step of the Linux app is a tiny real Tauri build, measured the same wa
 - Windows needs so much separate work that sharing one app no longer helps
 
 The first alternative to try would be native.
+
+## The real app, on 2026-12-31
+
+A small Tauri app with the same Tom was measured on the same laptop. The web engine is newer now (WebKitGTK 2.52), and
+Tom rests more, so these numbers can't be compared one to one with the table above.
+
+| | Soft edges |
+|---|---|
+| CPU sitting, 5-minute average | 1.7% |
+| CPU asleep, 5-minute average | 1.2% |
+| Memory after starting and asleep | 184-186 MB |
+| Memory while he is petted and turned around for 10 minutes | 200-205 MB, without growing further |
+
+The CPU limit is met. The memory limit is met at rest, and missed by up to 5 MB after he was touched.

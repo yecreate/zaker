@@ -52,6 +52,7 @@ export function createPicker({ root, store, invoke, session }) {
   }
 
   async function change(next) {
+    if (!rules) return;
     refused = !canChangeRules(rules, next, session());
     if (!refused) {
       rules = next;

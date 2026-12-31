@@ -86,6 +86,14 @@ def pretend(title, frame='usual'):
     return window
 
 
+def printed(window):
+    """What a pretend window has printed since the last time."""
+    try:
+        return os.read(window.stdout.fileno(), 9999).decode()
+    except BlockingIOError:
+        return ''
+
+
 def run(*words):
     return subprocess.run(words, capture_output=True, text=True, check=False).stdout
 
@@ -174,12 +182,12 @@ def main():
 
     # Beside him, clicks reach the window behind.
     x, y = tom()
-    notes.stdout.read()
+    printed(notes)
     mouse(x + 20, y + HEIGHT - 12)
     time.sleep(0.5)
     button(True)
     button(False)
-    until(lambda: 'clicked' in (notes.stdout.read() or ''), 'clicks beside him reach the window behind')
+    until(lambda: 'clicked' in printed(notes), 'clicks beside him reach the window behind')
 
     # Hold him and pull.
     def pull(across, down):

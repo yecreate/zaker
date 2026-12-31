@@ -52,3 +52,14 @@ jobs:
             desktop/app/target/release/zaker
             desktop/app/target/screen.png
             desktop/app/Cargo.lock
+      # The package people install, without the measuring part.
+      - run: |
+          ../stage.sh
+          npx --yes @tauri-apps/cli@2.13.1 build --bundles deb
+          dpkg-deb --info target/release/bundle/deb/*.deb
+          dpkg-deb --contents target/release/bundle/deb/*.deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zaker-deb
+          retention-days: 14
+          path: desktop/app/target/release/bundle/deb/*.deb

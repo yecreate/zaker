@@ -107,6 +107,11 @@ const timer = createTimer({
 const calm = find('[data-setting="calmTom"]');
 calm.addEventListener('change', () => change({ calmTom: calm.checked }));
 
+const autostart = find('[data-setting="autostart"]');
+const showAutostart = async (on = null) => { autostart.checked = await invoke('autostart', { on }).catch(() => false); };
+autostart.addEventListener('change', () => showAutostart(autostart.checked));
+showAutostart();
+
 /* ---------- Keeping time ---------- */
 
 const check = () => focus.check().catch(() => {});

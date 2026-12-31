@@ -41,7 +41,8 @@ fn program(line: &str) -> String {
     let first = words.into_iter().find(|word| *word != "env" && !word.contains('=')).unwrap_or("");
     let name = first.rsplit('/').next().unwrap_or("").to_lowercase();
     // These run many different apps, so they say nothing about which one it is.
-    if ["flatpak", "snap", "sh", "bash", "python3", "wine", "java", "gapplication", "xdg-open"].contains(&name.as_str()) {
+    const RUNNERS: [&str; 8] = ["flatpak", "snap", "sh", "bash", "wine", "java", "gapplication", "xdg-open"];
+    if RUNNERS.contains(&name.as_str()) || ["python", "perl", "node", "electron"].iter().any(|start| name.starts_with(start)) {
         String::new()
     } else {
         name
@@ -171,6 +172,7 @@ mod tests {
         assert!(apps[4].game && apps[4].listed);
         assert_eq!((apps[4].program.as_str(), apps[4].arabic.as_deref()), ("steam", Some("ستيم")));
         assert_eq!(apps[2].program, "");
+        assert_eq!(program("/usr/bin/python3.12 game.py"), "", "it runs many apps");
         assert_eq!(read("x", "[Desktop Entry]\nType=Link\nName=X"), None);
         assert!(!read("x", "[Desktop Entry]\nType=Application\nName=X\nNoDisplay=true").unwrap().listed);
     }

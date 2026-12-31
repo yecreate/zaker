@@ -27,6 +27,7 @@ export const WORDS = {
     onlyMinimised: 'Nothing is closed, so you lose no work. An app that uses the microphone is left alone.',
     openNow: 'Open now and not on the list: {apps}.',
     findApp: 'Find an app',
+    autostart: 'Start with the computer',
   },
   ar: {
     menuFocus: 'يلا نركّز ({minutes} دقيقة)',
@@ -55,5 +56,6 @@ export const WORDS = {
     onlyMinimised: 'مفيش حاجة بتتقفل، فمفيش شغل بيضيع. والبرنامج اللي بيستخدم المايك بيفضل زي ما هو.',
     openNow: 'مفتوح دلوقتي ومش في القايمة: {apps}.',
     findApp: 'البحث عن برنامج',
+    autostart: 'يشتغل مع الجهاز',
   },
 };

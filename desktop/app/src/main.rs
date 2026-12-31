@@ -10,6 +10,7 @@ mod home;
 mod measure;
 mod places;
 mod session;
+mod start;
 mod storage;
 mod tom;
 mod tray;
@@ -21,6 +22,7 @@ fn main() {
         std::env::set_var("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1");
     }
 
+    let Some(listener) = start::alone() else { return };
     let app = tauri::Builder::default();
     #[cfg(feature = "measure")]
     let app = app.manage(measure::Waiting::default());
@@ -34,12 +36,14 @@ fn main() {
         guard::installed_apps,
         tray::menu,
         home::notify,
+        start::autostart,
         storage::saved,
         storage::save,
         #[cfg(feature = "measure")]
         measure::answer,
     ])
     .setup(|app| {
+        start::listen(app.handle().clone(), listener);
         storage::open(app.handle())?;
         guard::open(app.handle());
         let options = tom::Options::read();
