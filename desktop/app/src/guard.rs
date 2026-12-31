@@ -196,15 +196,27 @@ fn recorders(text: &str) -> Vec<Recorder> {
     }).collect()
 }
 
-/// Every app in the menu, with its picture, for choosing.
+#[link(name = "c")]
+extern "C" {
+    fn malloc_trim(keep: usize) -> i32;
+}
+
+/// Every app in the menu, for choosing. Pictures take much memory to load, so only when they are shown.
 #[tauri::command]
-pub fn installed_apps(app: AppHandle) -> Vec<App> {
-    let theme = gtk::IconTheme::default();
+pub fn installed_apps(app: AppHandle, pictures: bool) -> Vec<App> {
+    // A theme of our own, so what it remembers goes away again.
+    let mut theme = pictures.then(gtk::IconTheme::new);
+    if let (Some(theme), Some(screen)) = (&theme, gtk::gdk::Screen::default()) {
+        theme.set_screen(Some(&screen));
+    }
     let mut apps: Vec<App> = app.state::<Apps>().all().into_iter().filter(|app| app.listed).collect();
     for app in &mut apps {
         app.icon = theme.as_ref().and_then(|theme| picture(theme, &app.icon)).unwrap_or_default();
     }
     apps.sort_by_key(|app| app.name.to_lowercase());
+    if theme.take().is_some() {
+        unsafe { malloc_trim(0) };
+    }
     apps
 }
 

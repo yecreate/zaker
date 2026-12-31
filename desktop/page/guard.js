@@ -98,7 +98,7 @@ export function createGuard({ tom, place, invoke, store, session }) {
     async load() {
       rules = await store.get('rules');
       if (!rules) {
-        rules = startingRules(await invoke('installed_apps'));
+        rules = startingRules(await invoke('installed_apps', { pictures: false }));
         await store.set('rules', rules);
       }
       soon();

@@ -67,7 +67,7 @@ export function createPicker({ root, store, invoke, session }) {
   // Reading every picture takes a moment, so only when the list is opened.
   root.addEventListener('toggle', async () => {
     if (!root.open || boxes.length) return;
-    const apps = await invoke('installed_apps');
+    const apps = await invoke('installed_apps', { pictures: true });
     rules ??= startingRules(apps);
     boxes = apps.map(row);
     // The chosen ones first, so they are easy to find.
