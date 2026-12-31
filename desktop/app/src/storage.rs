@@ -1,0 +1,122 @@
+//! What Zaker remembers, in one file on this computer. The page decides what the records mean.
+//! A crash can't leave it half written: a new file is finished first, and then takes its place.
+
+use std::collections::BTreeMap;
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use tauri::{AppHandle, Manager, State, WebviewWindow};
+
+type Records = BTreeMap<String, String>;
+
+pub struct Storage {
+    file: PathBuf,
+    records: Mutex<Records>,
+}
+
+impl Storage {
+    pub fn load(file: PathBuf) -> Self {
+        let records = fs::read(&file).map_or_else(
+            |_| Records::new(),
+            |bytes| serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+                // Damaged: keep it for later, and start again.
+                let _ = fs::rename(&file, file.with_extension("damaged.json"));
+                Records::new()
+            }),
+        );
+        Self { file, records: Mutex::new(records) }
+    }
+
+    pub fn get(&self, name: &str) -> Option<String> {
+        self.records.lock().unwrap().get(name).cloned()
+    }
+
+    /// Save one record, or remove it.
+    pub fn set(&self, name: &str, text: Option<String>) -> std::io::Result<()> {
+        let mut records = self.records.lock().unwrap();
+        match text {
+            Some(text) => records.insert(name.into(), text),
+            None => records.remove(name),
+        };
+        if let Some(folder) = self.file.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        let fresh = self.file.with_extension("new.json");
+        let mut file = File::create(&fresh)?;
+        file.write_all(&serde_json::to_vec_pretty(&*records)?)?;
+        file.sync_all()?;
+        fs::rename(&fresh, &self.file)
+    }
+}
+
+pub fn open(app: &AppHandle) -> tauri::Result<()> {
+    #[cfg(feature = "measure")]
+    let folder = crate::measure::value_of("--data").map(PathBuf::from);
+    #[cfg(not(feature = "measure"))]
+    let folder: Option<PathBuf> = None;
+    let folder = folder.map_or_else(|| app.path().app_data_dir(), Ok)?;
+    app.manage(Storage::load(folder.join("zaker.json")));
+    Ok(())
+}
+
+/// Everything, for a page that just opened.
+#[tauri::command]
+pub fn saved(storage: State<'_, Storage>) -> Records {
+    storage.records.lock().unwrap().clone()
+}
+
+/// A page saves a record. The other windows hear about it.
+#[tauri::command]
+pub fn save(app: AppHandle, window: WebviewWindow, storage: State<'_, Storage>, name: String, text: Option<String>) -> Result<(), String> {
+    if !name.starts_with("zaker:") {
+        return Err("not a record".into());
+    }
+    storage.set(&name, text.clone()).map_err(|error| error.to_string())?;
+    let about = serde_json::json!([name, text]);
+    for (label, other) in app.webview_windows() {
+        if label != window.label() {
+            let _ = other.eval(format!("window.storageChanged?.(...{about})"));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("zaker-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        folder
+    }
+
+    #[test]
+    fn it_remembers_after_a_restart() {
+        let folder = folder("restart");
+        let file = folder.join("zaker.json");
+        let storage = Storage::load(file.clone());
+        storage.set("zaker:a", Some("1".into())).unwrap();
+        storage.set("zaker:b", Some("2".into())).unwrap();
+        storage.set("zaker:a", None).unwrap();
+        let again = Storage::load(file);
+        assert_eq!(again.get("zaker:a"), None);
+        assert_eq!(again.get("zaker:b").as_deref(), Some("2"));
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_file_is_kept_aside() {
+        let folder = folder("damaged");
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("zaker.json");
+        fs::write(&file, "{\"zaker:a\": ").unwrap();
+        let storage = Storage::load(file);
+        assert_eq!(storage.get("zaker:a"), None);
+        assert!(folder.join("zaker.damaged.json").exists());
+        storage.set("zaker:a", Some("1".into())).unwrap();
+        fs::remove_dir_all(folder).unwrap();
+    }
+}

@@ -48,7 +48,7 @@ fn chosen(app: &AppHandle, name: &str) {
             let tray = app.state::<Tray>();
             let mut hidden = tray.hidden.lock().unwrap();
             *hidden = !*hidden;
-            tom::show(app, !*hidden);
+            tom::pause(app, *hidden);
         }
         "quit" => app.exit(0),
         _ => {}

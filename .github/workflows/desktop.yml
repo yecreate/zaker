@@ -35,6 +35,7 @@ jobs:
           workspaces: desktop/app
       - run: ../stage.sh --measure
       - run: cargo clippy --release --features measure -- -D warnings
+      - run: cargo test --release --features measure
       - run: cargo build --release --features measure
       - run: ls -l target/release/zaker && ldd target/release/zaker | grep -i "xdo\|not found" || true
       - uses: actions/upload-artifact@v7

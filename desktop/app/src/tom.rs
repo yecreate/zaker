@@ -1,20 +1,23 @@
 //! Tom's window: small, see-through, always on top, and never in the way of the keyboard.
 
+use std::sync::Mutex;
+
 use gtk::cairo::{RectangleInt, Region};
 use gtk::gdk;
 use gtk::prelude::*;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
 
+use crate::desktop::Desktop;
 use crate::edge;
+use crate::places::{self, Memory, Rect, SIZE};
+use crate::storage::Storage;
 
 /// The label of his window.
 pub const TOM: &str = "tom";
 
-// He is 203 by 190 pixels. The room around him is for everything he does, and is also in page/tom.css.
-const WIDTH: i32 = 203 + 40 + 56;
-const HEIGHT: i32 = 190 + 16 + 54;
-const BELOW: i32 = 54; // of that, under his floor
+/// Where Zaker remembers his places.
+const PLACES: &str = "zaker:places";
 
 /// What was asked for when the program was started.
 pub struct Options {
@@ -52,15 +55,31 @@ impl Options {
 /// Whether he can be touched at all.
 pub struct Touch(bool);
 
+/// Where he is, and why he may be away.
+#[derive(Default)]
+pub struct Place {
+    /// Fixed while measuring.
+    fixed: bool,
+    memory: Memory,
+    at: (i32, i32),
+    /// He is being carried: where he was picked up.
+    carried: Option<(i32, i32)>,
+    paused: bool,
+    shown: bool,
+}
+
 pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> {
     app.manage(Touch(!options.alone));
+    let memory: Memory = app.state::<Storage>().get(PLACES)
+        .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
     let screen = gdk::Screen::default().ok_or(tauri::Error::WindowNotFound)?;
     let soft = screen.is_composited();
-    let (x, y) = options.at.or_else(corner).unwrap_or((300, 300));
+    let (x, y) = options.at.unwrap_or_else(|| places::spot(None, &areas(), &memory));
+    app.manage(Mutex::new(Place { fixed: options.at.is_some(), memory, at: (x, y), shown: true, ..Place::default() }));
     let page = WebviewUrl::App(format!("tom.html?edge={}{}", edge_name(soft), options.page).into());
     let window = WebviewWindowBuilder::new(app, TOM, page)
         .title("Tom")
-        .inner_size(WIDTH.into(), HEIGHT.into())
+        .inner_size(SIZE.0.into(), SIZE.1.into())
         .position(x.into(), y.into())
         .decorations(false)
         .transparent(true)
@@ -80,10 +99,9 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
     own.set_accept_focus(false);
     own.set_focus_on_map(false);
 
-    let outside = own.clone();
-    window.with_webview(move |view| {
+    window.with_webview(|view| {
         tune(&view.inner());
-        edge::cut_out(&outside, &view.inner());
+        edge::cut_out(&view.inner());
     })?;
     // See-through windows can be switched on and off while he sits there.
     let page = window.clone();
@@ -92,7 +110,7 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
         if soft {
             edge::whole(&own);
         }
-        let _ = page.eval(format!("setEdge('{}')", edge_name(soft)));
+        let _ = page.eval(format!("window.setEdge?.('{}')", edge_name(soft)));
     });
     window.show()?;
     // Until the page says where he is, clicks go through the whole window.
@@ -105,12 +123,15 @@ fn edge_name(soft: bool) -> &'static str {
     if soft { "soft" } else { "hard" }
 }
 
-/// The bottom corner of the main screen, just above the panel.
-fn corner() -> Option<(i32, i32)> {
-    let display = gdk::Display::default()?;
-    let monitor = display.primary_monitor().or_else(|| display.monitor(0))?;
-    let free = monitor.workarea();
-    Some((free.x() + free.width() - WIDTH, free.y() + free.height() - HEIGHT + BELOW))
+/// What the panels leave free of each screen, the main one first.
+fn areas() -> Vec<Rect> {
+    let Some(display) = gdk::Display::default() else { return Vec::new() };
+    let mut screens: Vec<_> = (0..display.n_monitors()).filter_map(|i| display.monitor(i)).collect();
+    screens.sort_by_key(|screen| !screen.is_primary());
+    screens.iter().map(|screen| {
+        let free = screen.workarea();
+        Rect::new(free.x(), free.y(), free.width(), free.height())
+    }).collect()
 }
 
 /// Only what one small drawing needs.
@@ -151,14 +172,83 @@ pub fn touchable(window: WebviewWindow, touch: tauri::State<'_, Touch>, rows: Ve
 
 /// The page calls this when he is drawn for the first time.
 #[tauri::command]
-pub fn ready() {
+pub fn ready(window: WebviewWindow, place: tauri::State<'_, Mutex<Place>>) {
+    // He may have been sent away before his page could hear it.
+    let _ = window.eval(format!("setShown({})", place.lock().unwrap().shown));
     #[cfg(feature = "measure")]
     crate::measure::ready();
 }
 
-/// Take him away for a while, or bring him back. Nothing is drawn while he is away.
-pub fn show(app: &AppHandle, shown: bool) {
+/// Run something in his page, when he can be seen.
+pub fn tell(app: &AppHandle, words: &str) {
+    if app.state::<Mutex<Place>>().lock().unwrap().shown {
+        if let Some(window) = app.get_webview_window(TOM) {
+            let _ = window.eval(words);
+        }
+    }
+}
+
+/// His window on the screen, or nothing while he is away.
+pub fn place(app: &AppHandle) -> Option<Rect> {
+    let place = app.state::<Mutex<Place>>();
+    let place = place.lock().unwrap();
+    place.shown.then_some(Rect::new(place.at.0, place.at.1, SIZE.0, SIZE.1))
+}
+
+/// Put him where he belongs now, or take him away. Nothing is drawn while he is away.
+pub fn settle(app: &AppHandle) {
     let Some(window) = app.get_webview_window(TOM) else { return };
-    let _ = window.eval(format!("setShown({shown})"));
-    let _ = if shown { window.show() } else { window.hide() };
+    let seat = *app.state::<Desktop>().0.lock().unwrap();
+    let place = app.state::<Mutex<Place>>();
+    let mut place = place.lock().unwrap();
+    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &areas(), &place.memory);
+    if place.carried.is_none() && !place.fixed && at != place.at {
+        place.at = at;
+        if let Ok(own) = window.gtk_window() {
+            own.move_(at.0, at.1);
+        }
+    }
+    let shown = !place.paused && !seat.is_some_and(|seat| seat.fullscreen);
+    if shown != place.shown {
+        place.shown = shown;
+        let _ = window.eval(format!("window.setShown?.({shown})"));
+        let _ = if shown { window.show() } else { window.hide() };
+        if let (true, Ok(own)) = (shown, window.gtk_window()) {
+            own.move_(place.at.0, place.at.1); // a hidden window can forget its place
+        }
+    }
+}
+
+/// Take him away for a while, or bring him back.
+pub fn pause(app: &AppHandle, paused: bool) {
+    app.state::<Mutex<Place>>().lock().unwrap().paused = paused;
+    settle(app);
+}
+
+/// He is pulled along by this many pixels since he was picked up, and then dropped.
+#[tauri::command]
+pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
+    let app = window.app_handle().clone();
+    let _ = window.run_on_main_thread(move || {
+        let state = app.state::<Mutex<Place>>();
+        let mut place = state.lock().unwrap();
+        let now = place.at;
+        let from = *place.carried.get_or_insert(now);
+        place.at = (from.0 + x, from.1 + y);
+        if let Some(Ok(own)) = app.get_webview_window(TOM).map(|window| window.gtk_window()) {
+            own.move_(place.at.0, place.at.1);
+        }
+        if !dropped {
+            return;
+        }
+        place.carried = None;
+        let seat = app.state::<Desktop>().0.lock().unwrap().map(|seat| seat.rect);
+        place.memory = places::dropped(place.at, seat.as_ref(), &areas(), &place.memory);
+        let memory = serde_json::to_string(&place.memory).ok();
+        drop(place);
+        if let Err(error) = app.state::<Storage>().set(PLACES, memory) {
+            eprintln!("his place could not be saved: {error}");
+        }
+        settle(&app);
+    });
 }

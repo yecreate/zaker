@@ -1,9 +1,12 @@
 //! Zaker on a Linux desktop: Tom in his own small window. The page in that window draws
 //! him, this program does what a page can't.
 
+mod desktop;
+mod edge;
 #[cfg(feature = "measure")]
 mod measure;
-mod edge;
+mod places;
+mod storage;
 mod tom;
 mod tray;
 
@@ -16,15 +19,22 @@ fn main() {
 
     let app = tauri::Builder::default();
     #[cfg(feature = "measure")]
-    let app = app
-        .manage(measure::Waiting::default())
-        .invoke_handler(tauri::generate_handler![tom::ready, tom::touchable, tray::menu, measure::answer]);
-    #[cfg(not(feature = "measure"))]
-    let app = app.invoke_handler(tauri::generate_handler![tom::ready, tom::touchable, tray::menu]);
-
-    app.setup(|app| {
+    let app = app.manage(measure::Waiting::default());
+    app.invoke_handler(tauri::generate_handler![
+        tom::ready,
+        tom::touchable,
+        tom::carry,
+        tray::menu,
+        storage::saved,
+        storage::save,
+        #[cfg(feature = "measure")]
+        measure::answer,
+    ])
+    .setup(|app| {
+        storage::open(app.handle())?;
         let options = tom::Options::read();
         tom::open(app.handle(), &options)?;
+        desktop::watch(app.handle().clone());
         tray::open(app.handle())?;
         #[cfg(feature = "measure")]
         measure::listen(app.handle().clone());

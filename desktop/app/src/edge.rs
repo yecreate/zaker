@@ -65,7 +65,8 @@ impl Hold {
 }
 
 /// Draw him cut out whenever see-through windows are off. Otherwise this does nothing.
-pub fn cut_out(window: &gtk::ApplicationWindow, view: &WebView) {
+pub fn cut_out(view: &WebView) {
+    let Some(window) = view.toplevel() else { return };
     let hold = Rc::new(Hold::default());
     let shape: Rc<RefCell<Option<Region>>> = Rc::default();
     let watching = Cell::new(false);
