@@ -45,7 +45,7 @@ impl Options {
 }
 
 /// Whether he can be touched at all.
-struct Touch(bool);
+pub struct Touch(bool);
 
 pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> {
     app.manage(Touch(!options.alone));
