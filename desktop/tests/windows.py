@@ -51,7 +51,10 @@ def ask(do, **about):
         return json.loads(line.makefile().readline())
 
 
-def start():
+def start(saved=None):
+    if saved:
+        with open(f'{FOLDER}/zaker.json', 'w') as file:
+            json.dump(saved, file)
     app = subprocess.Popen([PROGRAM, '--socket', SOCKET, '--data', FOLDER], stdout=subprocess.PIPE, text=True)
     assert 'ready' in app.stdout.readline()
     time.sleep(1)
@@ -61,7 +64,9 @@ def start():
 PRETEND = '''
 import gi, sys
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib
+from gi.repository import GLib
+GLib.set_prgname(sys.argv[1].lower())
+from gi.repository import Gtk
 title, own_frame = sys.argv[1], sys.argv[2] == "own"
 window = Gtk.Window(title=title)
 if own_frame: window.set_titlebar(Gtk.HeaderBar(title=title, show_close_button=True))
@@ -134,7 +139,9 @@ SCREEN = [X.XDisplayWidth(display, 0), X.XDisplayHeight(display, 0)]
 
 
 def main():
-    app = start()
+    app = start({
+        'zaker:rules': json.dumps({'version': 1, 'data': {'mode': 'default', 'blocked': ['app:game'], 'allowed': []}}),
+    })
     notes = pretend('Notes')
     change('Notes', '-e', '0,150,380,-1,-1')
     until(lambda: sits_on('Notes'), 'he sits on the window in front')
@@ -217,8 +224,28 @@ def main():
     app.wait()
     app = start()
     until(lambda: session() == 'focus', 'it goes on after a crash')
+
+    # Blocking.
+    minimised = lambda title: 'Iconic' in run('xprop', '-name', title, 'WM_STATE')
+    game = pretend('Game')
+    until(lambda: minimised('Game'), 'a blocked app is minimised', 12)
+    until(lambda: ask('where')['box'][2:] == [WIDTH, HEIGHT], 'his window is small again')
+    assert not minimised('Notes'), 'other windows stay'
+    run('wmctrl', '-R', 'Game')
+    change('Game', '-b', 'add,maximized_vert,maximized_horz')
+    until(lambda: not minimised('Game'), 'it is opened again, as large as the screen')
+    until(lambda: minimised('Game'), 'and minimised again', 12)
+    run('wmctrl', '-R', 'Game')
+    change('Game', '-b', 'add,fullscreen')
+    until(lambda: minimised('Game'), 'even over the full screen', 14)
+    time.sleep(1.5)
+
     choose('emergency')
     until(lambda: session() is None and ended() == ['emergency'], 'the emergency exit ends it')
+    run('wmctrl', '-R', 'Game')
+    time.sleep(4)
+    assert not minimised('Game'), 'nothing is blocked without a session'
+    game.kill()
     choose('rest')
     until(lambda: session() == 'break', 'a break starts')
     choose('rest')

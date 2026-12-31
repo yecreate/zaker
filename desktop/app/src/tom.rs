@@ -66,6 +66,16 @@ pub struct Place {
     carried: Option<(i32, i32)>,
     paused: bool,
     shown: bool,
+    /// He is dealing with a blocked app, so he comes back even over a full screen.
+    busy: bool,
+    /// His window while his long paw needs more room.
+    grown: Option<Rect>,
+}
+
+impl Place {
+    fn window(&self) -> Rect {
+        self.grown.unwrap_or(Rect::new(self.at.0, self.at.1, SIZE.0, SIZE.1))
+    }
 }
 
 pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> {
@@ -83,7 +93,7 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
         .position(x.into(), y.into())
         .decorations(false)
         .transparent(true)
-        .resizable(false)
+        .resizable(true) // only by the program: it has no edges to pull
         .shadow(false)
         .focused(false)
         .focusable(false)
@@ -192,7 +202,7 @@ pub fn tell(app: &AppHandle, words: &str) {
 pub fn place(app: &AppHandle) -> Option<Rect> {
     let place = app.state::<Mutex<Place>>();
     let place = place.lock().unwrap();
-    place.shown.then_some(Rect::new(place.at.0, place.at.1, SIZE.0, SIZE.1))
+    place.shown.then_some(place.window())
 }
 
 /// Put him where he belongs now, or take him away. Nothing is drawn while he is away.
@@ -202,9 +212,9 @@ pub fn settle(app: &AppHandle) {
     let place = app.state::<Mutex<Place>>();
     let mut place = place.lock().unwrap();
     let Ok(own) = window.gtk_window() else { return };
-    let shown = !place.paused && !seat.is_some_and(|seat| seat.fullscreen);
+    let shown = place.busy || (!place.paused && !seat.is_some_and(|seat| seat.fullscreen));
     let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &areas(), &place.memory);
-    if shown && place.carried.is_none() && !place.fixed && at != place.at {
+    if shown && place.carried.is_none() && place.grown.is_none() && !place.fixed && at != place.at {
         place.at = at;
         own.move_(at.0, at.1);
     }
@@ -245,6 +255,9 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
         let state = app.state::<Mutex<Place>>();
         let mut place = state.lock().unwrap();
         let now = place.at;
+        if place.grown.is_some() {
+            return;
+        }
         let from = *place.carried.get_or_insert(now);
         place.at = (from.0 + x, from.1 + y);
         if let Some(Ok(own)) = app.get_webview_window(TOM).map(|window| window.gtk_window()) {
@@ -261,4 +274,47 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
         storage::change(&app, None, PLACES, memory);
         settle(&app);
     });
+}
+
+/// Room around the button for his paw.
+const PAW: i32 = 70;
+
+/// Where things are inside his window: its size, his own corner and the button.
+#[derive(serde::Serialize)]
+pub struct Room {
+    width: i32,
+    height: i32,
+    tom: (i32, i32),
+    button: (i32, i32),
+}
+
+/// A blocked app has to go. He comes back if he was away, and gets room for his paw up to
+/// the button, which is at these places on the screen. Without a button he is done.
+/// With only_look nothing changes yet, so his page can get ready.
+#[tauri::command]
+pub fn reach(app: AppHandle, button: Option<(i32, i32)>, only_look: bool) -> Option<Room> {
+    let window = app.get_webview_window(TOM)?;
+    let own = window.gtk_window().ok()?;
+    if !only_look {
+        app.state::<Mutex<Place>>().lock().unwrap().busy = button.is_some();
+        if button.is_some() {
+            settle(&app);
+        }
+    }
+    let state = app.state::<Mutex<Place>>();
+    let mut place = state.lock().unwrap();
+    let at = Rect::new(place.at.0, place.at.1, SIZE.0, SIZE.1);
+    let room = button.map(|(x, y)| at.around(&Rect::new(x - PAW, y - PAW, 2 * PAW, 2 * PAW)));
+    if !only_look && room != place.grown {
+        place.grown = room;
+        let next = place.window();
+        own.resize(next.width, next.height);
+        own.move_(next.x, next.y);
+    }
+    drop(place);
+    if button.is_none() && !only_look {
+        settle(&app);
+    }
+    let (room, (x, y)) = (room?, button?);
+    Some(Room { width: room.width, height: room.height, tom: (at.x - room.x, at.y - room.y), button: (x - room.x, y - room.y) })
 }

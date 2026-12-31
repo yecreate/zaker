@@ -234,6 +234,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     get busy() { return distraction !== null; },
     /** On his way to another pose, and curled up. */
     get settling() { return animator.settling; },
+    /** While his long paw is out. */
+    get reaching() { return animator.reaching !== undefined; },
     get asleep() { return animator.state.curl > 0.95; },
     down(touch) {
       finger = Boolean(touch.finger);

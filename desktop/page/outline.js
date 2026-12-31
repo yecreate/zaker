@@ -32,10 +32,11 @@ export function watchOutline({ tom, place, onChange }) {
   function look() {
     timer = 0;
     lookedAt = performance.now();
-    const drawing = place.querySelector('svg').innerHTML;
+    const box = place.getBoundingClientRect();
+    const drawing = `${box.left} ${box.top} ${place.querySelector('svg').innerHTML}`;
     let rows = known.get(drawing);
     if (!rows) {
-      rows = rowsOf(tom, place.getBoundingClientRect());
+      rows = rowsOf(tom, box);
       if (known.size >= REMEMBERED) known.clear();
       known.set(drawing, rows);
     }
@@ -55,7 +56,7 @@ export function watchOutline({ tom, place, onChange }) {
     timer = setTimeout(look, SETTLED);
   }
   new MutationObserver(soon).observe(place, {
-    subtree: true, attributes: true, childList: true, attributeFilter: ['d', 'transform', 'opacity'],
+    subtree: true, attributes: true, childList: true, attributeFilter: ['d', 'transform', 'opacity', 'style'],
   });
   soon();
 }

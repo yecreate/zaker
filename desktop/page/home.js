@@ -7,7 +7,8 @@ import { createStore } from './web/js/core/store.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { createMaker } from './web/js/ui/maker.js';
 import { createTimer } from './web/js/ui/timer.js';
-import { openStorage } from './program.js';
+import { createPicker } from './picker.js';
+import { invoke, openStorage } from './program.js';
 import { days } from './statistics.js';
 import { WORDS } from './words.js';
 
@@ -84,6 +85,7 @@ find('[data-open="maker"]').addEventListener('click', () => maker.open(cat));
 
 /* ---------- Timer ---------- */
 
+const picker = createPicker({ root: find('.blocking'), store, invoke, session: () => focus.state().session });
 let busy;
 const timer = createTimer({
   root: find('.timer'),
@@ -91,6 +93,7 @@ const timer = createTimer({
   store,
   onState({ session }) {
     const focusing = session?.kind === 'focus';
+    picker.sessionChanged();
     if (focusing === busy) return;
     busy = focusing;
     find('[data-open="maker"]').disabled = focusing;
@@ -128,7 +131,7 @@ document.addEventListener('visibilitychange', () => {
 async function load() {
   await loadCat();
   calm.checked = (await settings()).calmTom;
-  await Promise.all([check(), timer.load(), showStatistics()]);
+  await Promise.all([check(), timer.load(), picker.load(), showStatistics()]);
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));

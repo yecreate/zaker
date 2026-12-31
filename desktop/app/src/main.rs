@@ -1,8 +1,10 @@
 //! Zaker on a Linux desktop: Tom in his own small window. The page in that window draws
 //! him, this program does what a page can't.
 
+mod apps;
 mod desktop;
 mod edge;
+mod guard;
 mod home;
 #[cfg(feature = "measure")]
 mod measure;
@@ -26,6 +28,10 @@ fn main() {
         tom::ready,
         tom::touchable,
         tom::carry,
+        tom::reach,
+        guard::open_apps,
+        guard::minimise,
+        guard::installed_apps,
         tray::menu,
         home::notify,
         storage::saved,
@@ -35,6 +41,7 @@ fn main() {
     ])
     .setup(|app| {
         storage::open(app.handle())?;
+        guard::open(app.handle());
         let options = tom::Options::read();
         tom::open(app.handle(), &options)?;
         desktop::watch(app.handle().clone());

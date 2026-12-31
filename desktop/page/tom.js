@@ -10,6 +10,7 @@ import { listen } from './web/js/ui/input.js';
 import { clock } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { carryAlong } from './carry.js';
+import { createGuard } from './guard.js';
 import { watchOutline } from './outline.js';
 import { invoke, openStorage } from './program.js';
 import { WORDS } from './words.js';
@@ -53,6 +54,8 @@ listen({ tom, area, head, typing: false });
 carryAlong({ tom, area, onCarry: (x, y, dropped) => invoke('carry', { x, y, dropped }) });
 watchOutline({ tom, place, onChange: (rows) => invoke('touchable', { rows }) });
 
+const guard = createGuard({ tom, place, invoke, store, session: () => focus.state().session });
+
 /* ---------- The menu in the panel ---------- */
 
 let menu = '';
@@ -76,6 +79,10 @@ function fillMenu({ session, timeLeft }) {
 }
 
 window.chosen = (name, on) => {
+  if (name === 'windows') {
+    guard.look();
+    return;
+  }
   if (name === 'pause') {
     hidden = on;
     fillMenu(focus.state());
@@ -95,6 +102,7 @@ focus.onChange((state) => {
   tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
   fillMenu(state);
   if (before && before.id !== session?.id) ended(before);
+  if (before?.id !== session?.id) guard.look();
   before = session;
 });
 
@@ -121,6 +129,7 @@ async function load() {
   setCat(cat);
   setLanguage(settings.language ?? preferredLanguage(navigator.languages));
   tom.setCalm(settings.calmTom);
+  await guard.load();
   await keepTime();
 }
 store.subscribe(load);

@@ -20,6 +20,11 @@ impl Rect {
     pub const fn bottom(&self) -> i32 {
         self.y + self.height
     }
+    /// The smallest one around both.
+    pub fn around(&self, other: &Self) -> Self {
+        let (x, y) = (self.x.min(other.x), self.y.min(other.y));
+        Self::new(x, y, self.right().max(other.right()) - x, self.bottom().max(other.bottom()) - y)
+    }
     const fn holds(&self, x: i32, y: i32) -> bool {
         x >= self.x && x < self.right() && y >= self.y && y < self.bottom()
     }

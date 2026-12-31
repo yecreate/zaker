@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager};
 use x11rb::connection::Connection;
 use x11rb::protocol::sync::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, EventMask, Window,
+    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt as _, EventMask, Window,
 };
 use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
@@ -27,6 +27,7 @@ x11rb::atom_manager! {
         _NET_CURRENT_DESKTOP,
         _NET_FRAME_EXTENTS,
         _NET_WM_DESKTOP,
+        _NET_WM_PID,
         _NET_WM_STATE,
         _NET_WM_STATE_FULLSCREEN,
         _NET_WM_STATE_HIDDEN,
@@ -34,6 +35,7 @@ x11rb::atom_manager! {
         _NET_WM_WINDOW_TYPE_NORMAL,
         _NET_WORKAREA,
         _GTK_FRAME_EXTENTS,
+        WM_CHANGE_STATE,
     }
 }
 
@@ -122,8 +124,13 @@ impl Reader {
         read(self.atoms._NET_FRAME_EXTENTS).map_or([0; 4], |sides| sides.map(|side| side as i32))
     }
 
-    /// A normal window that can be seen now. Panels, menus, dialogs and Tom himself are not.
+    /// A window he can sit on.
     fn seat(&self, window: Window) -> Option<Seat> {
+        self.visible(window).filter(|seat| seat.rect.width >= SMALLEST.0 && seat.rect.height >= SMALLEST.1)
+    }
+
+    /// A normal window that can be seen now. Panels, menus, dialogs and Tom himself are not.
+    pub fn visible(&self, window: Window) -> Option<Seat> {
         if window == 0 {
             return None;
         }
@@ -140,8 +147,28 @@ impl Reader {
             return None;
         }
         let rect = self.rect(window)?;
-        let fits = rect.width >= SMALLEST.0 && rect.height >= SMALLEST.1;
-        fits.then_some(Seat { window, rect, fullscreen: state.contains(&atoms._NET_WM_STATE_FULLSCREEN) })
+        Some(Seat { window, rect, fullscreen: state.contains(&atoms._NET_WM_STATE_FULLSCREEN) })
+    }
+
+    /// All windows, the one at the back first.
+    pub fn all(&self) -> Vec<Window> {
+        self.numbers(self.root, self.atoms._NET_CLIENT_LIST_STACKING).unwrap_or_default()
+    }
+
+    /// The two names an app gives its windows.
+    pub fn class(&self, window: Window) -> Option<(String, String)> {
+        let reply = self.x.get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::ANY, 0, 256).ok()?.reply().ok()?;
+        let mut names = reply.value.split(|&byte| byte == 0).map(|name| String::from_utf8_lossy(name).into_owned());
+        Some((names.next()?, names.next().unwrap_or_default()))
+    }
+
+    /// Ask the window manager to minimise a window, like its own button does.
+    pub fn minimise(&self, window: Window) -> Result<(), Box<dyn Error>> {
+        const ICONIC: u32 = 3;
+        let about = ClientMessageEvent::new(32, window, self.atoms.WM_CHANGE_STATE, [ICONIC, 0, 0, 0, 0]);
+        let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        self.x.send_event(false, self.root, to, about)?.check()?;
+        Ok(())
     }
 
     /// The window around this one that the window manager moves.
@@ -215,6 +242,7 @@ impl Watcher {
             }
             if other {
                 self.find_seat();
+                tom::chosen(&self.app, "windows", true); // so it can look whether one of them is blocked
             } else if same {
                 self.follow();
             }
@@ -248,10 +276,8 @@ impl Watcher {
     fn find_seat(&mut self) {
         let reader = &self.reader;
         let active = reader.number(reader.root, reader.atoms._NET_ACTIVE_WINDOW).unwrap_or(0);
-        let found = reader.seat(active).or_else(|| reader.seat(self.seat?.window)).or_else(|| {
-            let all = reader.numbers(reader.root, reader.atoms._NET_CLIENT_LIST_STACKING)?;
-            all.into_iter().rev().find_map(|window| reader.seat(window))
-        });
+        let found = reader.seat(active).or_else(|| reader.seat(self.seat?.window))
+            .or_else(|| reader.all().into_iter().rev().find_map(|window| reader.seat(window)));
         if found.map(|seat| seat.window) != self.seat.map(|seat| seat.window) {
             self.listen_to(found.map(|seat| seat.window));
         }

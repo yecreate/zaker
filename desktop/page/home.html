@@ -64,6 +64,18 @@
           <p class="note" data-open="note" data-i18n="makerLater" hidden></p>
         </div>
         <label class="check"><input type="checkbox" data-setting="calmTom"><span data-i18n="calmTom"></span></label>
+        <details class="blocking">
+          <summary data-i18n="putsAway"></summary>
+          <div class="modes" role="radiogroup" data-i18n-label="putsAway">
+            <label><input type="radio" name="mode" value="default"><span data-i18n="modeDefault"></span></label>
+            <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict"></span></label>
+          </div>
+          <p data-blocking="title"></p>
+          <input type="search" data-blocking="search" data-i18n-placeholder="findApp" data-i18n-label="findApp">
+          <div class="checks" data-blocking="list"></div>
+          <p class="note" data-blocking="open"></p>
+          <p class="note" data-blocking="note" role="status"></p>
+        </details>
       </section>
     </div>
   </main>
