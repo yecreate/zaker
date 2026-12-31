@@ -16,9 +16,11 @@ const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for th
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
 const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
 // When restful, slow movements are drawn less often: milliseconds between two frames.
-const SLOW = { settling: 1000 / 30, habit: 1000 / 15, asleep: 1000 / 6 };
+const SLOW = { settling: 1000 / 30, typing: 1000 / 20, following: 1000 / 15, habit: 1000 / 15, asleep: 1000 / 6 };
+const SETTLES = 1500; // by then a new pose is reached, and only his eyes or paws still move
 const LONGEST_REST = 600_000;
 const HURRY = 4000; // how long he keeps his full speed after something happened
+const FETCH = 1200; // and after the first key, while he takes his keyboard
 
 /**
  * place is the element he sits in, head the button over his head for the keyboard.
@@ -45,6 +47,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   let last = now();
   let drawnAt = -Infinity;
   let hurryUntil = -Infinity;
+  let doing = { name: 'sitting', since: -Infinity };
   let moving = true;
   let headAt = '';
   let restingSince; // while he is out of sight
@@ -161,13 +164,18 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   /** The next frame, or a later one while he only moves slowly. */
   function nextFrame() {
     const time = now();
-    const gap = !restful || time < hurryUntil ? 0
-      : SLOW[animator.settling ? 'settling' : animator.state.curl > 0.95 ? 'asleep' : 'habit'];
+    const gap = !restful || time < hurryUntil ? 0 : SLOW[speed(time)];
     const early = gap - (time - drawnAt);
     if (early > 4) timer = setTimeout(wake, early - 4);
     else frame = requestAnimationFrame(tick);
   }
-  const hurry = () => { hurryUntil = now() + HURRY; };
+  function speed(time) {
+    const settled = time - doing.since > SETTLES;
+    if (settled && doing.name === 'typing') return 'typing';
+    if (animator.settling) return settled && doing.name === 'sitting' ? 'following' : 'settling';
+    return animator.state.curl > 0.95 ? 'asleep' : 'habit';
+  }
+  const hurry = (length = HURRY) => { hurryUntil = Math.max(hurryUntil, now() + length); };
 
   function tick() {
     frame = 0;
@@ -179,6 +187,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     const where = canvas();
     const next = scene(time, where);
     last = time;
+    if (next.mood !== doing.name) doing = { name: next.mood, since: time };
     animator.rest(passed - step);
     const wait = animator.step(step, next);
     looked = null;
@@ -208,8 +217,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     /** A key was pressed. Which one is never passed on. */
     typed() {
       if (restingSince !== undefined) return;
-      hurry();
       const time = now();
+      if (doing.name !== 'typing') hurry(FETCH); // typing goes on for hours, so it has to be cheap
       demo = null;
       if (!distraction && inYourHands(time)) wantsToType = time;
       else startTyping(time);

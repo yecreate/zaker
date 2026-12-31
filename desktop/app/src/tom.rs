@@ -122,7 +122,11 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
             view.reload();
         });
         // Not through the page, so the menu opens even if that hangs.
-        view.inner().connect_button_press_event(move |_, event| {
+        // It opens when the button is let go: before that, letting go would close it again.
+        view.inner().connect_button_press_event(|_, event| {
+            if event.button() == 3 { Propagation::Stop } else { Propagation::Proceed }
+        });
+        view.inner().connect_button_release_event(move |_, event| {
             if event.button() != 3 {
                 return Propagation::Proceed;
             }

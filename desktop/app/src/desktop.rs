@@ -51,7 +51,7 @@ const SAME_PRESS: Duration = Duration::from_millis(110);
 const MOUSE_RESTED: u32 = 1000;
 const MOUSE_LOOK: Duration = Duration::from_millis(110);
 /// How far away he still follows the mouse with his eyes, in pixels.
-const NEAR: i32 = 420;
+const NEAR: i32 = 320;
 /// Far away it only keeps him awake, so this is how often he glances at it.
 const GLANCE: Duration = Duration::from_secs(8);
 
