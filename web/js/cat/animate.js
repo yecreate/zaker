@@ -48,7 +48,10 @@ function towards([x, y], [fromX, fromY]) {
   };
 }
 
-/** With restful he does less by himself, and rests completely in between. See habits.js. */
+/**
+ * With restful he does less by himself, and rests completely in between. It is true, or
+ * { hardEdge }, a function that says if his window is cut out. See habits.js.
+ */
 export function createAnimator({ look, draw, random = Math.random, restful = false }) {
   const motion = createMotion(pose('sitting', look));
   const { state } = motion;

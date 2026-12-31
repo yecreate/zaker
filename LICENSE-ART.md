@@ -22,6 +22,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
 | `web/images/social-preview.png` | Link preview banner with Tom |
+| `desktop/app/icons/icon.png`, `icon-512.png` and `tray.png` | His head, as the icon of the desktop app |
 
 ## Files where only a part is reserved
 

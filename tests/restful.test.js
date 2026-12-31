@@ -72,3 +72,8 @@ test('he knows when his mood changes next', () => {
     assert.equal(mood(signals, now), mood(signals, now + 1e7), 'nothing changes after the last moment');
   }
 });
+
+test('with a hard edge he breathes in even fewer drawings', () => {
+  const often = drawings('sleeping', true).perMinute;
+  assert.ok(drawings('sleeping', { hardEdge: () => true }).perMinute < 0.9 * often);
+});

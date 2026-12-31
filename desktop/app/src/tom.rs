@@ -1,9 +1,12 @@
 //! Tom's window: small, see-through, always on top, and never in the way of the keyboard.
 
 use gtk::cairo::{RectangleInt, Region};
+use gtk::gdk;
 use gtk::prelude::*;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
+
+use crate::edge;
 
 /// The label of his window.
 pub const TOM: &str = "tom";
@@ -11,10 +14,12 @@ pub const TOM: &str = "tom";
 // He is 203 by 190 pixels. The room around him is for everything he does, and is also in page/tom.css.
 const WIDTH: i32 = 203 + 40 + 56;
 const HEIGHT: i32 = 190 + 16 + 54;
+const BELOW: i32 = 54; // of that, under his floor
 
 /// What was asked for when the program was started.
 pub struct Options {
-    at: (i32, i32),
+    /// Where his window starts, or his usual corner.
+    at: Option<(i32, i32)>,
     /// Extra words for the page, only for measuring.
     page: String,
     /// The mouse passes through him, for measuring how he rests.
@@ -24,7 +29,7 @@ pub struct Options {
 impl Options {
     #[cfg(not(feature = "measure"))]
     pub fn read() -> Self {
-        Self { at: (300, 300), page: String::new(), alone: false }
+        Self { at: None, page: String::new(), alone: false }
     }
 
     /// `--at X,Y`, `--sits` and `--alone`.
@@ -37,8 +42,8 @@ impl Options {
             Some((x.parse().ok()?, y.parse().ok()?))
         });
         Self {
-            at: at.unwrap_or((300, 300)),
-            page: format!("?measure{}", if has("--sits") { "&sits" } else { "" }),
+            at,
+            page: format!("&measure{}", if has("--sits") { "&sits" } else { "" }),
             alone: has("--alone"),
         }
     }
@@ -49,8 +54,10 @@ pub struct Touch(bool);
 
 pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> {
     app.manage(Touch(!options.alone));
-    let (x, y) = options.at;
-    let page = WebviewUrl::App(format!("tom.html{}", options.page).into());
+    let screen = gdk::Screen::default().ok_or(tauri::Error::WindowNotFound)?;
+    let soft = screen.is_composited();
+    let (x, y) = options.at.or_else(corner).unwrap_or((300, 300));
+    let page = WebviewUrl::App(format!("tom.html?edge={}{}", edge_name(soft), options.page).into());
     let window = WebviewWindowBuilder::new(app, TOM, page)
         .title("Tom")
         .inner_size(WIDTH.into(), HEIGHT.into())
@@ -68,16 +75,42 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
         .build()?;
 
     let own = window.gtk_window()?;
-    own.set_type_hint(gtk::gdk::WindowTypeHint::Utility);
+    own.set_type_hint(gdk::WindowTypeHint::Utility);
     own.set_skip_pager_hint(true);
     own.set_accept_focus(false);
     own.set_focus_on_map(false);
 
-    window.with_webview(|view| tune(&view.inner()))?;
+    let outside = own.clone();
+    window.with_webview(move |view| {
+        tune(&view.inner());
+        edge::cut_out(&outside, &view.inner());
+    })?;
+    // See-through windows can be switched on and off while he sits there.
+    let page = window.clone();
+    screen.connect_composited_changed(move |screen| {
+        let soft = screen.is_composited();
+        if soft {
+            edge::whole(&own);
+        }
+        let _ = page.eval(format!("setEdge('{}')", edge_name(soft)));
+    });
     window.show()?;
     // Until the page says where he is, clicks go through the whole window.
     set_touchable(&window, &[]);
     Ok(window)
+}
+
+/// How his outline ends: softly in a see-through window, or cut out when those are switched off.
+fn edge_name(soft: bool) -> &'static str {
+    if soft { "soft" } else { "hard" }
+}
+
+/// The bottom corner of the main screen, just above the panel.
+fn corner() -> Option<(i32, i32)> {
+    let display = gdk::Display::default()?;
+    let monitor = display.primary_monitor().or_else(|| display.monitor(0))?;
+    let free = monitor.workarea();
+    Some((free.x() + free.width() - WIDTH, free.y() + free.height() - HEIGHT + BELOW))
 }
 
 /// Only what one small drawing needs.
@@ -121,4 +154,11 @@ pub fn touchable(window: WebviewWindow, touch: tauri::State<'_, Touch>, rows: Ve
 pub fn ready() {
     #[cfg(feature = "measure")]
     crate::measure::ready();
+}
+
+/// Take him away for a while, or bring him back. Nothing is drawn while he is away.
+pub fn show(app: &AppHandle, shown: bool) {
+    let Some(window) = app.get_webview_window(TOM) else { return };
+    let _ = window.eval(format!("setShown({shown})"));
+    let _ = if shown { window.show() } else { window.hide() };
 }

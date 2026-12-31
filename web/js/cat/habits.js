@@ -40,13 +40,16 @@ function livelyHabits(random) {
   };
 }
 
-/** One thing at a time, completely still in between. */
-function restfulHabits(random) {
+/**
+ * One thing at a time, completely still in between. A window with a hard edge has to be cut
+ * out again for every drawing, so there he breathes in fewer of them.
+ */
+function restfulHabits(random, hardEdge) {
   const RESTS = { awake: [15, 26], asleep: [40, 80], breath: [10, 13], swing: [12, 20] };
   const AWAKE = ['blink', 'ear', 'blink', 'tail', 'blink'];
   const ASLEEP = ['ear', 'tail'];
   const SWINGS = 2; // there and back, growing and fading
-  const BREATH_STEPS = 5; // drawings on the way up, and again on the way down: he moves only a pixel or two
+  const breathSteps = () => (hardEdge() ? 3 : 5); // drawings on the way up, and again on the way down: he moves only a pixel or two
   const between = ([least, most]) => least + random() * (most - least);
   const cycles = {}; // when the current or next breath and swing begin
   let habit;
@@ -72,7 +75,8 @@ function restfulHabits(random) {
     const at = (time - cycles.breath) / BREATH; // 0 to 1
     const high = 0.5 - 0.5 * cos(at * PI * 2);
     const up = at < 0.5;
-    const next = clamp((up ? floor(high * BREATH_STEPS + 1.001) : ceil(high * BREATH_STEPS - 1.001)) / BREATH_STEPS);
+    const steps = breathSteps();
+    const next = clamp((up ? floor(high * steps + 1.001) : ceil(high * steps - 1.001)) / steps);
     const when = acos(1 - 2 * next) / (PI * 2);
     return Math.max(0.05, ((up ? when : 1 - when) - at) * BREATH);
   }
@@ -101,4 +105,4 @@ function restfulHabits(random) {
 }
 
 export const createHabits = ({ restful = false, random = Math.random } = {}) => (
-  restful ? restfulHabits(random) : livelyHabits(random));
+  restful ? restfulHabits(random, restful.hardEdge ?? (() => false)) : livelyHabits(random));

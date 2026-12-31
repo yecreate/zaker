@@ -6,6 +6,7 @@ import { watchOutline } from './outline.js';
 
 const options = new URLSearchParams(location.search);
 const { invoke } = window.__TAURI__.core;
+let edge = options.get('edge');
 const measure = options.has('measure') ? await import('./measure.js') : undefined;
 
 const place = document.querySelector('.tom');
@@ -14,12 +15,16 @@ const tom = createTom({
   place,
   head,
   look: TOM,
-  restful: true,
+  restful: { hardEdge: () => edge === 'hard' },
   staysSitting: options.has('sits'),
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
   now: measure?.now,
 });
 tom.setTime('25:00');
+
+// The program calls these. Tom rests completely while nobody can see him.
+window.setEdge = (name) => { edge = name; };
+window.setShown = (shown) => tom.rest(!shown);
 listen({ tom, area: document.querySelector('.scene'), head, typing: false });
 watchOutline({ tom, place, onChange: (rows) => invoke('touchable', { rows }) });
 measure?.start({ tom, place, invoke });

@@ -3,7 +3,9 @@
 
 #[cfg(feature = "measure")]
 mod measure;
+mod edge;
 mod tom;
+mod tray;
 
 fn main() {
     // Painting on the processor and combining on the graphics card is the only fast way that
@@ -16,13 +18,14 @@ fn main() {
     #[cfg(feature = "measure")]
     let app = app
         .manage(measure::Waiting::default())
-        .invoke_handler(tauri::generate_handler![tom::ready, tom::touchable, measure::answer]);
+        .invoke_handler(tauri::generate_handler![tom::ready, tom::touchable, tray::menu, measure::answer]);
     #[cfg(not(feature = "measure"))]
-    let app = app.invoke_handler(tauri::generate_handler![tom::ready, tom::touchable]);
+    let app = app.invoke_handler(tauri::generate_handler![tom::ready, tom::touchable, tray::menu]);
 
     app.setup(|app| {
         let options = tom::Options::read();
         tom::open(app.handle(), &options)?;
+        tray::open(app.handle())?;
         #[cfg(feature = "measure")]
         measure::listen(app.handle().clone());
         Ok(())
