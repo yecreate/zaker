@@ -24,7 +24,7 @@ export function catMarkup(look) {
   const above = (which) => `<clipPath id="${clips[which]}"><rect data-part="${which}Shown" x="-900" y="-900" width="2400"/></clipPath>`;
   return `${above('body')}${above('tail')}
     ${part('tap', tap())}
-    ${part('low', behindWindow(tailMarkup(look, 'tailBack') + bodyMarkup(look, coat)))}
+    ${part('low', behindWindow(tailMarkup(look, 'tailBack'), 'tail') + behindWindow(bodyMarkup(look, coat)))}
     ${part('keyboard', keyboard())}
     ${part('low', part('legs', legMarkup(look, 'left') + legMarkup(look, 'right'))
       + legMarkup(look, 'hindLeft', true) + legMarkup(look, 'hindRight', true) + chestMarkup(look, coat))}
@@ -52,9 +52,10 @@ export function catFrame(look, state, set, detail = () => 'full') {
   const slant = leanAt(lean, FLOOR - 1);
   set('low', 'transform', Math.abs(lean) < 0.01 ? shift(0, sink)
     : `matrix(1 0 ${(-slant).toFixed(5)} 1 ${(slant * FLOOR).toFixed(2)} ${sink.toFixed(2)})`);
-  // Sitting, he and his tail reach over the edge a little, so it hides them bit by bit.
+  // Sitting, he reaches over the edge a little, so it hides him bit by bit. His tail lies in
+  // front of the edge, and only goes behind it once it has moved out of the way.
   set('bodyShown', 'height', (900 + WINDOW_EDGE + 40 * (1 - ramp(sink, 0, 28)) - sink).toFixed(2));
-  set('tailShown', 'height', (900 + WINDOW_EDGE + 90 * (1 - ramp(sink, 0, 110)) - sink).toFixed(2));
+  set('tailShown', 'height', (900 + WINDOW_EDGE + (sink < 10 ? 300 : 90 * (1 - ramp(sink, 10, 30))) - sink).toFixed(2));
   if (detail('body', [state.curl, state.thighs, state.bodyTurn, state.rise ?? 0])) bodyFrame(look, state, set);
   for (const [i, side] of ['left', 'right'].entries()) {
     const { line, stand, inner } = state[side];

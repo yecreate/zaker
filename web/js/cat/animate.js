@@ -106,6 +106,27 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     Object.assign(goal, { tailBase, tailAngles, tailSteps, tailTurn, wrap });
   }
 
+  /**
+   * His tail swings clear of the edge before he slides down behind it, and he comes
+   * up before it goes around his paws again. Otherwise the edge would cut through it.
+   */
+  function slideInOrder(goal, still) {
+    if (still) return;
+    const hangs = pose('hanging', look);
+    if (goal.sink > 0 && state.sink < 8) {
+      const clear = state.wrap < 0.3 && state.hind < 0.06 && state.curl < 0.06
+        && state.tailAngles.every((angle, i) => Math.abs(angle - hangs.tailAngles[i]) < 0.8);
+      if (clear) return;
+      const { left, right, thighs } = pose('sitting', look);
+      Object.assign(goal, { sink: 0, swinging: 0, left, right, thighs });
+    } else if (goal.sink === 0 && state.sink > 10) {
+      // First straight up, exactly as he hung there, and only then into the next pose.
+      const { tailBase, tailAngles, tailSteps, tailTurn, wrap } = hangs;
+      const { left, right, head, tilt, curl, hind, breathing, washing, thighs } = pose('sitting', look);
+      Object.assign(goal, { tailBase, tailAngles, tailSteps, tailTurn, wrap, left, right, head, tilt, curl, hind, breathing, washing, thighs });
+    }
+  }
+
   /** The pose he is heading for, before habits. */
   function target(scene) {
     const { session, lookAt, reaction, petting, still = false } = scene;
@@ -113,6 +134,7 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     doing = shown;
     const goal = { ...pose(shown, look) };
     turnInOrder(goal, still);
+    slideInOrder(goal, still);
     if (session && FISH_FITS.includes(shown)) goal.fish = 1;
 
     if (mood === 'typing') {
