@@ -30,6 +30,7 @@ The rest of each file is under the MIT licence.
 | File | Reserved part |
 |---|---|
 | `web/js/cat/animate.js` | His own movements and habits |
+| `web/js/cat/habits.js` | His own habits |
 | `web/js/cat/long-paw.js` | The shape and movement of his long paw |
 | `web/js/cat/rig.js` | How his drawing is put together |
 | `web/js/core/areas.js` | How he feels about being touched in each place |

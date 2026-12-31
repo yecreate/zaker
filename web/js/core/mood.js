@@ -20,3 +20,13 @@ export function mood({ distractionSince, typedAt, breakSince, activeAt = 0 }, no
   const idle = Math.max(0, now - Math.max(activeAt, typedAt ?? 0, breakSince ?? 0));
   return IDLE.find(([from]) => idle >= from)[1];
 }
+
+/** Milliseconds until time alone changes his mood. */
+export function untilNextMood({ distractionSince, typedAt, breakSince, activeAt = 0 }, now) {
+  const active = Math.max(activeAt, typedAt ?? 0, breakSince ?? 0);
+  const moments = [
+    distractionSince + NOTICE_TIME, distractionSince + NOTICE_TIME + GLARE_TIME,
+    typedAt + TYPING_TIME, breakSince + WATER_TIME, ...IDLE.map(([from]) => active + from),
+  ];
+  return Math.min(...moments.filter((at) => at > now)) - now; // what isn't happening is never later than now
+}

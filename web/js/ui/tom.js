@@ -5,7 +5,7 @@ import { finder } from '../cat/areas.js';
 import { headPoint, onCanvas } from '../cat/head.js';
 import { createCat } from '../cat/rig.js';
 import { createGestures } from '../core/gestures.js';
-import { mood } from '../core/mood.js';
+import { mood, untilNextMood } from '../core/mood.js';
 import { createReactions } from '../core/reactions.js';
 
 const LOOKS_FOR = 2500; // how long he watches a mouse that stopped moving
@@ -15,15 +15,20 @@ const SAME_FRAME = 14;
 const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for this long
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
 const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
+// When restful, slow movements are drawn less often: milliseconds between two frames.
+const SLOW = { settling: 1000 / 30, habit: 1000 / 15, asleep: 1000 / 6 };
+const LONGEST_REST = 600_000;
+const HURRY = 4000; // how long he keeps his full speed after something happened
 
 /**
  * place is the element he sits in, head the button over his head for the keyboard.
- * With staysSitting he never gets bored, for the cat maker.
+ * With staysSitting he never gets bored, for the cat maker. With restful he draws as
+ * little as possible, for a desktop where he stays all day.
  */
-export function createTom({ place, head, look, reducedMotion, staysSitting = false, now = () => performance.now() }) {
+export function createTom({ place, head, look, reducedMotion, staysSitting = false, restful = false, now = () => performance.now() }) {
   let cat = createCat(look);
   place.prepend(cat.svg);
-  const animator = createAnimator({ look: cat.look, draw: (state) => cat.draw(state) });
+  const animator = createAnimator({ look: cat.look, restful, draw: (state) => cat.draw(state) });
   const reactions = createReactions();
 
   const signals = { activeAt: now() };
@@ -38,6 +43,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   let frame = 0;
   let timer = 0;
   let last = now();
+  let drawnAt = -Infinity;
+  let hurryUntil = -Infinity;
   let moving = true;
   let headAt = '';
   let restingSince; // while he is out of sight
@@ -142,9 +149,30 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     }
   }
 
+  /** Milliseconds until time alone can change what he does. Asking every second would wake the computer. */
+  function untilChange(time) {
+    const { feeling, away, petting, reaction } = reactions.view(time);
+    if (petting || reaction) return 100;
+    const moments = [pointer && pointer.at + LOOKS_FOR, demo?.until, feeling !== 'neutral' || away ? time + 3000 : undefined];
+    const soonest = Math.min(...moments.filter((at) => at > time)) - time;
+    return Math.min(soonest, untilNextMood(signals, time), LONGEST_REST) + 5;
+  }
+
+  /** The next frame, or a later one while he only moves slowly. */
+  function nextFrame() {
+    const time = now();
+    const gap = !restful || time < hurryUntil ? 0
+      : SLOW[animator.settling ? 'settling' : animator.state.curl > 0.95 ? 'asleep' : 'habit'];
+    const early = gap - (time - drawnAt);
+    if (early > 4) timer = setTimeout(wake, early - 4);
+    else frame = requestAnimationFrame(tick);
+  }
+  const hurry = () => { hurryUntil = now() + HURRY; };
+
   function tick() {
     frame = 0;
     const time = now();
+    drawnAt = time;
     const passed = Math.max(0, (time - last) / 1000);
     const step = Math.min(passed, LONGEST_STEP);
     // Measure first and change things afterwards, so the page is laid out only once.
@@ -157,9 +185,9 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     followHead(where);
     const settled = wait > 0 && !moving && !gestures.pressed;
     moving = wait === 0;
-    // His mood also changes with time, so look again at least every second.
-    if (!settled) frame = requestAnimationFrame(tick);
-    else timer = setTimeout(wake, Math.min(wait * 1000, 1000));
+    // His mood also changes with time, so look again when it can, or at least every second.
+    if (!settled) nextFrame();
+    else timer = setTimeout(wake, Math.max(16, Math.min(wait * 1000, restful ? untilChange(time) : 1000)));
   }
 
   function wake() {
@@ -180,6 +208,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     /** A key was pressed. Which one is never passed on. */
     typed() {
       if (restingSince !== undefined) return;
+      hurry();
       const time = now();
       demo = null;
       if (!distraction && inYourHands(time)) wantsToType = time;
@@ -203,22 +232,31 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     /* Touching him. Every place is in screen pixels. */
     find,
     get busy() { return distraction !== null; },
+    /** On his way to another pose, and curled up. */
+    get settling() { return animator.settling; },
+    get asleep() { return animator.state.curl > 0.95; },
     down(touch) {
       finger = Boolean(touch.finger);
       const on = gestures.down({ ...touch, time: now() });
-      if (on) wake();
+      if (on) {
+        hurry();
+        wake();
+      }
       return on;
     },
     move(touch) {
+      hurry();
       finger = Boolean(touch.finger);
       gestures.move({ ...touch, time: now() });
     },
     up(touch) {
+      hurry();
       gestures.up({ ...touch, time: now() });
       wake();
     },
     /** One gentle stroke, for the keyboard. */
     pet() {
+      hurry();
       const at = headPoint(animator.state, [300, 180]);
       reactions.stroke({ area: 'crown', side: 1, at, fur: [0, -1], way: [0, -12], rough: false, lasting: 0, time: now() });
       wake();
@@ -227,6 +265,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     /** The close button of the window he has to deal with, or nothing. */
     setDistraction(next) {
       if (next?.button === distraction?.button) return;
+      hurry();
       distraction = next ?? null;
       signals.distractionSince = distraction ? now() : undefined;
       active();
@@ -246,6 +285,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
       active();
     },
     show(name) {
+      hurry();
       demo = { name, until: now() + DEMO };
       signals.typedAt = undefined;
       reactions.stop();
@@ -289,6 +329,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     },
     /** Show his back, or his face again, even when he turned away himself. */
     turnAround() {
+      hurry();
       const away = turned || reactions.view(now()).away;
       turned = !away;
       if (away) reactions.forgive();
