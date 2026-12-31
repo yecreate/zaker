@@ -45,6 +45,7 @@ fn main() {
     .setup(|app| {
         start::listen(app.handle().clone(), listener);
         storage::open(app.handle())?;
+        guard::forget_theme();
         guard::open(app.handle());
         let options = tom::Options::read();
         tom::open(app.handle(), &options)?;

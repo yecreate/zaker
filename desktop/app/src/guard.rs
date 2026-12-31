@@ -5,7 +5,7 @@
 use std::error::Error;
 use std::fs;
 use std::process::Command;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use gtk::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -196,6 +196,19 @@ fn recorders(text: &str) -> Vec<Recorder> {
     }).collect()
 }
 
+/// The name of the user's icon theme.
+static THEME: OnceLock<String> = OnceLock::new();
+
+/// GTK remembers the name of every picture in the icon theme as soon as anything asks for one,
+/// which took 50 MB with a big theme. Zaker brings its own pictures, so it gets the smallest theme.
+pub fn forget_theme() {
+    let Some(settings) = gtk::Settings::default() else { return };
+    if let Some(name) = settings.gtk_icon_theme_name() {
+        let _ = THEME.set(name.into());
+    }
+    settings.set_gtk_icon_theme_name(Some("hicolor"));
+}
+
 #[link(name = "c")]
 extern "C" {
     fn malloc_trim(keep: usize) -> i32;
@@ -206,8 +219,8 @@ extern "C" {
 pub fn installed_apps(app: AppHandle, pictures: bool) -> Vec<App> {
     // A theme of our own, so what it remembers goes away again.
     let mut theme = pictures.then(gtk::IconTheme::new);
-    if let (Some(theme), Some(screen)) = (&theme, gtk::gdk::Screen::default()) {
-        theme.set_screen(&screen);
+    if let (Some(theme), Some(name)) = (&theme, THEME.get()) {
+        theme.set_custom_theme(Some(name));
     }
     let mut apps: Vec<App> = app.state::<Apps>().all().into_iter().filter(|app| app.listed).collect();
     for app in &mut apps {
