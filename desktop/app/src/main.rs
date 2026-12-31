@@ -3,9 +3,11 @@
 
 mod desktop;
 mod edge;
+mod home;
 #[cfg(feature = "measure")]
 mod measure;
 mod places;
+mod session;
 mod storage;
 mod tom;
 mod tray;
@@ -25,6 +27,7 @@ fn main() {
         tom::touchable,
         tom::carry,
         tray::menu,
+        home::notify,
         storage::saved,
         storage::save,
         #[cfg(feature = "measure")]
@@ -40,6 +43,11 @@ fn main() {
         measure::listen(app.handle().clone());
         Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("Zaker could not start");
+    .build(tauri::generate_context!())
+    .expect("Zaker could not start")
+    .run(|app, event| {
+        if let tauri::RunEvent::Exit = event {
+            storage::write(app); // whatever isn't on the disk yet
+        }
+    });
 }

@@ -1,0 +1,137 @@
+// Zaker's own window: the timer, the statistics, the cat maker and the settings. Tom's page
+// keeps the time when this one is closed, and both agree through what is saved.
+import { TOM } from './web/js/core/cat-config.js';
+import { createFocus } from './web/js/core/focus.js';
+import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
+import { createStore } from './web/js/core/store.js';
+import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
+import { createMaker } from './web/js/ui/maker.js';
+import { createTimer } from './web/js/ui/timer.js';
+import { openStorage } from './program.js';
+import { days } from './statistics.js';
+import { WORDS } from './words.js';
+
+const MINUTE = 60_000;
+const find = (selector) => document.querySelector(selector);
+addWords(WORDS);
+const store = createStore(await openStorage());
+const focus = createFocus({ store, saveClockEvery: MINUTE });
+let cat = await store.get('cat') ?? TOM;
+const settings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
+const change = async (more) => store.set('settings', { ...await settings(), ...more });
+
+/* ---------- Language ---------- */
+
+const languages = document.querySelectorAll('[data-lang]');
+onLanguageChange((code) => {
+  for (const button of languages) button.setAttribute('aria-pressed', String(button.dataset.lang === code));
+});
+for (const button of languages) {
+  button.addEventListener('click', () => {
+    setLanguage(button.dataset.lang);
+    change({ language: getLanguage() });
+  });
+}
+setCat(cat);
+
+/* ---------- Statistics ---------- */
+
+function length(time) {
+  const all = Math.round(time / MINUTE);
+  const [hours, minutes] = [Math.floor(all / 60), all % 60];
+  return hours ? t('focusTime', { hours, minutes }) : t('focusMinutes', { minutes });
+}
+const stat = (name) => find(`[data-stat="${name}"]`);
+async function showStatistics() {
+  const week = days(await store.list('history'), Date.now());
+  const today = week.at(-1);
+  const sum = (key) => week.reduce((total, day) => total + day[key], 0);
+  stat('today').textContent = length(today.time);
+  stat('todayCount').textContent = plural('sessions', today.sessions);
+  stat('week').textContent = length(sum('time'));
+  stat('weekCount').textContent = plural('sessions', sum('sessions'));
+  const most = Math.max(60 * MINUTE, ...week.map(({ time }) => time));
+  const name = new Intl.DateTimeFormat(getLanguage() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', timeZone: 'UTC' });
+  stat('days').replaceChildren(...week.map(({ day, time }) => {
+    const item = document.createElement('li');
+    const height = Math.max(3, Math.round((92 * time) / most));
+    item.innerHTML = `<svg viewBox="0 0 30 96" preserveAspectRatio="none" aria-hidden="true"><rect class="${
+      time ? '' : 'empty'}" x="3" width="24" y="${96 - height}" height="${height}" rx="3"/></svg><span></span>`;
+    item.querySelector('span').textContent = name.format(new Date(day));
+    item.title = length(time);
+    return item;
+  }));
+}
+onLanguageChange(showStatistics);
+
+/* ---------- The cat maker ---------- */
+
+const maker = createMaker({
+  dialog: find('.maker'),
+  reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
+  onOpen() {},
+  async onSave(next) {
+    await store.set('cat', next);
+    await loadCat();
+  },
+});
+async function loadCat() {
+  cat = await store.get('cat') ?? TOM;
+  setCat(cat);
+  setLanguage(getLanguage());
+}
+find('[data-open="maker"]').addEventListener('click', () => maker.open(cat));
+
+/* ---------- Timer ---------- */
+
+let busy;
+const timer = createTimer({
+  root: find('.timer'),
+  focus,
+  store,
+  onState({ session }) {
+    const focusing = session?.kind === 'focus';
+    if (focusing === busy) return;
+    busy = focusing;
+    find('[data-open="maker"]').disabled = focusing;
+    find('[data-open="note"]').hidden = !focusing;
+    maker.setBusy(focusing);
+  },
+});
+
+/* ---------- Settings ---------- */
+
+const calm = find('[data-setting="calmTom"]');
+calm.addEventListener('change', () => change({ calmTom: calm.checked }));
+
+/* ---------- Keeping time ---------- */
+
+const check = () => focus.check().catch(() => {});
+let beat = 0;
+/** Twice a second, and more often while quitting so the bar moves smoothly. */
+function keepTime() {
+  clearTimeout(beat);
+  if (document.hidden) return;
+  beat = setTimeout(async () => {
+    await check();
+    keepTime();
+  }, focus.state().quit?.stage === 'hold' ? 80 : 500);
+}
+find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
+find('[data-timer="hold"]').addEventListener('keydown', keepTime);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  check();
+  keepTime();
+});
+
+async function load() {
+  await loadCat();
+  calm.checked = (await settings()).calmTom;
+  await Promise.all([check(), timer.load(), showStatistics()]);
+}
+store.subscribe(load);
+setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));
+await load();
+keepTime();
+document.documentElement.dataset.ready = '';

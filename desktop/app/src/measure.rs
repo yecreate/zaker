@@ -56,6 +56,11 @@ fn run(app: &AppHandle, about: &Value) -> Value {
             app.exit(0);
             Value::Bool(true)
         }
+        Some("choose") => {
+            let (app, name) = (app.clone(), about["name"].as_str().unwrap_or_default().to_owned());
+            let _ = app.clone().run_on_main_thread(move || crate::tray::chosen(&app, &name));
+            Value::Bool(true)
+        }
         Some("where") => {
             let (Ok(at), Ok(size)) = (window.outer_position(), window.outer_size()) else { return Value::Bool(false) };
             json!({ "box": [at.x, at.y, size.width, size.height] })

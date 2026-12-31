@@ -28,7 +28,7 @@ function summary(list) {
   };
 }
 
-export function start({ tom, place, invoke }) {
+export function start({ tom, place, invoke, focus }) {
   const { typed } = window;
   window.typed = () => { presses += 1; typed(); };
   function pet() {
@@ -69,7 +69,8 @@ export function start({ tom, place, invoke }) {
       tom.show(pose);
       return true;
     },
-    state: () => ({ drawnFrames: drawn, presses, asleep: tom.asleep, settling: tom.settling, width: innerWidth, height: innerHeight }),
+    session: async ({ kind, seconds }) => (await focus.start(kind, seconds * 1000, { demo: true })).id,
+    state: () => ({ session: focus.state().session?.kind ?? null, time: focus.state().timeLeft, drawnFrames: drawn, presses, asleep: tom.asleep, settling: tom.settling, width: innerWidth, height: innerHeight }),
   };
 
   window.measure = async (id, name, about) => {

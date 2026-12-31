@@ -11,7 +11,7 @@ use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContext
 use crate::desktop::Desktop;
 use crate::edge;
 use crate::places::{self, Memory, Rect, SIZE};
-use crate::storage::Storage;
+use crate::storage::{self, Storage};
 
 /// The label of his window.
 pub const TOM: &str = "tom";
@@ -135,7 +135,7 @@ fn areas() -> Vec<Rect> {
 }
 
 /// Only what one small drawing needs.
-fn tune(view: &webkit2gtk::WebView) {
+pub fn tune(view: &webkit2gtk::WebView) {
     if let Some(context) = view.web_context() {
         context.set_cache_model(CacheModel::DocumentViewer);
     }
@@ -201,28 +201,40 @@ pub fn settle(app: &AppHandle) {
     let seat = *app.state::<Desktop>().0.lock().unwrap();
     let place = app.state::<Mutex<Place>>();
     let mut place = place.lock().unwrap();
-    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &areas(), &place.memory);
-    if place.carried.is_none() && !place.fixed && at != place.at {
-        place.at = at;
-        if let Ok(own) = window.gtk_window() {
-            own.move_(at.0, at.1);
-        }
-    }
+    let Ok(own) = window.gtk_window() else { return };
     let shown = !place.paused && !seat.is_some_and(|seat| seat.fullscreen);
+    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &areas(), &place.memory);
+    if shown && place.carried.is_none() && !place.fixed && at != place.at {
+        place.at = at;
+        own.move_(at.0, at.1);
+    }
     if shown != place.shown {
         place.shown = shown;
         let _ = window.eval(format!("window.setShown?.({shown})"));
-        let _ = if shown { window.show() } else { window.hide() };
-        if let (true, Ok(own)) = (shown, window.gtk_window()) {
-            own.move_(place.at.0, place.at.1); // a hidden window can forget its place
+        own.set_visible(shown);
+        if shown {
+            own.move_(place.at.0, place.at.1); // a window that was hidden can forget its place
         }
     }
 }
 
 /// Take him away for a while, or bring him back.
-pub fn pause(app: &AppHandle, paused: bool) {
-    app.state::<Mutex<Place>>().lock().unwrap().paused = paused;
+pub fn pause(app: &AppHandle) {
+    let paused = {
+        let place = app.state::<Mutex<Place>>();
+        let mut place = place.lock().unwrap();
+        place.paused = !place.paused;
+        place.paused
+    };
+    chosen(app, "pause", paused);
     settle(app);
+}
+
+/// Something was chosen in the menu. His page hears it even while he is away.
+pub fn chosen(app: &AppHandle, name: &str, on: bool) {
+    if let Some(window) = app.get_webview_window(TOM) {
+        let _ = window.eval(format!("window.chosen?.('{name}', {on})"));
+    }
 }
 
 /// He is pulled along by this many pixels since he was picked up, and then dropped.
@@ -246,9 +258,7 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
         place.memory = places::dropped(place.at, seat.as_ref(), &areas(), &place.memory);
         let memory = serde_json::to_string(&place.memory).ok();
         drop(place);
-        if let Err(error) = app.state::<Storage>().set(PLACES, memory) {
-            eprintln!("his place could not be saved: {error}");
-        }
+        storage::change(&app, None, PLACES, memory);
         settle(&app);
     });
 }

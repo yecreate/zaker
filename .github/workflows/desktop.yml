@@ -30,7 +30,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            xvfb xfwm4 dbus-x11 wmctrl x11-utils python3-gi gir1.2-gtk-3.0
+            xvfb xfwm4 dbus-x11 wmctrl x11-utils python3-gi gir1.2-gtk-3.0 imagemagick
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/app
@@ -41,6 +41,8 @@ jobs:
       - run: ls -l target/release/zaker && ldd target/release/zaker | grep -i "xdo\|not found" || true
       - run: ../tests/pretend-desktop.sh ../tests/windows.py target/release/zaker
         timeout-minutes: 4
+        env:
+          PICTURE: ${{ github.workspace }}/desktop/app/target/screen.png
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
@@ -48,4 +50,5 @@ jobs:
           retention-days: 14
           path: |
             desktop/app/target/release/zaker
+            desktop/app/target/screen.png
             desktop/app/Cargo.lock

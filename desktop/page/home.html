@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title>Zaker</title>
+  <link rel="stylesheet" href="web/css/base.css">
+  <link rel="stylesheet" href="web/css/cat.css">
+  <link rel="stylesheet" href="web/css/desktop.css">
+  <link rel="stylesheet" href="web/css/maker.css">
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="home.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="wordmark"><span lang="en" dir="ltr">Zaker</span> <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span></h1>
+    <div class="lang-toggle" role="group" data-i18n-label="language" dir="ltr">
+      <button type="button" data-lang="en" lang="en">EN</button>
+      <button type="button" data-lang="ar" lang="ar">عربي</button>
+    </div>
+  </header>
+
+  <main class="stage home">
+    <section class="panel timer" data-state="idle" aria-labelledby="timer-title">
+      <h2 id="timer-title" class="visually-hidden" data-i18n="timer"></h2>
+      <p class="time num" data-timer="time" role="timer"></p>
+      <p class="state" data-timer="state"></p>
+      <div class="actions">
+        <button type="button" class="primary" data-timer="focus" data-i18n="startFocus"></button>
+        <button type="button" data-timer="break" data-i18n="startBreak"></button>
+        <button type="button" data-timer="skip" data-i18n="skipBreak" hidden></button>
+        <button type="button" class="hold" data-timer="hold" hidden><i data-timer="holdFill"></i><span data-timer="holdText"></span></button>
+        <div class="waiting" data-timer="waiting" hidden>
+          <p data-timer="waitText"></p>
+          <button type="button" class="primary" data-timer="keep" data-i18n="keepGoing"></button>
+        </div>
+        <button type="button" class="emergency" data-timer="emergency" data-i18n="emergency" hidden></button>
+      </div>
+      <div class="setup" data-timer="setup">
+        <label><span data-i18n="focus"></span> <input class="num" type="number" min="1" max="180" value="25" data-timer="focusMinutes"> <span data-i18n="minutes"></span></label>
+        <label><span data-i18n="break"></span> <input class="num" type="number" min="1" max="60" value="5" data-timer="breakMinutes"> <span data-i18n="minutes"></span></label>
+        <label class="check"><input type="checkbox" data-timer="demo"><span data-i18n="fastDemo"></span></label>
+      </div>
+      <p class="message" data-timer="message" role="status"></p>
+      <p class="streak" data-timer="streak"></p>
+      <div class="demo-streak" data-timer="demoBox" hidden>
+        <p data-timer="demoStreak"></p>
+        <p data-i18n="demoExplained"></p>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel statistics" aria-labelledby="statistics-title">
+        <h2 id="statistics-title" data-i18n="statistics"></h2>
+        <dl>
+          <div><dt data-i18n="today"></dt><dd data-stat="today"></dd><dd data-stat="todayCount"></dd></div>
+          <div><dt data-i18n="thisWeek"></dt><dd data-stat="week"></dd><dd data-stat="weekCount"></dd></div>
+        </dl>
+        <ol class="days" data-stat="days"></ol>
+      </section>
+
+      <section class="panel extras">
+        <div class="make-cat">
+          <button type="button" data-open="maker" data-i18n="makeCat"></button>
+          <p class="note" data-open="note" data-i18n="makerLater" hidden></p>
+        </div>
+        <label class="check"><input type="checkbox" data-setting="calmTom"><span data-i18n="calmTom"></span></label>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="maker" aria-labelledby="maker-title"></dialog>
+  <footer class="brand"><small data-i18n="brand"></small></footer>
+</body>
+</html>

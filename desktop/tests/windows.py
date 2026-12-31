@@ -204,7 +204,39 @@ def main():
     app.wait(10)
     app = start()
     until(lambda: tom() == place, 'he remembers his place after a restart')
-    ask('quit')
+
+    # Sessions, from the menu in the panel.
+    choose = lambda name: ask('choose', name=name)
+    session = lambda: ask('state')['session']
+    saved = lambda: json.load(open(f'{FOLDER}/zaker.json'))
+    ended = lambda: [json.loads(text)['data']['outcome'] for name, text in saved().items() if name.startswith('zaker:history:')]
+    choose('focus')
+    until(lambda: session() == 'focus', 'a focus session starts')
+    until(lambda: 'zaker:session' in saved(), 'it is saved')
+    app.kill()
+    app.wait()
+    app = start()
+    until(lambda: session() == 'focus', 'it goes on after a crash')
+    choose('emergency')
+    until(lambda: session() is None and ended() == ['emergency'], 'the emergency exit ends it')
+    choose('rest')
+    until(lambda: session() == 'break', 'a break starts')
+    choose('rest')
+    until(lambda: session() is None, 'and can be skipped')
+    ask('session', kind='focus', seconds=2)
+    until(lambda: session() is None and any(name.startswith('zaker:demo:') for name in saved()), 'a short session finishes by itself')
+    choose('pause')
+    until(lambda: not visible(), 'he can be hidden')
+    choose('pause')
+    until(visible, 'and shown again')
+
+    choose('home')
+    until(lambda: 'Zaker' in run('wmctrl', '-l'), 'the window of Zaker opens')
+    time.sleep(2)
+    if picture := os.environ.get('PICTURE'):
+        subprocess.run(['import', '-window', 'root', picture], check=False)
+
+    choose('quit')
     app.wait(10)
     notes.kill()
     print('Everything works.')

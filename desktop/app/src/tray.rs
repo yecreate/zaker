@@ -1,8 +1,7 @@
 //! The icon in the panel. The page fills in the words, in the right language. What must work
-//! even when the page doesn't, such as quitting, is decided here.
+//! even when the page doesn't, such as the emergency exit, is decided here.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
 
 use serde::Deserialize;
 use tauri::image::Image;
@@ -10,30 +9,41 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, State, Wry};
 
-use crate::tom;
+use crate::{home, session, tom};
 
 const ICON: &[u8] = include_bytes!("../icons/tray.png");
 
-/// The menu from top to bottom, with the words it has until the page is ready.
-const ITEMS: [(&str, &str); 2] = [("pause", "Hide Tom"), ("quit", "Quit Zaker")];
+/// The menu from top to bottom, with the words it has until the page is ready, and whether
+/// they can be chosen by then. A line without a name separates.
+const ITEMS: [(&str, &str, bool); 9] = [
+    ("time", "Zaker", false),
+    ("focus", "Start focus", false),
+    ("rest", "Take a break", false),
+    ("emergency", "Emergency exit", true),
+    ("", "", false),
+    ("home", "Open Zaker", true),
+    ("pause", "Hide Tom", true),
+    ("", "", false),
+    ("quit", "Quit", true),
+];
 
 pub struct Tray {
     items: HashMap<&'static str, MenuItem<Wry>>,
-    hidden: Mutex<bool>,
 }
 
 pub fn open(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::new(app)?;
     let mut items = HashMap::new();
-    for (name, words) in ITEMS {
-        if name == "quit" {
+    for (name, words, enabled) in ITEMS {
+        if name.is_empty() {
             menu.append(&PredefinedMenuItem::separator(app)?)?;
+            continue;
         }
-        let item = MenuItem::with_id(app, name, words, true, None::<&str>)?;
+        let item = MenuItem::with_id(app, name, words, enabled, None::<&str>)?;
         menu.append(&item)?;
         items.insert(name, item);
     }
-    app.manage(Tray { items, hidden: Mutex::new(false) });
+    app.manage(Tray { items });
     TrayIconBuilder::with_id("zaker")
         .icon(Image::from_bytes(ICON)?)
         .menu(&menu)
@@ -42,16 +52,18 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn chosen(app: &AppHandle, name: &str) {
+pub fn chosen(app: &AppHandle, name: &str) {
     match name {
-        "pause" => {
-            let tray = app.state::<Tray>();
-            let mut hidden = tray.hidden.lock().unwrap();
-            *hidden = !*hidden;
-            tom::pause(app, *hidden);
+        "home" => home::open(app),
+        "pause" => tom::pause(app),
+        "emergency" => {
+            session::emergency_exit(app);
+            if let Some(quit) = app.state::<Tray>().items.get("quit") {
+                let _ = quit.set_enabled(true);
+            }
         }
         "quit" => app.exit(0),
-        _ => {}
+        _ => tom::chosen(app, name, true),
     }
 }
 

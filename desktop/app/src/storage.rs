@@ -14,6 +14,8 @@ type Records = BTreeMap<String, String>;
 pub struct Storage {
     file: PathBuf,
     records: Mutex<Records>,
+    /// One writer at a time, and never the thread that draws Tom: a slow disk would make him stutter.
+    writing: Mutex<()>,
 }
 
 impl Storage {
@@ -26,26 +28,31 @@ impl Storage {
                 Records::new()
             }),
         );
-        Self { file, records: Mutex::new(records) }
+        Self { file, records: Mutex::new(records), writing: Mutex::new(()) }
     }
 
     pub fn get(&self, name: &str) -> Option<String> {
         self.records.lock().unwrap().get(name).cloned()
     }
 
-    /// Save one record, or remove it.
-    pub fn set(&self, name: &str, text: Option<String>) -> std::io::Result<()> {
+    /// Change one record, or remove it. It is only safe on the disk after write().
+    pub fn set(&self, name: &str, text: Option<String>) {
         let mut records = self.records.lock().unwrap();
         match text {
             Some(text) => records.insert(name.into(), text),
             None => records.remove(name),
         };
+    }
+
+    pub fn write(&self) -> std::io::Result<()> {
+        let _turn = self.writing.lock().unwrap();
+        let bytes = serde_json::to_vec_pretty(&*self.records.lock().unwrap())?;
         if let Some(folder) = self.file.parent() {
             fs::create_dir_all(folder)?;
         }
         let fresh = self.file.with_extension("new.json");
         let mut file = File::create(&fresh)?;
-        file.write_all(&serde_json::to_vec_pretty(&*records)?)?;
+        file.write_all(&bytes)?;
         file.sync_all()?;
         fs::rename(&fresh, &self.file)
     }
@@ -73,19 +80,27 @@ pub fn save(window: WebviewWindow, name: String, text: Option<String>) -> Result
     if !name.starts_with("zaker:") {
         return Err("not a record".into());
     }
-    change(window.app_handle(), Some(window.label()), &name, text).map_err(|error| error.to_string())
+    change(window.app_handle(), Some(window.label()), &name, text);
+    Ok(())
 }
 
 /// Save a record, or remove it, and tell every page except the one that did it.
-pub fn change(app: &AppHandle, by: Option<&str>, name: &str, text: Option<String>) -> std::io::Result<()> {
+pub fn change(app: &AppHandle, by: Option<&str>, name: &str, text: Option<String>) {
     let about = serde_json::json!([name, text]);
-    app.state::<Storage>().set(name, text)?;
+    app.state::<Storage>().set(name, text);
     for (label, page) in app.webview_windows() {
         if Some(label.as_str()) != by {
             let _ = page.eval(format!("window.storageChanged?.(...{about})"));
         }
     }
-    Ok(())
+    let app = app.clone();
+    std::thread::spawn(move || write(&app));
+}
+
+pub fn write(app: &AppHandle) {
+    if let Err(error) = app.state::<Storage>().write() {
+        eprintln!("could not save: {error}");
+    }
 }
 
 #[cfg(test)]
@@ -103,9 +118,10 @@ mod tests {
         let folder = folder("restart");
         let file = folder.join("zaker.json");
         let storage = Storage::load(file.clone());
-        storage.set("zaker:a", Some("1".into())).unwrap();
-        storage.set("zaker:b", Some("2".into())).unwrap();
-        storage.set("zaker:a", None).unwrap();
+        storage.set("zaker:a", Some("1".into()));
+        storage.set("zaker:b", Some("2".into()));
+        storage.set("zaker:a", None);
+        storage.write().unwrap();
         let again = Storage::load(file);
         assert_eq!(again.get("zaker:a"), None);
         assert_eq!(again.get("zaker:b").as_deref(), Some("2"));
@@ -121,7 +137,8 @@ mod tests {
         let storage = Storage::load(file);
         assert_eq!(storage.get("zaker:a"), None);
         assert!(folder.join("zaker.damaged.json").exists());
-        storage.set("zaker:a", Some("1".into())).unwrap();
+        storage.set("zaker:a", Some("1".into()));
+        storage.write().unwrap();
         fs::remove_dir_all(folder).unwrap();
     }
 }
