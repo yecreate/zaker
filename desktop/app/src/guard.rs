@@ -207,7 +207,7 @@ pub fn installed_apps(app: AppHandle, pictures: bool) -> Vec<App> {
     // A theme of our own, so what it remembers goes away again.
     let mut theme = pictures.then(gtk::IconTheme::new);
     if let (Some(theme), Some(screen)) = (&theme, gtk::gdk::Screen::default()) {
-        theme.set_screen(Some(&screen));
+        theme.set_screen(&screen);
     }
     let mut apps: Vec<App> = app.state::<Apps>().all().into_iter().filter(|app| app.listed).collect();
     for app in &mut apps {
