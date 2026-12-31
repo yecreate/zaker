@@ -75,7 +75,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     return finders[hand](at(x, y));
   }
   const gestures = createGestures({
-    partAt: find, onTap: reactions.tap, onHold: reactions.hold, onStroke: reactions.stroke,
+    partAt: find, onTap: reactions.tap, onHold: reactions.hold,
+    onStroke: (stroke) => { reactions.stroke(stroke); wake(); },
   });
 
   function currentMood(time) {
@@ -228,6 +229,11 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     /** A mouse that moves keeps him from dozing off, but doesn't wake him up. */
     watch(x, y) {
       if (restingSince !== undefined || (restful && pointer?.x === x && pointer.y === y)) return;
+      // With closed eyes there is nothing to follow, so on a desktop he sleeps on.
+      if (restful && currentMood(now()) === 'sleeping' && animator.state.curl > 0.95) {
+        pointer = { x, y, at: -Infinity };
+        return;
+      }
       pointer = { x, y, at: now() };
       if (currentMood(now()) === 'sitting') active();
       else wake();
