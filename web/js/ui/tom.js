@@ -35,6 +35,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
 
   const signals = { activeAt: now() };
   let pointer = null; // { x, y, at } on the screen
+  let movedTo = null; // where the last move was
   let finger = false; // whether he was last touched by one
   let session = false;
   let calm = false; // the setting for focus
@@ -226,7 +227,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     },
     /** A mouse that moves keeps him from dozing off, but doesn't wake him up. */
     watch(x, y) {
-      if (restingSince !== undefined) return;
+      if (restingSince !== undefined || (restful && pointer?.x === x && pointer.y === y)) return;
       pointer = { x, y, at: now() };
       if (currentMood(now()) === 'sitting') active();
       else wake();
@@ -256,7 +257,9 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
       return on;
     },
     move(touch) {
-      hurry();
+      // Browsers also report a move when he moves under a mouse that lies still.
+      if (touch.x !== movedTo?.x || touch.y !== movedTo.y) hurry();
+      movedTo = touch;
       finger = Boolean(touch.finger);
       gestures.move({ ...touch, time: now() });
     },

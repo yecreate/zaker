@@ -3,7 +3,9 @@
 //! even when the page doesn't, such as the emergency exit, is decided here.
 
 use std::collections::HashMap;
+use std::sync::Mutex;
 
+use gtk::prelude::*;
 use serde::Deserialize;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -29,7 +31,8 @@ const ITEMS: [(&str, &str, bool); 9] = [
 ];
 
 pub struct Tray {
-    menu: Menu<Wry>,
+    /// What the items say now, for the menu on Tom.
+    now: Mutex<HashMap<&'static str, (String, bool)>>,
     items: HashMap<&'static str, MenuItem<Wry>>,
 }
 
@@ -45,7 +48,9 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         menu.append(&item)?;
         items.insert(name, item);
     }
-    app.manage(Tray { menu: menu.clone(), items });
+    let now = ITEMS.into_iter().map(|(name, words, enabled)| (name, (words.into(), enabled))).collect();
+    let now = Mutex::new(now);
+    app.manage(Tray { now, items });
     TrayIconBuilder::with_id("zaker")
         .icon(Image::from_bytes(ICON)?)
         .menu(&menu)
@@ -54,11 +59,35 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Show the menu at the mouse.
-pub fn popup(app: &AppHandle) {
-    if let (Some(window), Some(tray)) = (app.get_webview_window(tom::TOM), app.try_state::<Tray>()) {
-        let _ = window.popup_menu(&tray.menu);
+/// Show the same menu at the mouse. Tauri's own way would stop everything else until it is closed.
+pub fn popup(app: &AppHandle, event: &gtk::gdk::Event) {
+    let Some(tray) = app.try_state::<Tray>() else { return };
+    let menu = gtk::Menu::new();
+    for (name, _, _) in ITEMS {
+        if name.is_empty() {
+            menu.append(&gtk::SeparatorMenuItem::new());
+            continue;
+        }
+        let (words, enabled) = tray.now.lock().unwrap().get(name).cloned().unwrap_or_default();
+        let item = gtk::MenuItem::with_label(&words);
+        item.set_sensitive(enabled);
+        let app = app.clone();
+        item.connect_activate(move |_| chosen(&app, name));
+        menu.append(&item);
     }
+    menu.show_all();
+    menu.popup_at_pointer(Some(event));
+}
+
+/// Change what an item says, in both menus.
+fn change(tray: &Tray, name: &str, words: Option<String>, enabled: bool) {
+    let (Some(item), Some(now)) = (tray.items.get(name), tray.now.lock().unwrap().get_mut(name).map(|now| {
+        now.0 = words.unwrap_or_else(|| now.0.clone());
+        now.1 = enabled;
+        now.clone()
+    })) else { return };
+    let _ = item.set_text(now.0);
+    let _ = item.set_enabled(now.1);
 }
 
 pub fn chosen(app: &AppHandle, name: &str) {
@@ -67,9 +96,7 @@ pub fn chosen(app: &AppHandle, name: &str) {
         "pause" => tom::pause(app),
         "emergency" => {
             session::emergency_exit(app);
-            if let Some(quit) = app.state::<Tray>().items.get("quit") {
-                let _ = quit.set_enabled(true);
-            }
+            change(&app.state::<Tray>(), "quit", None, true);
         }
         "quit" => app.exit(0),
         _ => tom::chosen(app, name, true),
@@ -90,9 +117,6 @@ fn yes() -> bool {
 #[tauri::command]
 pub fn menu(tray: State<'_, Tray>, items: HashMap<String, Item>) {
     for (name, about) in items {
-        if let Some(item) = tray.items.get(name.as_str()) {
-            let _ = item.set_text(about.text);
-            let _ = item.set_enabled(about.enabled);
-        }
+        change(&tray, &name, Some(about.text), about.enabled);
     }
 }

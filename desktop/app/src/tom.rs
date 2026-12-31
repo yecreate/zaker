@@ -130,7 +130,7 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
             if event.button() != 3 {
                 return Propagation::Proceed;
             }
-            tray::popup(&menu_for);
+            tray::popup(&menu_for, event);
             Propagation::Stop
         });
     })?;
