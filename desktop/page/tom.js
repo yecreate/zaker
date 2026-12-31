@@ -102,7 +102,10 @@ focus.onChange((state) => {
   tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
   fillMenu(state);
   if (before && before.id !== session?.id) ended(before);
-  if (before?.id !== session?.id) guard.look();
+  if (before?.id !== session?.id) {
+    guard.look();
+    if (session) setTimeout(keepTime, 1000);
+  }
   before = session;
 });
 

@@ -276,9 +276,6 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
     });
 }
 
-/// Room around the button for his paw.
-const PAW: i32 = 70;
-
 /// Where things are inside his window: its size, his own corner and the button.
 #[derive(serde::Serialize)]
 pub struct Room {
@@ -304,7 +301,7 @@ pub fn reach(app: AppHandle, button: Option<(i32, i32)>, only_look: bool) -> Opt
     let state = app.state::<Mutex<Place>>();
     let mut place = state.lock().unwrap();
     let at = Rect::new(place.at.0, place.at.1, SIZE.0, SIZE.1);
-    let room = button.map(|(x, y)| at.around(&Rect::new(x - PAW, y - PAW, 2 * PAW, 2 * PAW)));
+    let room = button.map(|button| places::reaching(&at, button, &areas()));
     if !only_look && room != place.grown {
         place.grown = room;
         let next = place.window();

@@ -110,6 +110,18 @@ pub fn spot(seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> (i32, i32) {
     (area.right() - SIZE.0 + RIGHT / 2, area.bottom() - SIZE.1 + BELOW)
 }
 
+/// Room around the button for his paw.
+const PAW: i32 = 70;
+
+/// His window while his paw reaches for a button. Window managers push a window back that starts above the
+/// screen or under a panel, so it doesn't.
+pub fn reaching(at: &Rect, (x, y): (i32, i32), areas: &Areas) -> Rect {
+    let area = area_at(areas, x, y);
+    let (left, top) = ((x - PAW).max(area.x), (y - PAW).max(area.y));
+    let paw = Rect::new(left, top, (x + PAW).min(area.right()) - left, (y + PAW).min(area.bottom()) - top);
+    at.around(&paw)
+}
+
 /// He was dropped here. On an edge he sits down on it, anywhere else he stays.
 pub fn dropped(at: (i32, i32), seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> Memory {
     if let Some(seat) = seat {
@@ -162,6 +174,14 @@ mod tests {
         let lost = Memory { own: Some((9000, -4000)), ..Memory::default() };
         let (x, y) = spot(None, &SCREENS, &lost);
         assert!(x < 3286 && y >= -ABOVE);
+    }
+
+    #[test]
+    fn his_paw_gets_room_on_the_screen() {
+        let at = Rect::new(1095, 532, SIZE.0, SIZE.1);
+        let room = reaching(&at, (1294, 14), &SCREENS);
+        assert_eq!((room.y, room.bottom(), room.x), (0, at.bottom(), at.x));
+        assert!(room.right() >= 1366);
     }
 
     #[test]

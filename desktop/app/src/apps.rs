@@ -93,13 +93,12 @@ fn installed(folders: &[PathBuf]) -> Vec<App> {
         for path in files.flatten().map(|file| file.path()) {
             if path.extension().is_some_and(|kind| kind == "desktop") {
                 let id = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                if let Some(app) = fs::read_to_string(&path).ok().and_then(|text| read(&id, &text)) {
-                    found.entry(app.item.clone()).or_insert(app);
-                }
+                let app = fs::read_to_string(&path).ok().and_then(|text| read(&id, &text));
+                found.entry(id).or_insert(app); // hidden in the first folder is hidden everywhere
             }
         }
     }
-    found.into_values().collect()
+    found.into_values().flatten().collect()
 }
 
 /// The list, read again once in a while.
