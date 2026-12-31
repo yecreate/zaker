@@ -20,9 +20,6 @@ impl Rect {
     pub const fn bottom(&self) -> i32 {
         self.y + self.height
     }
-    pub const fn touches(&self, other: &Self) -> bool {
-        self.x < other.right() && other.x < self.right() && self.y < other.bottom() && other.y < self.bottom()
-    }
     const fn holds(&self, x: i32, y: i32) -> bool {
         x >= self.x && x < self.right() && y >= self.y && y < self.bottom()
     }

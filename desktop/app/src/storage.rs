@@ -67,17 +67,22 @@ pub fn saved(storage: State<'_, Storage>) -> Records {
     storage.records.lock().unwrap().clone()
 }
 
-/// A page saves a record. The other windows hear about it.
+/// A page saves a record.
 #[tauri::command]
-pub fn save(app: AppHandle, window: WebviewWindow, storage: State<'_, Storage>, name: String, text: Option<String>) -> Result<(), String> {
+pub fn save(window: WebviewWindow, name: String, text: Option<String>) -> Result<(), String> {
     if !name.starts_with("zaker:") {
         return Err("not a record".into());
     }
-    storage.set(&name, text.clone()).map_err(|error| error.to_string())?;
+    change(window.app_handle(), Some(window.label()), &name, text).map_err(|error| error.to_string())
+}
+
+/// Save a record, or remove it, and tell every page except the one that did it.
+pub fn change(app: &AppHandle, by: Option<&str>, name: &str, text: Option<String>) -> std::io::Result<()> {
     let about = serde_json::json!([name, text]);
-    for (label, other) in app.webview_windows() {
-        if label != window.label() {
-            let _ = other.eval(format!("window.storageChanged?.(...{about})"));
+    app.state::<Storage>().set(name, text)?;
+    for (label, page) in app.webview_windows() {
+        if Some(label.as_str()) != by {
+            let _ = page.eval(format!("window.storageChanged?.(...{about})"));
         }
     }
     Ok(())

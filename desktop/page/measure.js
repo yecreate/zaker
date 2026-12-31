@@ -2,6 +2,7 @@
 // The commands arrive through a local socket, see app/src/measure.rs.
 
 let drawn = 0;
+let presses = 0;
 let frames; // when each frame was drawn, while recording
 let ahead = 0; // time that was skipped, so he can doze off without waiting two minutes
 export const now = () => performance.now() + ahead;
@@ -28,6 +29,8 @@ function summary(list) {
 }
 
 export function start({ tom, place, invoke }) {
+  const { typed } = window;
+  window.typed = () => { presses += 1; typed(); };
   function pet() {
     const { left, top, width } = place.getBoundingClientRect();
     const at = (t) => ({ id: 1, finger: false, x: left + width / 2 + 28 * Math.sin(t / 260), y: top + 40 + 8 * Math.sin(t / 410) });
@@ -66,7 +69,7 @@ export function start({ tom, place, invoke }) {
       tom.show(pose);
       return true;
     },
-    state: () => ({ drawnFrames: drawn, asleep: tom.asleep, settling: tom.settling, width: innerWidth, height: innerHeight }),
+    state: () => ({ drawnFrames: drawn, presses, asleep: tom.asleep, settling: tom.settling, width: innerWidth, height: innerHeight }),
   };
 
   window.measure = async (id, name, about) => {

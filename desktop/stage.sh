@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist/web
 cp -r ../web/css ../web/fonts ../web/js dist/web/
-cp page/tom.html page/tom.css page/tom.js page/outline.js dist/
-if [ "${1:-}" = --measure ]; then cp page/measure.js dist/; fi
+cp page/* dist/
+if [ "${1:-}" != --measure ]; then rm dist/measure.js; fi
