@@ -16,7 +16,7 @@ const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for th
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
 const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
 // When restful, slow movements are drawn less often: milliseconds between two frames.
-const SLOW = { settling: 1000 / 30, typing: 1000 / 20, following: 1000 / 15, habit: 1000 / 15, asleep: 1000 / 6 };
+const SLOW = { settling: 1000 / 30, typing: 1000 / 20, following: 1000 / 15, licking: 1000 / 15, habit: 1000 / 15, asleep: 1000 / 6 };
 const SETTLES = 1500; // by then a new pose is reached, and only his eyes or paws still move
 const LONGEST_REST = 600_000;
 const HURRY = 4000; // how long he keeps his full speed after something happened
@@ -172,7 +172,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   }
   function speed(time) {
     const settled = time - doing.since > SETTLES;
-    if (settled && doing.name === 'typing') return 'typing';
+    if (settled && (doing.name === 'typing' || doing.name === 'licking')) return doing.name; // these go on for long
     if (animator.settling) return settled && doing.name === 'sitting' ? 'following' : 'settling';
     return animator.state.curl > 0.95 ? 'asleep' : 'habit';
   }
