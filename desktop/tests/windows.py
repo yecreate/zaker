@@ -33,8 +33,8 @@ def mouse(x, y):
     X.XFlush(display)
 
 
-def button(down):
-    T.XTestFakeButtonEvent(display, 1, int(down), NOW)
+def button(down, which=1):
+    T.XTestFakeButtonEvent(display, which, int(down), NOW)
     X.XFlush(display)
 
 
@@ -189,6 +189,23 @@ def main():
     button(False)
     until(lambda: 'clicked' in printed(notes), 'clicks beside him reach the window behind')
 
+    # The right button on him opens the menu.
+    def menus():
+        ours = [line.split()[0] for line in run('xwininfo', '-root', '-tree').splitlines() if '("zaker"' in line.lower()]
+        return sum('IsViewable' in run('xwininfo', '-id', name) for name in ours)
+
+    x, y = tom()
+    before = menus()
+    mouse(x + LEFT + 90, y + ABOVE + 130)
+    time.sleep(0.6)
+    button(True, 3)
+    button(False, 3)
+    until(lambda: menus() > before, 'the right button on him opens the menu')
+    mouse(5, 5)
+    button(True)
+    button(False)
+    until(lambda: menus() == before, 'and a click elsewhere closes it')
+
     # Hold him and pull.
     def pull(across, down):
         x, y = tom()
@@ -232,6 +249,11 @@ def main():
     app.wait()
     app = start()
     until(lambda: session() == 'focus', 'it goes on after a crash')
+
+    # His page can crash. The session has to survive that.
+    for page in run('pgrep', '-P', str(app.pid), '-f', 'WebKitWebProcess').split():
+        os.kill(int(page), 9)
+    until(lambda: 'ready' in app.stdout.readline() and session() == 'focus', 'he comes back when his page crashes', 15)
 
     # Blocking.
     minimised = lambda title: 'Iconic' in run('xprop', '-name', title, 'WM_STATE')

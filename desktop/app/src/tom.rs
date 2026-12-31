@@ -4,6 +4,7 @@ use std::sync::Mutex;
 
 use gtk::cairo::{RectangleInt, Region};
 use gtk::gdk;
+use gtk::glib::Propagation;
 use gtk::prelude::*;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
@@ -12,6 +13,7 @@ use crate::desktop::Desktop;
 use crate::edge;
 use crate::places::{self, Memory, Rect, SIZE};
 use crate::storage::{self, Storage};
+use crate::tray;
 
 /// The label of his window.
 pub const TOM: &str = "tom";
@@ -109,9 +111,24 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
     own.set_accept_focus(false);
     own.set_focus_on_map(false);
 
-    window.with_webview(|view| {
+    let menu_for = app.clone();
+    window.with_webview(move |view| {
         tune(&view.inner());
         edge::cut_out(&view.inner());
+        let app = menu_for.clone();
+        view.inner().connect_web_process_terminated(move |view, _| {
+            eprintln!("Tom's page stopped, starting it again");
+            reach(app.clone(), None, false);
+            view.reload();
+        });
+        // Not through the page, so the menu opens even if that hangs.
+        view.inner().connect_button_press_event(move |_, event| {
+            if event.button() != 3 {
+                return Propagation::Proceed;
+            }
+            tray::popup(&menu_for);
+            Propagation::Stop
+        });
     })?;
     // See-through windows can be switched on and off while he sits there.
     let page = window.clone();

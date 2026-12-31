@@ -38,6 +38,11 @@ pub fn listen(app: AppHandle, listener: UnixListener) {
     });
 }
 
+/// Whether to show only Tom, as when the computer starts.
+pub fn quietly() -> bool {
+    cfg!(feature = "measure") || std::env::args().any(|word| word == "--quiet")
+}
+
 fn entry() -> Option<PathBuf> {
     let settings = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from)
         .or_else(|| Some(PathBuf::from(std::env::var_os("HOME")?).join(".config")))?;
@@ -56,7 +61,7 @@ pub fn autostart(on: Option<bool>) -> Result<bool, String> {
                 }
                 let program = std::env::current_exe()?;
                 fs::write(&path, format!(
-                    "[Desktop Entry]\nType=Application\nName=Zaker\nIcon=zaker\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n", program.display()))
+                    "[Desktop Entry]\nType=Application\nName=Zaker\nIcon=zaker\nExec=\"{}\" --quiet\nX-GNOME-Autostart-enabled=true\n", program.display()))
             }
             Some(false) if path.exists() => fs::remove_file(&path),
             _ => Ok(()),

@@ -1,4 +1,5 @@
-//! The icon in the panel. The page fills in the words, in the right language. What must work
+//! The menu of Zaker: in the panel, and with the right mouse button on Tom, because not every
+//! panel shows icons. The page fills in the words, in the right language. What must work
 //! even when the page doesn't, such as the emergency exit, is decided here.
 
 use std::collections::HashMap;
@@ -28,6 +29,7 @@ const ITEMS: [(&str, &str, bool); 9] = [
 ];
 
 pub struct Tray {
+    menu: Menu<Wry>,
     items: HashMap<&'static str, MenuItem<Wry>>,
 }
 
@@ -43,13 +45,20 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
         menu.append(&item)?;
         items.insert(name, item);
     }
-    app.manage(Tray { items });
+    app.manage(Tray { menu: menu.clone(), items });
     TrayIconBuilder::with_id("zaker")
         .icon(Image::from_bytes(ICON)?)
         .menu(&menu)
         .on_menu_event(|app, event| chosen(app, event.id().as_ref()))
         .build(app)?;
     Ok(())
+}
+
+/// Show the menu at the mouse.
+pub fn popup(app: &AppHandle) {
+    if let (Some(window), Some(tray)) = (app.get_webview_window(tom::TOM), app.try_state::<Tray>()) {
+        let _ = window.popup_menu(&tray.menu);
+    }
 }
 
 pub fn chosen(app: &AppHandle, name: &str) {

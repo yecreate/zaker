@@ -50,6 +50,9 @@ fn main() {
         tom::open(app.handle(), &options)?;
         desktop::watch(app.handle().clone());
         tray::open(app.handle())?;
+        if !start::quietly() {
+            home::open(app.handle());
+        }
         #[cfg(feature = "measure")]
         measure::listen(app.handle().clone());
         Ok(())
