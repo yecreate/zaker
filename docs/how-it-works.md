@@ -62,7 +62,7 @@ He has no invisible box that catches touches, so the page scrolls and works norm
 
 The decision itself is real and lives in [`core/blocker.js`](../web/js/core/blocker.js):
 
-- A rule is a short text such as `app:pigeon` or `site:nibble.example`. A site rule also covers its subdomains.
+- A rule is a short text such as `app:pigeon` or `site:nibble.example`. A site rule also covers its subdomains, and `site:nibble.example/shorts` is only that part.
 - **Default mode** blocks a list. **Strict mode** allows only a list.
 - Blocking applies only during a focus session, not during breaks.
 - Calls and Zaker itself are always allowed.

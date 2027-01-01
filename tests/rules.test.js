@@ -16,6 +16,17 @@ test('default mode blocks the list, and everything under a site', () => {
   for (const item of ['app:notes', 'site:notexample.com', 'site:example.com.org']) assert.ok(!isBlocked(item, normal, focus), item);
 });
 
+test('a rule can be about one part of a site', () => {
+  const rules = { mode: 'default', blocked: ['site:example.com/shorts'], allowed: [] };
+  for (const item of ['site:example.com/shorts', 'site:m.example.com/shorts/abc']) assert.ok(isBlocked(item, rules, focus), item);
+  for (const item of ['site:example.com', 'site:example.com/shortstory', 'site:example.com/a/shorts', 'site:example.org/shorts']) {
+    assert.ok(!isBlocked(item, rules, focus), item);
+  }
+  assert.ok(isBlocked('site:example.com/shorts', normal, focus), 'the whole site covers its parts');
+  assert.ok(!canChangeRules(normal, { ...normal, blocked: ['app:chirp', 'site:example.com/shorts'] }, focus), 'less than the site');
+  assert.ok(canChangeRules(rules, { ...rules, blocked: ['site:example.com'] }, focus), 'more than the part');
+});
+
 test('strict mode allows only the list', () => {
   for (const item of ['app:notes', 'site:www.example.org']) assert.ok(!isBlocked(item, strict, focus), item);
   for (const item of ['app:chirp', 'site:example.com']) assert.ok(isBlocked(item, strict, focus), item);
