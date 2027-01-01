@@ -13,6 +13,14 @@ Reasons to come back every day.
 - Every 7 days of a streak earn a freeze that saves it on a missed day.
 - Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
 
+## Windows 10 and 11 (not released yet)
+
+The same app as on Linux, with the same Tom, timer, blocking and menu.
+
+- An installer, a portable version, and a package for the Microsoft Store.
+- He grows with the scale of each screen, such as 125% on many laptops.
+- New on both systems: save your history, settings and cat in a file, and open it on another computer.
+
 ## v0.3.0 (not released yet)
 
 An extension for Chrome and Firefox, so blocking works on websites too.

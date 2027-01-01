@@ -1,0 +1,40 @@
+# Privacy
+
+This is about the Zaker app for Windows and Linux.
+
+**Zaker collects nothing.** There is no account, no ads and no statistics about you, and the app sends nothing to us or
+anyone else. Everything below stays on your computer.
+
+| What | Why | Kept? |
+|---|---|---|
+| That a key was pressed, never which one | Tom types along | No |
+| Where the mouse is | Tom looks at it and can be touched | No |
+| Which window is in front, and where | Tom sits on it | No |
+| Which apps have a window open, during focus or while you choose apps | To minimise the ones you chose | No |
+| Which apps use the microphone. It never listens | To leave calls alone | No |
+| Which apps are installed | So you can choose | Only your choice |
+| Your sessions, settings and cat | To show them again | Yes, in one file on your computer |
+
+- A photo used for the colours of a cat stays in memory until you close the cat maker.
+- "Save a copy" puts your history, settings and cat in a file in your downloads. Only you decide where it goes.
+- On Windows, the pages of the app are drawn by Microsoft Edge WebView2, a part of Windows. Microsoft describes what that does in
+  its [own privacy statement](https://privacy.microsoft.com/privacystatement).
+- Removing the app, and the data when it asks, removes everything. A copy you saved yourself stays.
+
+Questions: [open an issue](https://github.com/yecreate/zaker/issues).
+
+by JoeLabs
+
+<div dir="rtl" lang="ar">
+
+## الخصوصية
+
+**ذاكر مش بيجمع أي حاجة.** مفيش حساب ولا إعلانات ولا إحصائيات، والبرنامج مش بيبعت حاجة لأي حد. كل حاجة بتفضل على الجهاز.
+
+- بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار.
+- بيشوف أنهي شباك قدام ومكانه، عشان توم يقعد عليه.
+- وقت التركيز بيشوف البرامج المفتوحة عشان يصغّر اللي اخترته، وبيشوف مين بيستخدم المايك عشان ما يقطعش مكالمة. ومش بيسمع حاجة.
+- الجلسات والإعدادات والقط بيتحفظوا في ملف واحد على الجهاز.
+- على ويندوز، صفحات البرنامج بيرسمها Microsoft Edge WebView2، وده جزء من ويندوز وليه سياسة خصوصية من مايكروسوفت.
+
+</div>
