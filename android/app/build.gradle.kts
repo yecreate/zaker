@@ -45,7 +45,7 @@ android {
             signingConfig = signingConfigs.getByName(if (key != null) "release" else "debug")
         }
     }
-    sourceSets["main"].assets.srcDir(pages)
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("pages"))
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -54,6 +54,8 @@ android {
     dependenciesInfo { includeInApk = false }
     lint { warningsAsErrors = false }
 }
+
+tasks.named("preBuild") { dependsOn(pages) }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
