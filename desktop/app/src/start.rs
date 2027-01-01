@@ -4,10 +4,11 @@ use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use tauri::AppHandle;
 
-use crate::home;
+use crate::{browser, home};
 
 /// Whether this is the only one. Otherwise the one that runs already opens its window.
 pub fn alone() -> Option<UnixListener> {
@@ -25,15 +26,26 @@ pub fn alone() -> Option<UnixListener> {
     UnixListener::bind(path).ok()
 }
 
-/// Open the window when Zaker is started once more.
+/// Open the window when Zaker is started once more, and talk to browsers.
 pub fn listen(app: AppHandle, listener: UnixListener) {
     std::thread::spawn(move || {
         for mut stream in listener.incoming().flatten() {
-            let mut word = [0; 4];
-            if stream.read_exact(&mut word).is_ok() && &word == b"open" {
-                let target = app.clone();
-                let _ = app.run_on_main_thread(move || home::open(&target));
-            }
+            let app = app.clone();
+            std::thread::spawn(move || {
+                let mut word = [0; 4];
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                if stream.read_exact(&mut word).is_err() {
+                    return;
+                }
+                match &word {
+                    b"open" => {
+                        let target = app.clone();
+                        let _ = app.run_on_main_thread(move || home::open(&target));
+                    }
+                    b"talk" => browser::serve(&app, stream),
+                    _ => {}
+                }
+            });
         }
     });
 }

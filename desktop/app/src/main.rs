@@ -2,6 +2,7 @@
 //! him, this program does what a page can't.
 
 mod apps;
+mod browser;
 mod desktop;
 mod edge;
 mod guard;
@@ -31,6 +32,7 @@ fn main() {
         tom::touchable,
         tom::carry,
         tom::reach,
+        browser::tell_browser,
         guard::open_apps,
         guard::minimise,
         guard::installed_apps,
@@ -43,8 +45,9 @@ fn main() {
         measure::answer,
     ])
     .setup(|app| {
-        start::listen(app.handle().clone(), listener);
         storage::open(app.handle())?;
+        browser::open(app.handle());
+        start::listen(app.handle().clone(), listener);
         guard::forget_theme();
         guard::open(app.handle());
         let options = tom::Options::read();

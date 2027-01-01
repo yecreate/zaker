@@ -1,5 +1,6 @@
 // Watches for blocked apps during focus, and lets Tom deal with them one at a time:
-// he notices, glares, and minimises the window with his long paw.
+// he notices, glares, and minimises the window with his long paw. Tabs that the browser
+// extension reports are dealt with in the same way, and closed by the browser.
 import { isBlocked } from './web/js/core/blocker.js';
 import { startingRules } from './rules.js';
 
@@ -12,7 +13,8 @@ const HOLE = 28; // the size of the button his paw aims at
 
 const wait = (time) => new Promise((done) => { setTimeout(done, time); });
 
-export function createGuard({ tom, place, invoke, store, session, onStepIn }) {
+/** tabs lists the browser tabs that have to go, see browser.js. */
+export function createGuard({ tom, place, invoke, store, session, tabs, onStepIn }) {
   const button = document.createElement('i');
   Object.assign(button.style, { position: 'fixed', width: `${HOLE}px`, height: `${HOLE}px`, visibility: 'hidden' });
   document.body.append(button);
@@ -25,8 +27,15 @@ export function createGuard({ tom, place, invoke, store, session, onStepIn }) {
   async function blocked() {
     if (!focusing() || !rules) return [];
     const open = await invoke('open_apps');
-    return open.filter(({ item, window }) => isBlocked(item, rules, session()) && (tried.get(window) ?? 0) < TRIES);
+    const windows = open.filter(({ item, window }) => isBlocked(item, rules, session()) && (tried.get(window) ?? 0) < TRIES);
+    return [...windows.map(asWindow), ...tabs()];
   }
+  /** What he has to know about a window: whether it is still there, and how to put it away. */
+  const asWindow = (app) => ({
+    ...app,
+    stays: async () => (await invoke('open_apps')).some(({ window, calling }) => window === app.window && !calling),
+    put: () => invoke('minimise', { window: app.window, item: app.item }),
+  });
 
   /** Put him, and the button, where they are in his window now. */
   function arrange({ height, tom: [left, top], button: [x, y] }) {
@@ -56,17 +65,16 @@ export function createGuard({ tom, place, invoke, store, session, onStepIn }) {
       tom.setDistraction({ button, onTap: () => done('tap') });
       // The session can end, or the window can go, before he gets there.
       check = setInterval(async () => {
-        const open = focusing() ? await invoke('open_apps') : [];
-        if (!open.some(({ window, calling }) => window === app.window && !calling)) done('gone');
+        if (!focusing() || !await app.stays()) done('gone');
       }, 1000);
       late = setTimeout(() => done('late'), TOO_LONG);
     });
     clearInterval(check);
     clearTimeout(late);
-    if (end === 'tap') await invoke('minimise', { window: app.window, item: app.item });
+    if (end === 'tap') await app.put();
+    if (end === 'late') app.giveUp?.();
     // Some windows can't be minimised, and only time shows it.
-    const stays = end === 'gone' ? false : wait(GOES).then(() => invoke('open_apps'))
-      .then((open) => open.some(({ window }) => window === app.window));
+    const stays = end === 'gone' ? false : wait(GOES).then(() => app.stays());
     tom.setDistraction(null);
     for (let i = 0; tom.reaching && i < 40; i += 1) await wait(100);
     await room(null);

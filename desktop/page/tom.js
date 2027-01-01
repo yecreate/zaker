@@ -10,6 +10,7 @@ import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui
 import { listen } from './web/js/ui/input.js';
 import { clock } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
+import { createBrowser } from './browser.js';
 import { carryAlong } from './carry.js';
 import { createGuard } from './guard.js';
 import { watchOutline } from './outline.js';
@@ -58,7 +59,18 @@ listen({ tom, area, head, typing: false });
 carryAlong({ tom, area, onCarry: (x, y, dropped) => invoke('carry', { x, y, dropped }) });
 watchOutline({ tom, place, onChange: (rows) => invoke('touchable', { rows }) });
 
-const guard = createGuard({ tom, place, invoke, store, session: () => focus.state().session, onStepIn: () => focus.stepIn() });
+const browser = createBrowser({
+  invoke,
+  onReach: () => guard.look(),
+  onAsk(what, { kind }) {
+    const { session } = focus.state();
+    if (what === 'start' && !session) window.chosen(kind === 'break' ? 'rest' : 'focus');
+    else if (what === 'skip' && session?.kind === 'break') window.chosen('rest');
+  },
+});
+const guard = createGuard({
+  tom, place, invoke, store, session: () => focus.state().session, tabs: browser.open, onStepIn: () => focus.stepIn(),
+});
 
 /* ---------- The menu in the panel ---------- */
 
@@ -105,6 +117,7 @@ focus.onChange((state) => {
   tom.setSession(session?.kind === 'focus');
   tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
   fillMenu(state);
+  browser.show({ session, cat, settings });
   if (before && before.id !== session?.id) ended(before);
   if (before?.id !== session?.id) {
     guard.look();

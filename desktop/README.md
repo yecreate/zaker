@@ -18,6 +18,7 @@ In `app/src/`:
 | `guard.rs`, `apps.rs` | Blocking: which app a window belongs to, calls, and minimising |
 | `session.rs` | The emergency exit, which works even when the pages don't |
 | `tray.rs`, `home.rs`, `start.rs` | The menu in the panel, Zaker's window, and starting with the computer |
+| `browser.rs`, `bin/zaker-browser.rs` | Talking to the [browser extension](../extension/README.md) |
 | `storage.rs` | What is remembered, in one file |
 | `measure.rs` | Only in the version for measuring |
 
@@ -28,6 +29,7 @@ In `app/src/`:
 - **Apps:** which apps have a window open, only during a focus session or while you choose apps for strict mode. It
   never saves or sends that. Where windows are is all it looks at the rest of the time.
 - **Microphone:** which apps use it, so a call is never interrupted. It never listens.
+- **Websites:** nothing. The browser extension only says that a tab has to go and where its button is, never which website.
 - It has no code for the network.
 
 It is built on GitHub, see `.github/workflows/desktop.yml`. To build it yourself on Ubuntu 24.04 or Linux Mint 22, install
