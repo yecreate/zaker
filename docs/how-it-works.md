@@ -90,9 +90,24 @@ The streak is not stored as a number. It is worked out from the history of sessi
 - Each entry has the session's ID, so two tabs, and later two devices, cannot count it twice.
 - Each entry saves its local date, so travelling does not rewrite the past.
 - A streak stays alive if its last day was today or yesterday.
+- Every 7th day of a streak earns one **freeze**, and two can be kept. A missed day uses one by itself, because nobody who is ill should have to open an app first. The missed day is not counted.
 - An emergency exit keeps the streak once every 7 days. With no streak to lose, it does not use up that protection.
 
 **Cost:** the whole history is read again each time. That is small now, but after years of use it may be worth keeping a summary.
+
+## Rewards
+
+Like the streak, XP and levels are not stored. [`core/rewards.js`](../web/js/core/rewards.js) works them out from the history, so two devices can never disagree or count a session twice.
+
+- **XP:** every finished minute of focus is 1 XP, up to 240 a day. Breaks, demo sessions and sessions that were left early earn nothing. The cap is there so that nobody studies longer than is healthy for points.
+- **Levels:** level 2 takes 50 XP, and each level takes 50 more than the one before. They unlock outfits, things beside him and rooms. The accessories that were free stay free.
+- **Achievements** are saved once earned, because some depend on the time zone at that moment. The secret ones come from touching him, and don't count during focus.
+- **Weekly summary:** total time, the best day, and how often he had to step in. Only that number is kept with a session, never which app it was.
+- During focus the news and the rewards window stay closed, so rewards never become the distraction.
+
+**Rooms and things** are drawn around him on the page ([`ui/around.js`](../web/js/ui/around.js)), not in his own drawing. In the desktop app he sits on real windows, so it only has the outfits.
+
+**Sounds** ([`ui/sound.js`](../web/js/ui/sound.js)) are off until someone turns them on, and made by code while they play. The bell is planned when a session starts, because browsers slow down the timers of pages in the background. With several tabs open, one of them plays.
 
 ## Storage and privacy
 

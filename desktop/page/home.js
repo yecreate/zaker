@@ -5,12 +5,13 @@ import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
+import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { createRewards } from './web/js/ui/rewards.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createPicker } from './picker.js';
 import { invoke, openStorage } from './program.js';
-import { days } from './statistics.js';
 import { WORDS } from './words.js';
 
 const MINUTE = 60_000;
@@ -71,6 +72,7 @@ onLanguageChange(showStatistics);
 const maker = createMaker({
   dialog: find('.maker'),
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
+  level: () => rewards.level,
   onOpen() {},
   async onSave(next) {
     await store.set('cat', next);
@@ -83,6 +85,30 @@ async function loadCat() {
   setLanguage(getLanguage());
 }
 find('[data-open="maker"]').addEventListener('click', () => maker.open(cat));
+
+/* ---------- Rewards ---------- */
+
+// Tom sits on real windows here, so there is no room around him.
+const rewards = createRewards({
+  card: find('.rewards'),
+  dialog: find('.all-rewards'),
+  news: find('.news'),
+  store,
+  cat: () => cat,
+  kinds: ['outfit'],
+  async onUse(kind, name, colour) {
+    await store.set('cat', { ...cat, accessory: name, colours: { ...cat.colours, accessory: colour } });
+    await loadCat();
+  },
+});
+let running = null;
+focus.onChange(async ({ session }) => {
+  const ended = running?.id !== session?.id ? running : null;
+  running = session;
+  if (ended?.kind !== 'focus') return;
+  await null; // it is being saved right now
+  rewards.refresh(ended.id);
+});
 
 /* ---------- Timer ---------- */
 
@@ -100,6 +126,7 @@ const timer = createTimer({
     find('[data-open="maker"]').disabled = focusing;
     find('[data-open="note"]').hidden = !focusing;
     maker.setBusy(focusing);
+    rewards.setBusy(focusing);
   },
 });
 
@@ -137,7 +164,7 @@ document.addEventListener('visibilitychange', () => {
 async function load() {
   await loadCat();
   calm.checked = (await settings()).calmTom;
-  await Promise.all([check(), timer.load(), picker.load(), showStatistics()]);
+  await Promise.all([check(), timer.load(), picker.load(), showStatistics(), rewards.refresh()]);
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));

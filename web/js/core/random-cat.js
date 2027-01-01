@@ -1,5 +1,6 @@
 // A random cat that could be a real one: colours come in sets that belong together.
 import { cleanCat, OPTIONS, TOM, WITH_LAYOUTS } from './cat-config.js';
+import { levelFor } from './rewards.js';
 
 // [fur, second, third, nose, inside his ears]
 const DARK = [['#35343b', '#8a5a3c', '#6b6470', '#7d6068', '#8d7078'], ['#2e2b30', '#6b6470', '#8a5a3c', '#6f6068', '#7d6770'], ['#5b463d', '#2f2a2b', '#c9a27c', '#a5746c', '#b98a80']];
@@ -12,8 +13,10 @@ const SETS = {
 const EYES = ['#7fa04a', '#6fae6a', '#e3a92f', '#c98a2e', '#d98032', '#5b9fd0', '#858a4a'];
 const CLOTH = ['#c2444c', '#e0b04c', '#3f8790', '#4d6fa8', '#8a5fa0', '#5f8f55'];
 
-/** A new look. His name and he or she stay the same. */
-export function randomCat({ name, gender } = TOM, random = Math.random) {
+const FREE = OPTIONS.accessory.filter((name) => levelFor('outfit', name) === 1);
+
+/** A new look. His name and he or she stay the same, and he only wears what is unlocked. */
+export function randomCat({ name, gender } = TOM, random = Math.random, accessories = FREE) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   const chance = (part) => random() < part;
   const pattern = pick(OPTIONS.pattern);
@@ -33,7 +36,7 @@ export function randomCat({ name, gender } = TOM, random = Math.random) {
     eyes: pick(OPTIONS.eyes),
     ears: chance(0.55) ? 'pointed' : pick(OPTIONS.ears),
     tail: chance(0.45) ? 'thick' : pick(OPTIONS.tail),
-    accessory: chance(0.5) ? 'none' : pick(OPTIONS.accessory),
+    accessory: chance(0.5) ? 'none' : pick(accessories),
     colours: {
       fur, second, third, nose, innerEar, eye, accessory: pick(CLOTH),
       ...(chance(0.12) ? { otherEye: pick(EYES.filter((colour) => colour !== eye)) } : {}),

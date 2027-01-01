@@ -3,6 +3,9 @@
 
 export const PROTECTION_PERIOD = 7 * 24 * 60 * 60 * 1000;
 const OUTCOMES = ['finished', 'quit', 'emergency'];
+/** A freeze is earned with every 7th day of a streak, and saves it on one missed day. */
+export const FREEZE_EVERY = 7;
+export const MOST_FREEZES = 2;
 const pad = (value, size = 2) => String(value).padStart(size, '0');
 
 /** The date on the user's own calendar, such as 2026-12-28. */
@@ -16,16 +19,22 @@ export function dayBefore(day) {
   return new Date(Date.UTC(year, month - 1, date - 1)).toISOString().slice(0, 10);
 }
 
+/** How many whole days lie between two dates. */
+const missedBetween = (from, to) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000)) - 1);
+
+/** How often the cat had to step in. Never which app it was. Left out when he didn't have to. */
+export const readStepIns = (value) => (Number.isInteger(value) && value > 0 ? { stepIns: Math.min(value, 9999) } : {});
+
 /** The day is saved with the entry, so later travel does not rewrite the past. */
 export const historyEntry = (session, outcome, endedAt) => ({
-  id: session.id, startedAt: session.startedAt, endedAt, outcome, day: localDay(endedAt),
+  id: session.id, startedAt: session.startedAt, endedAt, outcome, day: localDay(endedAt), ...readStepIns(session.stepIns),
 });
 
 export function readEntry(data) {
-  const { id, startedAt, endedAt, outcome, day } = data ?? {};
+  const { id, startedAt, endedAt, outcome, day, stepIns } = data ?? {};
   const fine = typeof id === 'string' && id !== '' && Number.isFinite(startedAt) && Number.isFinite(endedAt)
     && OUTCOMES.includes(outcome) && /^\d{4}-\d{2}-\d{2}$/.test(day);
-  return fine ? { id, startedAt, endedAt, outcome, day } : undefined;
+  return fine ? { id, startedAt, endedAt, outcome, day, ...readStepIns(stepIns) } : undefined;
 }
 
 const byTime = (a, b) => a.endedAt - b.endedAt || (a.id < b.id ? -1 : 1);
@@ -39,16 +48,24 @@ export function mergeHistory(...histories) {
   return [...entries.values()];
 }
 
-/** A streak is alive if its last day was today or yesterday. */
-const isAlive = ({ count, lastDay }, today) => count > 0 && lastDay >= dayBefore(today);
+/**
+ * A streak is alive if its last day was today or yesterday, or if there are enough
+ * freezes for the days in between. They are used by themselves, because nobody who
+ * is ill should have to open an app first.
+ */
+const isAlive = ({ count, lastDay, freezes }, today) => count > 0 && missedBetween(lastDay, today) <= freezes;
 
 function replay(history) {
-  const state = { count: 0, lastDay: '', protectedAt: -Infinity };
+  const state = { count: 0, lastDay: '', protectedAt: -Infinity, freezes: 0, best: 0 };
   for (const { outcome, day, endedAt } of mergeHistory(history)) {
     if (outcome === 'finished') {
       if (day > state.lastDay) {
-        state.count = state.lastDay === dayBefore(day) ? state.count + 1 : 1;
+        const alive = isAlive(state, day);
+        if (alive) state.freezes -= missedBetween(state.lastDay, day);
+        state.count = alive ? state.count + 1 : 1; // a frozen day saves the streak, but doesn't count
         state.lastDay = day;
+        state.best = Math.max(state.best, state.count);
+        if (state.count % FREEZE_EVERY === 0) state.freezes = Math.min(MOST_FREEZES, state.freezes + 1);
       }
     } else if (outcome === 'emergency' && !isAlive(state, day)) {
       // No streak to save, so the protection stays available.
@@ -66,6 +83,15 @@ function replay(history) {
 export function streak(history, now) {
   const state = replay(history);
   return isAlive(state, localDay(now)) ? state.count : 0;
+}
+
+export const bestStreak = (history) => replay(history).best;
+
+/** How many missed days the streak would still survive. Days missed up to now are already taken off. */
+export function freezes(history, now) {
+  const state = replay(history);
+  const today = localDay(now);
+  return isAlive(state, today) ? state.freezes - missedBetween(state.lastDay, today) : state.freezes;
 }
 
 /** Whether an emergency exit right now would keep the streak. */

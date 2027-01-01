@@ -288,6 +288,8 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     state,
     setLook,
     get reaching() { return reach?.stage; },
+    /** How strongly he purrs right now, from 0 to 1. */
+    get purring() { return wanted.purr ?? 0; },
     /** Whether he is on his way to another pose. */
     get settling() { return settling; },
     /** A key was pressed. Which one is never known here. */

@@ -29,7 +29,7 @@ const CHOICES = {
   11: ['eyes', ['round', 'almond']],
   12: ['ears', ['pointed', 'rounded', 'folded']],
   13: ['tail', ['thick', 'slim', 'short']],
-  14: ['accessory', ['none', 'collar', 'scarf', 'headphones', 'beanie']],
+  14: ['accessory', ['none', 'collar', 'scarf', 'headphones', 'beanie', 'bowtie', 'glasses', 'tarboosh', 'graduate', 'crown']],
 };
 const COLOURS = {
   1: 'fur', 2: 'second', 3: 'third', 4: 'eye', 5: 'otherEye', 6: 'nose', 7: 'innerEar', 8: 'accessory',

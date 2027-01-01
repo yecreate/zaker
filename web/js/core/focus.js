@@ -3,7 +3,7 @@
 // is over as soon as its ID is in the history, whichever tab wrote it.
 import { advance, letGo, quitTimeLeft, startHold } from './quit.js';
 import { createSession, followClock, isOver, timeLeft } from './session.js';
-import { demoProgress, historyEntry, protection, streak } from './streak.js';
+import { demoProgress, freezes, historyEntry, protection, streak } from './streak.js';
 
 /** Demo sessions have a list of their own, so they can never count for real. */
 export const listFor = (session) => (session.demo ? 'demo' : 'history');
@@ -120,9 +120,19 @@ export function createFocus({
       if (session?.kind === 'break') await end(session);
     },
 
+    /** The cat closed or put away something. Only how often is kept, for the weekly summary. */
+    stepIn: () => inTurn(async () => {
+      await update();
+      if (session?.kind !== 'focus') return;
+      session = { ...session, stepIns: (session.stepIns ?? 0) + 1 };
+      await store.set('session', session);
+    }),
+
     async progress() {
       const [history, demo] = await Promise.all([store.list('history'), store.list('demo')]);
-      return { streak: streak(history, now()), protection: protection(history, now()), demo: demoProgress(demo) };
+      return {
+        streak: streak(history, now()), freezes: freezes(history, now()), protection: protection(history, now()), demo: demoProgress(demo),
+      };
     },
   };
 }

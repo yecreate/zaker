@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/sheet.css">
   <link rel="stylesheet" href="css/desktop.css">
   <link rel="stylesheet" href="css/maker.css">
+  <link rel="stylesheet" href="css/rewards.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -67,6 +68,7 @@
       </div>
 
       <p class="message" data-timer="message" role="status"></p>
+      <div class="news" role="status" hidden></div>
       <p class="streak" data-timer="streak"></p>
       <div class="demo-streak" data-timer="demoBox" hidden>
         <p data-timer="demoStreak"></p>
@@ -86,12 +88,27 @@
       <nav class="dock" data-i18n-label="dock" aria-label="Apps"></nav>
     </div>
 
+    <div class="side">
+    <section class="panel rewards"></section>
+
     <section class="panel extras">
       <div class="make-cat">
         <button type="button" data-open="maker" data-i18n="makeCat">Make your cat</button>
         <p class="note" data-open="note" data-i18n="makerLater" hidden>You can do this after the focus session.</p>
       </div>
       <label class="check"><input type="checkbox" data-setting="calmTom"><span data-i18n="calmTom">Calm Tom during focus</span></label>
+      <details class="sounds">
+        <summary data-i18n="sounds">Sounds</summary>
+        <label class="check"><input type="checkbox" data-sound="purr"><span data-i18n="soundPurr">Purring while you pet Tom</span></label>
+        <label class="check"><input type="checkbox" data-sound="bell"><span data-i18n="soundBell">A soft bell when time is up</span></label>
+        <label class="row"><span data-i18n="ambience">During focus</span>
+          <select data-sound="ambience">
+            <option value="none" data-i18n="ambienceNone">Silence</option>
+            <option value="rain" data-i18n="ambienceRain">Rain</option>
+            <option value="waves" data-i18n="ambienceWaves">Waves</option>
+            <option value="hum" data-i18n="ambienceHum">Soft hum</option>
+          </select></label>
+      </details>
       <details class="blocking">
         <summary data-i18n="blocking">What Tom closes</summary>
         <div class="modes" role="radiogroup" data-i18n-label="blocking">
@@ -112,9 +129,11 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <dialog class="maker" aria-labelledby="maker-title"></dialog>
+  <dialog class="maker all-rewards" aria-labelledby="rewards-title"></dialog>
 
   <footer class="brand"><small data-i18n="brand">by JoeLabs</small></footer>
 </body>

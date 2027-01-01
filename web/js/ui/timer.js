@@ -20,7 +20,7 @@ export function createTimer({ root, focus, store, onState }) {
   ].map((name) => [name, part(name)]));
   let before = null;
   let message = null; // [key, values], so it can change language
-  let progress = { streak: 0, protection: { available: true, nextAt: null }, demo: { streak: 0, sessionsLeft: 0 } };
+  let progress = { streak: 0, freezes: 0, protection: { available: true, nextAt: null }, demo: { streak: 0, sessionsLeft: 0 } };
 
   const minutes = (kind) => {
     const { value, min, max } = parts[`${kind}Minutes`];
@@ -62,12 +62,13 @@ export function createTimer({ root, focus, store, onState }) {
   }
 
   function showStreak() {
-    const { streak, protection, demo } = progress;
+    const { streak, freezes, protection, demo } = progress;
     const next = protection.nextAt && new Intl.DateTimeFormat(document.documentElement.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
       day: 'numeric', month: 'long',
     }).format(protection.nextAt);
     const safety = protection.available ? t('protected') : t('protectedFrom', { date: next });
-    text(parts.streak, streak ? `${plural('streak', streak)} ${safety}` : plural('streak', 0));
+    const freeze = freezes ? ` ${t(freezes === 1 ? 'freezeOne' : 'freezeTwo')}` : '';
+    text(parts.streak, streak ? `${plural('streak', streak)} ${safety}${freeze}` : plural('streak', 0));
     const demoSafety = demo.sessionsLeft ? t('demoProtectedLater', { count: demo.sessionsLeft }) : t('protected');
     text(parts.demoStreak, demo.streak ? `${plural('demoStreak', demo.streak)} ${demoSafety}` : plural('demoStreak', 0));
   }

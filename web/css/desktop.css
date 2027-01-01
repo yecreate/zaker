@@ -28,7 +28,7 @@
 }
 
 .timer { grid-area: timer; }
-.extras { grid-area: extras; }
+.side { grid-area: extras; display: grid; gap: 16px; }
 .scene { grid-area: 1 / 1; }
 .no-script { grid-column: 1 / -1; }
 

@@ -41,6 +41,9 @@ const tom = createTom({
   staysSitting: options.has('sits'),
   reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
   now: measure?.now,
+  onMoment(id) {
+    if (focus.state().session?.kind !== 'focus') store.add('earned', { id, at: Date.now() });
+  },
 });
 setCat(cat);
 
@@ -55,7 +58,7 @@ listen({ tom, area, head, typing: false });
 carryAlong({ tom, area, onCarry: (x, y, dropped) => invoke('carry', { x, y, dropped }) });
 watchOutline({ tom, place, onChange: (rows) => invoke('touchable', { rows }) });
 
-const guard = createGuard({ tom, place, invoke, store, session: () => focus.state().session });
+const guard = createGuard({ tom, place, invoke, store, session: () => focus.state().session, onStepIn: () => focus.stepIn() });
 
 /* ---------- The menu in the panel ---------- */
 

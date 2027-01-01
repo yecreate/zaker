@@ -3,6 +3,7 @@
 import { readAccount, readLogin } from './account.js';
 import { cleanRules } from './blocker.js';
 import { cleanCat } from './cat-config.js';
+import { cleanRewards, readEarned } from './rewards.js';
 import { readSession } from './session.js';
 import { cleanSettings } from './settings.js';
 import { readEntry } from './streak.js';
@@ -20,6 +21,8 @@ export const RECORDS = {
   cat: { version: 1, upgrades: {}, read: cleanCat },
   settings: { version: 1, upgrades: {}, read: cleanSettings },
   rules: { version: 1, upgrades: {}, read: cleanRules },
+  earned: { version: 1, upgrades: {}, read: readEarned }, // achievements
+  rewards: { version: 1, upgrades: {}, read: cleanRewards },
 };
 
 const PREFIX = 'zaker:';

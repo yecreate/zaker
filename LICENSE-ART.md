@@ -19,6 +19,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/react.js` | Poses when he is touched |
 | `web/js/cat/turn.js` | Back view and turning around |
 | `web/js/cat/wear.js` | Accessories |
+| `web/js/ui/around.js` | Rooms and things around him |
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
 | `web/images/social-preview.png` | Link preview banner with Tom |

@@ -12,7 +12,7 @@ const HOLE = 28; // the size of the button his paw aims at
 
 const wait = (time) => new Promise((done) => { setTimeout(done, time); });
 
-export function createGuard({ tom, place, invoke, store, session }) {
+export function createGuard({ tom, place, invoke, store, session, onStepIn }) {
   const button = document.createElement('i');
   Object.assign(button.style, { position: 'fixed', width: `${HOLE}px`, height: `${HOLE}px`, visibility: 'hidden' });
   document.body.append(button);
@@ -71,6 +71,7 @@ export function createGuard({ tom, place, invoke, store, session }) {
     for (let i = 0; tom.reaching && i < 40; i += 1) await wait(100);
     await room(null);
     if (await stays) tried.set(app.window, (tried.get(app.window) ?? 0) + 1);
+    else if (end === 'tap') onStepIn();
   }
 
   async function look() {

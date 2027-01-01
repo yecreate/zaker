@@ -5,11 +5,14 @@ import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
 import { TOM } from './core/cat-config.js';
 import { sameCat } from './core/draft.js';
+import { createAround } from './ui/around.js';
 import { createBlocking } from './ui/blocking.js';
 import { createDesktop } from './ui/desktop.js';
 import { getLanguage, onLanguageChange, preferredLanguage, setCat, setLanguage, t } from './ui/i18n.js';
 import { listen } from './ui/input.js';
 import { createMaker } from './ui/maker.js';
+import { createRewards } from './ui/rewards.js';
+import { createSound } from './ui/sound.js';
 import { createTimer } from './ui/timer.js';
 import { createTom } from './ui/tom.js';
 
@@ -37,7 +40,10 @@ setCat(cat);
 
 const head = find('.pet');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const tom = createTom({ place: find('.tom'), head, look: cat, reducedMotion });
+const sound = createSound();
+const tom = createTom({
+  place: find('.tom'), head, look: cat, reducedMotion, onPurr: (strength) => sound.setPurr(strength), onMoment: (name) => rewards.moment(name),
+});
 listen({ tom, area: find('.scene'), head });
 
 const desktop = createDesktop({ dock: find('.dock'), windows: find('.scene'), onChange: enforce });
@@ -53,6 +59,7 @@ function enforce() {
     button: unwanted.button,
     onTap() {
       desktop.close(unwanted.app.name);
+      focus.stepIn();
       timer.say('tomClosed', { app: t(unwanted.app.name) });
     },
   });
@@ -72,6 +79,7 @@ const loadCat = async () => useCat(await store.get('cat') ?? TOM);
 const maker = createMaker({
   dialog: find('.maker'),
   reducedMotion,
+  level: () => rewards.level,
   onOpen: (open) => tom.rest(open),
   async onSave(next) {
     await store.set('cat', next);
@@ -86,6 +94,35 @@ function makerDuring(focusing) {
   maker.setBusy(focusing);
 }
 
+/* ---------- Rewards ---------- */
+
+const around = createAround({ scene: find('.scene'), edge: find('.notes') });
+const rewards = createRewards({
+  card: find('.rewards'),
+  dialog: find('.all-rewards'),
+  news: find('.news'),
+  store,
+  cat: () => cat,
+  onOpen: (open) => tom.rest(open),
+  onShow: (now) => around.show(now),
+  async onUse(kind, name, colour) {
+    if (kind !== 'outfit') return;
+    const next = { ...cat, accessory: name, colours: { ...cat.colours, accessory: colour } };
+    await store.set('cat', next);
+    useCat(next);
+  },
+});
+
+/** A focus session that is over may have earned something, whichever tab ended it. */
+let running = null;
+focus.onChange(async ({ session }) => {
+  const ended = running?.id !== session?.id ? running : null;
+  running = session;
+  if (ended?.kind !== 'focus') return;
+  await null; // it is being saved right now
+  rewards.refresh(ended.id);
+});
+
 /* ---------- Timer ---------- */
 
 const timer = createTimer({
@@ -96,6 +133,8 @@ const timer = createTimer({
     tom.setTime(time);
     tom.setSession(session?.kind === 'focus');
     makerDuring(session?.kind === 'focus');
+    rewards.setBusy(session?.kind === 'focus');
+    sound.setSession(session);
     tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
     blocking.sessionChanged();
     enforce();
@@ -107,6 +146,22 @@ for (const button of document.querySelectorAll('[data-show]')) {
 }
 
 /* ---------- Settings ---------- */
+
+const sounds = document.querySelectorAll('[data-sound]');
+const valueOf = (input) => (input.type === 'checkbox' ? input.checked : input.value);
+for (const input of sounds) {
+  input.addEventListener('change', async () => {
+    const next = { ...(await store.get('settings') ?? DEFAULT_SETTINGS), [input.dataset.sound]: valueOf(input) };
+    sound.setWants(next);
+    if (valueOf(input)) sound.try(input.type === 'checkbox' ? input.dataset.sound : input.value);
+    await store.set('settings', next);
+  });
+}
+async function loadSounds() {
+  const saved = await store.get('settings') ?? DEFAULT_SETTINGS;
+  for (const input of sounds) input[input.type === 'checkbox' ? 'checked' : 'value'] = saved[input.dataset.sound];
+  sound.setWants(saved);
+}
 
 const calm = find('[data-setting="calmTom"]');
 calm.addEventListener('change', async () => {
@@ -133,7 +188,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm(), loadCat()]);
+const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm(), loadSounds(), loadCat().then(() => rewards.refresh())]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 

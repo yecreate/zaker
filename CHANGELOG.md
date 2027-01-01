@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.1.0 (not released yet)
+
+Reasons to come back every day.
+
+### New
+
+- XP for finished focus time, up to 240 a day, and levels.
+- Levels unlock 5 outfits, 4 things to put beside him and 3 rooms. Everything that was free stays free.
+- 12 achievements, and 5 secret ones.
+- A summary of your last 7 days, with how often he had to step in.
+- Every 7 days of a streak earn a freeze that saves it on a missed day.
+- Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
+
 ## v0.2.0 (not released yet)
 
 Zaker as an app for Linux Mint and other Linux desktops with X11. Tom sits on your real windows, and blocking is real.

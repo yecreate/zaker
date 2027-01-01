@@ -25,13 +25,14 @@ const FETCH = 1200; // and after the first key, while he takes his keyboard
 /**
  * place is the element he sits in, head the button over his head for the keyboard.
  * With staysSitting he never gets bored, for the cat maker. With restful he draws as
- * little as possible, for a desktop where he stays all day.
+ * little as possible, for a desktop where he stays all day. onPurr(strength) hears when he
+ * purrs, and onMoment(name) about the moments in core/reactions.js.
  */
-export function createTom({ place, head, look, reducedMotion, staysSitting = false, restful = false, now = () => performance.now() }) {
+export function createTom({ place, head, look, reducedMotion, staysSitting = false, restful = false, onMoment, onPurr, now = () => performance.now() }) {
   let cat = createCat(look);
   place.prepend(cat.svg);
   const animator = createAnimator({ look: cat.look, restful, draw: (state) => cat.draw(state) });
-  const reactions = createReactions();
+  const reactions = createReactions({ onMoment });
 
   const signals = { activeAt: now() };
   let pointer = null; // { x, y, at } on the screen
@@ -54,6 +55,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   let restingSince; // while he is out of sight
   let turned = false; // asked to show his back
   let clock = '';
+  let purring = 0;
 
   /** Where things on the screen are on Tom's canvas. */
   function canvas() {
@@ -179,6 +181,12 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   }
   const hurry = (length = HURRY) => { hurryUntil = Math.max(hurryUntil, now() + length); };
 
+  function purr(strength) {
+    if (Math.abs(strength - purring) < 0.1 && (strength > 0 || purring === 0)) return;
+    purring = strength;
+    onPurr?.(strength);
+  }
+
   function tick() {
     frame = 0;
     const time = now();
@@ -193,6 +201,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     animator.rest(passed - step);
     const wait = animator.step(step, next);
     looked = null;
+    purr(animator.purring);
     followHead(where);
     const settled = wait > 0 && !moving && !gestures.pressed;
     moving = wait === 0;
@@ -334,6 +343,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
       if (value) {
         gestures.leave();
         reactions.stop();
+        purr(0);
         pointer = null;
         wantsToType = undefined;
         restingSince = time;

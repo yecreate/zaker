@@ -2,12 +2,13 @@
 // on the desktop until Save.
 import { coloursShown } from '../cat/coat.js';
 import { drawCat } from '../cat/rig.js';
-import { cleanName, TOM, WITH_LAYOUTS } from '../core/cat-config.js';
+import { cleanName, OPTIONS, TOM, WITH_LAYOUTS } from '../core/cat-config.js';
 import { readShared, shareCat } from '../core/cat-share.js';
 import { createDraft, sameCat } from '../core/draft.js';
 import { TOMS } from '../core/palette.js';
 import { randomCat } from '../core/random-cat.js';
 import { READY_MADE } from '../core/ready-made.js';
+import { levelFor, unlocksOf } from '../core/rewards.js';
 import { nameInText, t, translate } from './i18n.js';
 import { listen } from './input.js';
 import { createPhoto } from './photo.js';
@@ -28,8 +29,10 @@ const SHOWN = {
   eyes: ['round', 'almond'],
   ears: ['pointed', 'rounded', 'folded'],
   tail: ['thick', 'slim', 'short'],
-  accessory: ['none', 'collar', 'scarf', 'headphones', 'beanie'],
+  accessory: OPTIONS.accessory,
 };
+/** A reward starts in its own colour, until someone chooses another one. */
+const OWN_COLOURS = Object.fromEntries(unlocksOf('outfit').map(({ name, colour }) => [name, colour]));
 const FURS = ['#fffefc', '#f3e6d2', '#eda55c', '#8a5a3c', '#8f98a3', '#2e2b30'];
 /** A few natural colours to choose from. Any other colour is possible too. */
 const NATURAL = {
@@ -52,7 +55,7 @@ const words = (key) => `<span data-i18n="${key}"></span>`;
 const group = (key, content, more = '') => `<fieldset ${more}><legend data-i18n="${key}"></legend>${content}</fieldset>`;
 const radio = (part, value, text) => `<label class="chip"><input type="radio" name="maker-${part}" value="${value}" data-part-choice="${part}">${text}</label>`;
 const choice = (part, more) => group(part, `<div class="chips">${
-  SHOWN[part].map((value) => radio(part, value, words(part === 'gender' ? value : part + capital(value)))).join('')}</div>`, more);
+  SHOWN[part].map((value) => radio(part, value, words(part === 'gender' ? value : part + capital(value)) + (part === 'accessory' ? '<small></small>' : ''))).join('')}</div>`, more);
 const toggle = (name) => `<label class="chip"><input type="checkbox" data-part-toggle="${name}">${words(name)}</label>`;
 const colour = (name) => `<div class="colour" data-colour="${name}"><span data-i18n="${colourKey(name)}"></span><div class="swatches">${
   NATURAL[name].map((value) => `<button type="button" class="swatch" data-value="${value}"></button>`).join('')
@@ -110,8 +113,11 @@ const PAGE = `
 
 /* ---------- How it works ---------- */
 
-/** dialog is an empty <dialog>. onOpen(whether) lets the desktop rest, onSave gets the new cat. */
-export function createMaker({ dialog, reducedMotion, onOpen, onSave }) {
+/**
+ * dialog is an empty <dialog>. onOpen(whether) lets the desktop rest, onSave gets the
+ * new cat, and level() says which outfits are unlocked.
+ */
+export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () => 1 }) {
   let draft;
   let shown; // the design in the preview
   let tom;
@@ -142,6 +148,12 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave }) {
   function update() {
     const { cat } = draft;
     for (const input of all('[data-part-choice]')) input.checked = String(cat[input.dataset.partChoice]) === input.value;
+    for (const input of all('[data-part-choice="accessory"]')) {
+      const needs = levelFor('outfit', input.value);
+      // What he wears already can stay, also when it was unlocked on another device.
+      input.disabled = needs > level() && input.value !== cat.accessory;
+      input.parentElement.querySelector('small').textContent = input.disabled ? t('level', { level: needs }) : '';
+    }
     for (const input of all('[data-part-toggle]')) input.checked = cat[input.dataset.partToggle];
     const { gender, name, ...look } = cat;
     for (const button of all('[data-ready]')) {
@@ -211,8 +223,9 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave }) {
     const { cat, problem } = readShared(part('paste').value);
     if (problem) return say(problem === 'newer' ? 'codeNewer' : 'codeBad');
     part('paste').value = '';
-    replace(cat);
-    return say('codeUsed');
+    const locked = levelFor('outfit', cat.accessory) > level();
+    replace(locked ? { ...cat, accessory: 'none' } : cat);
+    return say(locked ? 'codeLocked' : 'codeUsed');
   }
 
   const ACTIONS = {
@@ -231,7 +244,7 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave }) {
       draft.undo();
       update();
     },
-    random: () => replace(randomCat(draft.cat)),
+    random: () => replace(randomCat(draft.cat, Math.random, OPTIONS.accessory.filter((name) => levelFor('outfit', name) <= level()))),
     tom: () => replace(TOM),
     copy,
     use: useCode,
@@ -278,7 +291,11 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave }) {
     });
     dialog.addEventListener('input', ({ target }) => {
       const { partChoice, partToggle, any, maker } = target.dataset;
-      if (partChoice) change({ [partChoice]: partChoice === 'layout' ? Number(target.value) : target.value });
+      if (partChoice === 'accessory') {
+        const now = draft.cat.colours.accessory;
+        const chosen = now && !Object.values(OWN_COLOURS).includes(now) ? now : undefined;
+        change({ accessory: target.value, colours: { accessory: chosen ?? OWN_COLOURS[target.value] } });
+      } else if (partChoice) change({ [partChoice]: partChoice === 'layout' ? Number(target.value) : target.value });
       else if (partToggle) change({ [partToggle]: target.checked });
       else if (any !== undefined) {
         const { colour: name } = target.closest('[data-colour]').dataset;

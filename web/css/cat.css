@@ -87,6 +87,13 @@
 .cat .bell { fill: #e2b04a; stroke: #a67c28; stroke-width: 4; }
 .cat .bell-slot { fill: none; stroke: #7a5a1c; stroke-width: 4; }
 
+.cat .frame { fill: none; stroke: var(--cloth); stroke-width: 9; }
+.cat .glass { fill: rgb(255 255 255 / 10%); stroke: var(--cloth); stroke-width: 10; }
+.cat .tassel { fill: none; stroke: var(--tassel, #2e2b30); stroke-width: 7; }
+.cat .tassel-end { fill: var(--tassel, #2e2b30); }
+.cat [data-wears="graduate"] { --tassel: #e2b04a; }
+.cat .jewel { fill: #c2444c; stroke: #7e2830; stroke-width: 4; }
+
 /* Props */
 .cat .keyboard { fill: #55621f; }
 .cat .key { fill: #f1f3e6; }
