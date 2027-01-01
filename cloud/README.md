@@ -1,0 +1,63 @@
+# Accounts, sync and groups
+
+Accounts are optional. They run on Firebase's free Spark plan, which [needs no payment method](https://firebase.google.com/pricing). When a free limit is reached, syncing stops until the next day, and every device goes on by itself.
+
+The project is set in [`web/js/cloud/config.js`](../web/js/cloud/config.js). With `CLOUD = null` there are no accounts: the buttons don't exist, and nothing connects to anything.
+
+## Make the project (once)
+
+1. Open [console.firebase.google.com](https://console.firebase.google.com) and create a project. Turn Google Analytics off. Stay on the Spark plan. If a page asks for a card, stop.
+2. **Authentication** > Get started > turn on **Email/Password**. Leave "Email link" off.
+3. **Firestore Database** > Create database > Standard edition, location `europe-west3 (Frankfurt)`, **production mode**. The location can't change later.
+4. **Firestore Database** > Rules: replace everything with [`firestore.rules`](firestore.rules), then Publish.
+5. Project settings > Your apps > Web (`</>`): register an app named Zaker, without Hosting. Copy `apiKey`, `authDomain`, `projectId` and `appId` into `config.js`.
+
+These values are public in every Firebase website, and are meant to be. What protects the data is the rules.
+
+### The Google button (optional)
+
+1. Authentication > Sign-in method > turn on **Google**, and copy the **Web client ID** there into `google` in `config.js`.
+2. Open [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients), choose the same project, then the web client. Add `https://yecreate.github.io/zaker/` under **Authorised redirect URIs**, exactly like that, and save.
+
+Without `google` in `config.js` the button is not shown. The apps never show it, because Google doesn't allow its sign-in page inside apps. People who started with Google press "I forgot my password" once to get a password.
+
+### Good to do
+
+- In Google Cloud > APIs & Services > Credentials, limit the key to three APIs: Identity Toolkit, Token Service and Cloud Firestore.
+- Authentication > Settings > Password policy: at least 8 characters, required.
+
+## Try it on this computer
+
+Nothing here touches the real project. It needs Node.js 22 and Java 25.
+
+```
+cd cloud/tests
+npm install
+npm test         # who can read and write what
+npm run try      # then open http://127.0.0.1:8090/, also in a private window as a second device
+```
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| [`web/js/cloud/sync.js`](../web/js/cloud/sync.js) | Compares this device with the account until nothing differs |
+| [`web/js/cloud/groups.js`](../web/js/cloud/groups.js) | Groups, and telling them when you focus |
+| [`web/js/cloud/connection.js`](../web/js/cloud/connection.js) | Signing in and out, and which tab does the syncing |
+| [`web/js/cloud/firebase.js`](../web/js/cloud/firebase.js) | The only file that uses Firebase |
+| [`firestore.rules`](firestore.rules) | Who can read and write what, checked on Google's side |
+
+- **A session** is shared as its start and end time. Every device counts down by itself, so it unlocks on time without internet. The times follow the server's clock, so a laptop with a wrong clock ends with the others.
+- **Quitting** is an entry in the history with the session's ID. Every device has the same ID, so the streak is lost once. If one device quit and another one finished, the earliest end counts.
+- **Two sessions that started apart** become one: focus before a break, then the earliest.
+- **The cat, settings and block lists:** the latest change wins. Block lists are shared between devices of the same kind, because apps have different names elsewhere. During focus a list can only get stricter, also from another device.
+- **Devices that were removed, and deleted accounts,** can't write anything back. A removed device signs itself out. If it was stolen, changing the password also ends its sign-in on Google's side.
+- **The sign-in** is kept like everything else on the device. On the website, every page under `yecreate.github.io` could read it, so only publish pages there that you trust.
+
+### Costs
+
+Opening Zaker with an account reads about 20 to 30 documents, and a session a few on each device. The free plan has 50,000 reads and 20,000 writes a day. By that estimate it is enough for hundreds of people a day, not thousands.
+
+## Updating Firebase
+
+Change the version in [`vendor/build.sh`](vendor/build.sh) and run it. It writes [`web/js/vendor/firebase.js`](../web/js/vendor/firebase.js), which is not edited by hand. Firebase is under the Apache License 2.0.

@@ -9,7 +9,9 @@ const web = fileURLToPath(new URL('../web/', import.meta.url));
 const files = readdirSync(web, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && /\.(html|css|js)$/.test(entry.name))
   .map((entry) => join(entry.parentPath ?? entry.path, entry.name))
-  .map((path) => ({ name: relative(web, path), text: readFileSync(path, 'utf8') }));
+  .map((path) => ({ name: relative(web, path), text: readFileSync(path, 'utf8') }))
+  // Firebase itself, as it comes. Only js/cloud/firebase.js may use it.
+  .filter(({ name }) => name !== join('js', 'vendor', 'firebase.js'));
 
 const scripts = files.filter((file) => file.name.endsWith('.js'));
 
@@ -20,9 +22,13 @@ const previewTags = [
   `<meta property="og:url" content="${site}">`,
   `<meta property="og:image" content="${site}${banner}">`,
 ];
-const withoutPreviewTags = ({ name, text }) => (name === 'index.html'
-  ? previewTags.reduce((rest, tag) => rest.replace(tag, ''), text)
-  : text);
+// The three Google services that accounts need, and Google's own page for signing in.
+const services = ['identitytoolkit', 'securetoken', 'firestore'].map((name) => `https://${name}.googleapis.com`);
+const allowed = {
+  'index.html': [...previewTags, `connect-src ${services.join(' ')};`],
+  [join('js', 'cloud', 'google.js')]: ["'https://accounts.google.com/o/oauth2/v2/auth'"],
+};
+const withoutAllowed = ({ name, text }) => (allowed[name] ?? []).reduce((rest, part) => rest.replace(part, ''), text);
 
 test('finds the site files', () => {
   assert.ok(files.length >= 5);
@@ -31,7 +37,7 @@ test('finds the site files', () => {
 test('no external addresses (the SVG namespace is only a name)', () => {
   for (const file of files) {
     const { name } = file;
-    const urls = (withoutPreviewTags(file).match(/(?:https?:)?\/\/[\w-]+\.[\w.-]+[^\s'"`)]*/g) ?? [])
+    const urls = (withoutAllowed(file).match(/(?:https?:)?\/\/[\w-]+\.[\w.-]+[^\s'"`)]*/g) ?? [])
       .filter((url) => url !== 'http://www.w3.org/2000/svg');
     assert.deepEqual(urls, [], name);
   }
@@ -60,17 +66,33 @@ test('only store.js touches browser storage', () => {
   }
 });
 
-test('no network calls and no Firebase', () => {
+test('only the cloud folder uses the network, through Firebase', () => {
   for (const { name, text } of files) {
     assert.doesNotMatch(text, /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, name);
-    assert.doesNotMatch(text, /firebase|firestore|AIza[\w-]{10}/i, name);
+    if (name !== join('js', 'cloud', 'firebase.js')) assert.doesNotMatch(text, /from '[^']*(?:vendor|firebase)|import\([^)]*vendor/, name);
+    if (name !== join('js', 'cloud', 'config.js')) assert.doesNotMatch(text, /AIza[\w-]{10}/, name);
+  }
+});
+
+test('Firebase is only loaded for people who use an account', () => {
+  const { text } = files.find((file) => file.name === join('js', 'main.js'));
+  assert.match(text, /if \(CLOUD\) \{\s+const \{ addCloud \} = await import\(/);
+  const loads = scripts.filter((file) => /(?:from|import\()\s*'[^']*firebase\.js'/.test(file.text)).map(({ name }) => name);
+  assert.deepEqual(loads, [join('js', 'cloud', 'connection.js'), join('js', 'cloud', 'firebase.js')]);
+});
+
+test('the sign-in stays out of everything that shows or sends data', () => {
+  for (const { name, text } of scripts) {
+    if (['store.js', 'firebase.js', 'google.js', 'sync.js'].some((file) => name.endsWith(file))) continue;
+    assert.doesNotMatch(text, /'login'/, name);
   }
 });
 
 test('the page keeps its strict security policy', () => {
   const { text } = files.find((file) => file.name === 'index.html');
-  assert.match(text, /Content-Security-Policy/);
-  assert.match(text, /connect-src 'none'/);
+  const policy = text.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.match(policy, /default-src 'none'; script-src 'self';/);
+  assert.equal(policy.match(/connect-src ([^;]+);/)[1], services.join(' '));
   assert.doesNotMatch(text, /unsafe-inline|unsafe-eval/);
 });
 

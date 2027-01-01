@@ -1,5 +1,6 @@
 // The only file that touches browser storage. Everything else uses this small
 // async API, so a synced version can replace it later without other changes.
+import { readAccount, readLogin } from './account.js';
 import { cleanRules } from './blocker.js';
 import { cleanCat } from './cat-config.js';
 import { readSession } from './session.js';
@@ -11,6 +12,8 @@ import { readEntry } from './streak.js';
  * and read() to check it, which returns undefined for damaged data.
  */
 export const RECORDS = {
+  account: { version: 1, upgrades: {}, read: readAccount }, // which account this device belongs to
+  login: { version: 1, upgrades: {}, read: readLogin }, // secret: never export or show it
   session: { version: 1, upgrades: {}, read: readSession },
   history: { version: 1, upgrades: {}, read: readEntry },
   demo: { version: 1, upgrades: {}, read: readEntry }, // demo sessions, kept out of the history
@@ -68,6 +71,7 @@ function reliable(storage) {
 
 export function createStore({ storage = browserStorage(), events = globalThis, now = Date.now, records = RECORDS } = {}) {
   const area = reliable(storage);
+  const savers = new Set();
 
   function unpack(name, text) {
     const { version, upgrades, read } = records[name];
@@ -91,7 +95,13 @@ export function createStore({ storage = browserStorage(), events = globalThis, n
     // Data that is damaged or from a newer version is moved aside, never lost.
     const old = area.read(path);
     if (old !== null && unpack(name, old) === undefined) area.write(`${PREFIX}aside:${name}:${now()}`, old);
-    return area.write(path, JSON.stringify({ version: records[name].version, updatedAt: now(), data }));
+    const worked = area.write(path, JSON.stringify({ version: records[name].version, updatedAt: now(), data }));
+    for (const saver of savers) saver(name);
+    return worked;
+  }
+  function erase(name, path) {
+    area.remove(path);
+    for (const saver of savers) saver(name);
   }
 
   const single = (name) => `${PREFIX}${name}`;
@@ -104,7 +114,7 @@ export function createStore({ storage = browserStorage(), events = globalThis, n
     set: async (name, data) => save(name, single(name), data),
     /** Remove a record, but only if it is still the one with this ID. */
     remove: async (name, id) => {
-      if (load(name, single(name))?.id === id) area.remove(single(name));
+      if (load(name, single(name))?.id === id) erase(name, single(name));
     },
 
     /** Add to a list that only grows. The first entry with an ID wins. */
@@ -115,6 +125,27 @@ export function createStore({ storage = browserStorage(), events = globalThis, n
     has: async (name, id) => load(name, item(name, id)) !== undefined,
     list: async (name) => area.names().filter((path) => path.startsWith(item(name, '')))
       .map((path) => load(name, path)).filter((entry) => entry !== undefined),
+
+    /** Put an entry in a list, over the one with the same ID. Only for syncing, which knows which one is right. */
+    put: async (name, entry) => save(name, item(name, entry.id), entry),
+    /** When a record was last saved here, or 0. */
+    async savedAt(name) {
+      try {
+        return Number(JSON.parse(area.read(single(name))).updatedAt) || 0;
+      } catch {
+        return 0;
+      }
+    },
+    /** Forget a record, or a whole list. */
+    clear: async (name) => {
+      for (const path of area.names()) if (path === single(name) || path.startsWith(item(name, ''))) erase(name, path);
+    },
+
+    /** Hear about changes made by this tab. */
+    onSave(saver) {
+      savers.add(saver);
+      return () => savers.delete(saver);
+    },
 
     /** Hear about changes made by other tabs. */
     subscribe(listener) {

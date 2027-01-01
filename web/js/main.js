@@ -1,3 +1,4 @@
+import { CLOUD } from './cloud/config.js';
 import { isBlocked } from './core/blocker.js';
 import { createFocus } from './core/focus.js';
 import { DEFAULT_SETTINGS } from './core/settings.js';
@@ -149,3 +150,11 @@ setLanguage(settings.language ?? preferredLanguage(navigator.languages));
 await reload();
 keepTime();
 document.documentElement.dataset.ready = '';
+
+/* ---------- Accounts and groups ---------- */
+
+// Last, and only if there is a project for them, so the page never waits for it.
+if (CLOUD) {
+  const { addCloud } = await import('./ui/cloud.js');
+  await addCloud({ config: CLOUD, store, focus, place: find('.extras'), onChange: reload });
+}

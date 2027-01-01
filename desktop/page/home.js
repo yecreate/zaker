@@ -1,5 +1,6 @@
 // Zaker's own window: the timer, the statistics, the cat maker and the settings. Tom's page
 // keeps the time when this one is closed, and both agree through what is saved.
+import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
@@ -143,3 +144,11 @@ setLanguage((await settings()).language ?? preferredLanguage(navigator.languages
 await load();
 keepTime();
 document.documentElement.dataset.ready = '';
+
+// Tom's page does the syncing, because it is always there. This one shows the account and the groups.
+if (CLOUD) {
+  const { addCloud, computer } = await import('./web/js/ui/cloud.js');
+  await addCloud({
+    config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: computer(), syncs: false, website: false,
+  });
+}

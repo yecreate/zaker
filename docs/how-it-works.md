@@ -103,16 +103,16 @@ Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
 - If the browser refuses to save, the value is kept until the tab closes.
 - Every key starts with `zaker:`, because all sites on one GitHub Pages domain share the same storage.
 
-**Why one module:** syncing can be added later by replacing this file, without rewriting the app.
+**Accounts** are optional, and described in [cloud/README.md](../cloud/README.md). They read and write through the same file, so the app works the same without one.
 
 Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
 - Notes are not saved.
-- The page's security policy blocks requests such as `fetch`, and loading anything from other sites. It does not stop a script from opening another address, so a test also checks that the code makes no network calls.
+- The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. Tests check both.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 
-**Cost:** data lives in one browser. Clearing site data deletes it, and someone who knows the developer tools can edit it. Zaker is a tool for keeping a promise to yourself, not a lock against yourself.
+**Cost:** without an account, data lives in one browser, and clearing site data deletes it. Also, someone who knows the developer tools can edit it. Zaker is a tool for keeping a promise to yourself, not a lock against yourself.
 
 ## Tests
 
@@ -120,7 +120,7 @@ The tests in [`tests/`](../tests) run with Node's built-in test runner, with no 
 
 - The rules, with a fake clock and fake storage: sleeping laptops, changed clocks, time zones, several tabs.
 - Movement: no sudden jumps between poses, and nothing bounces.
-- Promises about privacy: no network calls, no reading keys, no storage outside one file.
+- Promises about privacy: the network only in one file, no reading keys, no storage outside one file.
 - Tom's look: a fingerprint of every pose ([`tests/approved.json`](../tests/approved.json)) fails if his drawing changes by accident.
 
 What they cannot check is how it looks and feels, so that is checked by eye in a browser. The pages in [`dev/`](../dev) show every pose, cat and touch area.

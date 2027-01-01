@@ -2,9 +2,9 @@
 //! A crash can't leave it half written: a new file is finished first, and then takes its place.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager, State, WebviewWindow};
@@ -51,11 +51,21 @@ impl Storage {
             fs::create_dir_all(folder)?;
         }
         let fresh = self.file.with_extension("new.json");
-        let mut file = File::create(&fresh)?;
+        let mut file = private(&fresh)?;
         file.write_all(&bytes)?;
         file.sync_all()?;
         fs::rename(&fresh, &self.file)
     }
+}
+
+/// A new file that only this person can read, because it can hold the sign-in to their account.
+fn private(path: &Path) -> std::io::Result<File> {
+    let _ = fs::remove_file(path); // one that is left from a crash would keep its own permissions
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)
 }
 
 pub fn open(app: &AppHandle) -> tauri::Result<()> {
@@ -122,6 +132,11 @@ mod tests {
         storage.set("zaker:b", Some("2".into()));
         storage.set("zaker:a", None);
         storage.write().unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600, "nobody else can read it");
+        }
         let again = Storage::load(file);
         assert_eq!(again.get("zaker:a"), None);
         assert_eq!(again.get("zaker:b").as_deref(), Some("2"));

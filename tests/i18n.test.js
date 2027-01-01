@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import en from '../web/js/lang/en.js';
 import ar from '../web/js/lang/ar.js';
+import { CLOUD_WORDS } from '../web/js/lang/cloud.js';
 import { APPS } from '../web/js/ui/apps.js';
 import { plural, preferredLanguage, t } from '../web/js/ui/i18n.js';
 
@@ -51,4 +52,18 @@ test('unknown keys fail loudly', () => {
 
 test('the streak has a sentence for every number', () => {
   for (const count of [0, 1, 2, 3, 11, 100]) assert.match(plural('streak', count), count ? new RegExp(`\\b${count}\\b`) : /streak/i);
+});
+
+test('accounts and groups have all their texts, in both languages', () => {
+  assert.deepEqual(Object.keys(CLOUD_WORDS.ar).sort(), Object.keys(CLOUD_WORDS.en).sort());
+  for (const [key, text] of Object.entries(CLOUD_WORDS.en)) {
+    assert.ok(!Object.hasOwn(en, key), `${key} is there twice`);
+    assert.deepEqual(placeholders(CLOUD_WORDS.ar[key]), placeholders(text), key);
+    assert.doesNotMatch(CLOUD_WORDS.ar[key], /[\u0660-\u0669\u06F0-\u06F9]/, key);
+  }
+  const used = ['account', 'groups', 'cloud', 'sheet'].map((name) => readFileSync(new URL(`../web/js/ui/${name}.js`, import.meta.url), 'utf8')).join('');
+  const keys = [...used.matchAll(/data-i18n(?:-label)?="(\w+)"|\bt\('(\w+)'|\bsay\('(\w+)'|\['(\w+)'(?:, \{\}, true)?\]|(?:text|button): '(\w+)'/g)]
+    .map((match) => match.slice(1).find(Boolean));
+  assert.ok(keys.length > 50);
+  for (const key of keys) assert.ok(Object.hasOwn(en, key) || Object.hasOwn(CLOUD_WORDS.en, key), key);
 });

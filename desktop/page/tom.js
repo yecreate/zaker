@@ -1,5 +1,6 @@
 // The page in Tom's window. It draws him, keeps the time of a session and fills the menu
 // in the panel, so all of that goes on while Zaker's own window is closed.
+import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
@@ -141,3 +142,9 @@ await load();
 
 await document.fonts.load('700 17px Inter');
 requestAnimationFrame(() => requestAnimationFrame(() => invoke('ready')));
+
+// One Start on every device. Nothing of this is loaded without an account.
+if (CLOUD) {
+  const { createConnection, computer } = await import('./web/js/cloud/connection.js');
+  createConnection({ config: CLOUD, store, platform: computer(), onChange: load }).start().catch(() => {});
+}
