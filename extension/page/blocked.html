@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zaker</title>
+  <link rel="icon" href="../../icons/32.png">
+  <link rel="stylesheet" href="../../web/css/base.css">
+  <link rel="stylesheet" href="../../web/css/cat.css">
+  <link rel="stylesheet" href="../../web/css/desktop.css">
+  <link rel="stylesheet" href="extension.css">
+  <script type="module" src="blocked.js"></script>
+</head>
+<body class="away">
+  <main class="stage">
+    <section class="scene panel card">
+      <div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div>
+      <h1 data-part="title"></h1>
+      <p data-part="text"></p>
+      <p class="state num" data-part="time" role="timer"></p>
+      <div class="actions">
+        <button type="button" class="primary" data-part="again" data-i18n="openAgain" hidden></button>
+        <button type="button" class="primary" data-part="back" data-i18n="backToWork"></button>
+        <button type="button" data-part="allow"></button>
+        <button type="button" class="emergency" data-part="emergency" data-i18n="emergency"></button>
+      </div>
+    </section>
+  </main>
+  <footer class="brand"><small data-i18n="brand"></small></footer>
+</body>
+</html>

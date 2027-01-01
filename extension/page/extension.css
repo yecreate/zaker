@@ -1,0 +1,38 @@
+/* The pages of the extension. Panels, buttons and the cat look like the ones on the website. */
+
+/* The small window under the toolbar button */
+.popup { width: 340px; min-height: 0; }
+.popup .topbar { padding: 10px 14px 0; }
+.popup .stage { display: grid; grid-template: none / minmax(0, 1fr); gap: 10px; padding: 10px 14px 14px; }
+.popup .stage > * { grid-area: auto; margin: 0; }
+.popup .panel { padding: 14px; }
+.popup .time { font-size: 2.75rem; }
+.popup .setup { grid-template-columns: 1fr; }
+.popup .setup label:not(.check) > span:first-child { min-width: 4.5em; }
+.popup .sites { display: grid; gap: 8px; }
+.popup .sites span { overflow-wrap: anywhere; }
+
+.access { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #c98b85; border-radius: var(--radius); background: #fbeeec; }
+.access p { margin: 0; }
+
+/* One card that the cat sits on */
+.away .stage, .stage.choose { display: grid; grid-template: none / minmax(0, 1fr); justify-items: center; }
+.card { grid-area: auto; display: block; width: min(560px, 100%); margin-top: calc(var(--tom) + 8px); padding: 24px 28px; }
+.card h1, .card h2 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.35; }
+.away .card { text-align: center; }
+.away .state.num { direction: inherit; unicode-bidi: normal; margin-top: 8px; }
+.away .state:empty { display: none; }
+.away .actions { margin-block: 20px 0; }
+.away .actions { grid-template-columns: 1fr 1fr; }
+.away .stage .emergency { grid-column: 1 / -1; min-height: 44px; }
+.away .actions button:disabled { color: var(--ink-soft); cursor: default; }
+
+.choose { align-self: start; }
+.choose .card { display: grid; justify-items: stretch; gap: 14px; width: min(680px, 100%); }
+.choose .checks { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.add { display: grid; gap: 6px; }
+.add > label { font-weight: 600; }
+.add > div { display: flex; gap: 8px; }
+.add input { flex: 1; min-width: 0; min-height: 44px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+[dir="rtl"] .add input { text-align: right; }
+@media (max-width: 480px) { .choose .checks, .away .actions { grid-template-columns: 1fr; } }

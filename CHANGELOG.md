@@ -13,6 +13,24 @@ Reasons to come back every day.
 - Every 7 days of a streak earn a freeze that saves it on a missed day.
 - Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
 
+## v0.3.0 (not released yet)
+
+An extension for Chrome and Firefox, so blocking works on websites too.
+
+### New
+
+- With Zaker open on the same computer, Tom's paw reaches for the tab and closes it.
+- Without it, the extension has its own timer, and shows a page with Tom instead of the website.
+- Block a whole website, or one part such as YouTube Shorts. Strict mode allows only your list.
+- A tab where something is typed is never closed. It is covered, and stays as it was. Calls are left alone.
+- "Allow for 2 minutes", three times in a session, and the emergency exit.
+- The address of a tab is never sent, not even to the Zaker on your computer.
+
+### Good to know
+
+- Private windows are left alone, unless you allow the extension there.
+- Where the paw points is worked out from the window, because browsers don't say where a tab is. The right tab is always the one that closes.
+
 ## v0.2.0 (not released yet)
 
 Zaker as an app for Linux Mint and other Linux desktops with X11. Tom sits on your real windows, and blocking is real.
@@ -29,7 +47,7 @@ Zaker as an app for Linux Mint and other Linux desktops with X11. Tom sits on yo
 
 ### Good to know
 
-- Websites are not blocked yet. That comes with the browser extension.
+- Websites are not blocked by the app itself. That comes with the browser extension.
 - Wayland is not supported yet.
 
 ## v0.1.0 (2026-12-29)
