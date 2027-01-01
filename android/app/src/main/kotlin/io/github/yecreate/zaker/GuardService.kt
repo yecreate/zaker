@@ -63,7 +63,8 @@ class GuardService : Service() {
         val notice = Notices.session(this, now)
         if (Build.VERSION.SDK_INT >= 34) startForeground(Notices.SESSION, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(Notices.SESSION, notice)
-        if (now == null) Sessions.follow(this) else follow(now)
+        // Opening Tom's page takes a moment, and Android counts how long this takes.
+        app.main.post { if (now == null) Sessions.follow(app) else follow(now) }
         return START_STICKY
     }
 

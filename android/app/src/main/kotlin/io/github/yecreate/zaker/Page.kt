@@ -2,6 +2,7 @@ package io.github.yecreate.zaker
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -53,6 +54,7 @@ class Page(context: Context, file: String, private val commands: Commands, priva
         closed = true
         app.storage.listeners -= this
         work.shutdown()
+        (parent as? ViewGroup)?.removeView(this)
         destroy()
     }
 

@@ -31,6 +31,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
     private var ready = false
     private var covering: String? = null
     private var wanted = false
+    private var lost = 0 // how often the phone took his page away
     private val params = LayoutParams(
         0, 0, LayoutParams.TYPE_APPLICATION_OVERLAY,
         LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS or LayoutParams.FLAG_HARDWARE_ACCELERATED,
@@ -58,7 +59,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
     fun show(show: Boolean) {
         wanted = show
         // Even while he is out of sight, so he is ready the moment he is needed.
-        if (room == null && Permissions.overlay(context)) open()
+        if (room == null && lost < MOST_LOST && Permissions.overlay(context)) open()
         room?.visibility = if (show) View.VISIBLE else View.GONE
         if (ready) page?.say("window.setShown($show)")
     }
@@ -98,6 +99,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
     private fun gone() {
         val blocked = covering
         close()
+        lost += 1
         show(wanted)
         // Blocking doesn't wait for him.
         if (blocked != null) onTap()
@@ -250,6 +252,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
     }
 
     companion object {
+        private const val MOST_LOST = 5 // then blocking goes on without him
         const val SIZE = 150 // dp, how tall he is
         // The room he needs around him, as in page/tom.css.
         private const val WIDTH = 1.3f

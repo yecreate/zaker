@@ -1,5 +1,6 @@
 package io.github.yecreate.zaker
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.webkit.ValueCallback
@@ -21,6 +23,7 @@ import org.json.JSONObject
 /** Zaker's own screen: the timer, the cat maker, what is blocked, and setting up the phone. */
 class MainActivity : Activity() {
     private lateinit var page: Page
+    private val openedAt = SystemClock.elapsedRealtime()
     private var choosing: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(state: Bundle?) {
@@ -37,7 +40,7 @@ class MainActivity : Activity() {
                 insets.run { view.setPadding(systemWindowInsetLeft, systemWindowInsetTop, systemWindowInsetRight, systemWindowInsetBottom); consumeSystemWindowInsets() }
             }
         }
-        page = Page(this, "home.html", commands) { recreate() }
+        page = Page(this, "home.html", commands) { gone() }
         page.setBackgroundColor(getColor(R.color.background))
         page.isVerticalScrollBarEnabled = true
         page.webChromeClient = Chooser()
@@ -66,6 +69,7 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    @SuppressLint("GestureBackNavigation") // newer phones use what is registered in onCreate
     @Deprecated("Only called before Android 13")
     override fun onBackPressed() = back()
 
@@ -75,6 +79,12 @@ class MainActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(code: Int, names: Array<String>, results: IntArray) = page.say("window.cameBack?.()")
+
+    /** Open the page again, but don't keep trying when it crashes at once. */
+    private fun gone() {
+        val quickly = SystemClock.elapsedRealtime() - openedAt < 60_000
+        if (quickly) finish() else recreate()
+    }
 
     private val commands: Commands = mapOf(
         "installed_apps" to { about -> Apps.installed(this, about.optBoolean("pictures")) },

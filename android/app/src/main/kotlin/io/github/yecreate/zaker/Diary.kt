@@ -32,7 +32,7 @@ class Diary(private val app: Zaker) {
         if (Build.VERSION.SDK_INT >= 30) {
             appendLine("Stopped by the phone:")
             val manager = app.getSystemService(ActivityManager::class.java)
-            for (exit in manager.getHistoricalProcessExitReasons(null, 0, 8)) {
+            for (exit in manager.getHistoricalProcessExitReasons(null, 0, 30).filter { it.processName == app.packageName }.take(8)) {
                 appendLine("${format.format(Date(exit.timestamp))} reason ${exit.reason}, importance ${exit.importance}, ${exit.description.orEmpty()}")
             }
         }
