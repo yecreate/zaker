@@ -3,4 +3,8 @@
 node_modules/
 dist/
 target/
-desktop/app/gen/
+
+build/
+.gradle/
+local.properties
+*.jks

@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">ذاكر</string>
+    <string name="widget_name">مؤقت التركيز</string>
+    <string name="channel_session">الوقت الباقي</string>
+    <string name="channel_ended">نهاية الجلسة</string>
+    <string name="focusing">وقت التركيز</string>
+    <string name="on_break">وقت الراحة</string>
+    <string name="start_focus">يلا نركّز</string>
+    <string name="emergency">خروج طوارئ</string>
+    <string name="skip">كفاية راحة</string>
+    <string name="hide_cat">إخفاء القط</string>
+    <string name="show_cat">إظهار القط</string>
+    <string name="focus_over">الجلسة خلصت. النهارده اتحسب.</string>
+    <string name="break_over">الراحة خلصت.</string>
+    <string name="demo_over">جلسة التجربة خلصت.</string>
+</resources>

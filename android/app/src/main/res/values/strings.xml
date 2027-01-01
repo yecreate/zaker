@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Zaker</string>
+    <string name="widget_name">Focus timer</string>
+    <string name="channel_session">Time left</string>
+    <string name="channel_ended">Session over</string>
+    <string name="focusing">Focus time</string>
+    <string name="on_break">Break time</string>
+    <string name="start_focus">Start focus</string>
+    <string name="emergency">Emergency exit</string>
+    <string name="skip">Skip break</string>
+    <string name="hide_cat">Hide the cat</string>
+    <string name="show_cat">Show the cat</string>
+    <string name="focus_over">Session done. Today counts.</string>
+    <string name="break_over">Break over.</string>
+    <string name="demo_over">Demo session done.</string>
+</resources>

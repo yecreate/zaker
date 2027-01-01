@@ -1,0 +1,38 @@
+package io.github.yecreate.zaker
+
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+
+/** What the whole app shares. */
+class Zaker : Application() {
+    lateinit var storage: Storage private set
+    lateinit var local: SharedPreferences private set // only about this phone, such as where Tom sits
+    lateinit var diary: Diary private set
+    val main = Handler(Looper.getMainLooper())
+    /** Zaker's own screen is open, so Tom sits there. */
+    var open = false
+        set(value) { field = value; GuardService.running?.look() }
+
+    override fun onCreate() {
+        super.onCreate()
+        storage = Storage(File(filesDir, "zaker.json"))
+        local = getSharedPreferences("phone", MODE_PRIVATE)
+        diary = Diary(this)
+        storage.listeners += Storage.Listener { name, _, _ ->
+            if (name == SESSION || name == SETTINGS || name == RULES) main.post { Sessions.follow(this) }
+        }
+    }
+
+    companion object {
+        const val SESSION = "zaker:session"
+        const val SETTINGS = "zaker:settings"
+        const val RULES = "zaker:rules"
+        const val CAT = "zaker:cat"
+    }
+}
+
+val Context.zaker get() = applicationContext as Zaker

@@ -1,0 +1,5 @@
+<!-- A cat's head for the status bar, where Android shows only the shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#fff" android:fillType="evenOdd"
+        android:pathData="M4,3 L9,6.3 Q12,5.5 15,6.3 L20,3 Q21,8 20.5,12.500 C20.500,17.500 16.500,20.500 12,20.500 S3.500,17.500 3.500,12.500 Q3,8 4,3 Z M8.300,11 a1.500,1.800 0 1,0 0.010,0 Z M15.700,11 a1.500,1.800 0 1,0 0.010,0 Z" />
+</vector>
