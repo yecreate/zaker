@@ -24,6 +24,14 @@ either. So check first that the file is ours:
 Some Windows 11 PCs have **Smart App Control**, which can block the app without a "Run anyway". Please don't switch that
 protection off for Zaker. Use the Store version.
 
+## Websites
+
+To block websites too, add the [browser extension](../extension/README.md) to Chrome, Edge or Firefox. Open Zaker once, and
+they find each other. If you move the portable version, open it once from its new place.
+
+The Store version can't be found by browsers, because Windows keeps Store apps apart. The extension then works by itself,
+with its own timer and a page with Tom instead of his paw.
+
 ## If something is wrong
 
 - **Tom isn't there:** he hides over full-screen windows, and when you choose "Hide Tom" in the menu. The menu is the cat in the
@@ -36,6 +44,7 @@ protection off for Zaker. Use the Store version.
 
 Settings > Apps > Zaker > Uninstall. The installer offers to delete your history and settings too. The portable version
 keeps them in `%APPDATA%\io.github.yecreate.zaker`, and its web engine keeps a folder with the same name in `%LOCALAPPDATA%`.
+Browsers then still look for it, which does no harm.
 
 <div dir="rtl" lang="ar">
 
@@ -57,6 +66,11 @@ keeps them in `%APPDATA%\io.github.yecreate.zaker`, and its web engine keeps a f
 4. لو زي بعض: فتح الملف، وبعدها **More info** ثم **Run anyway**.
 
 بعض أجهزة ويندوز 11 عليها **Smart App Control**، وده ممكن يمنع البرنامج خالص. بلاش قفل الحماية دي عشان ذاكر، ونسخة المتجر هي الحل.
+
+### المواقع
+
+لمنع المواقع كمان: [إضافة المتصفح](../extension/README.md) على كروم أو إيدج أو فايرفوكس. بعد فتح ذاكر مرة واحدة، بيلاقوا بعض لوحدهم.
+نسخة المتجر ما بتوصلش للمتصفح، والإضافة ساعتها بتشتغل لوحدها.
 
 ### لو فيه مشكلة
 

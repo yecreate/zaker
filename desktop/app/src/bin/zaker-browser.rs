@@ -4,11 +4,20 @@
 //!
 //! Browsers put the length before every message, in four bytes. Zaker reads one message per line.
 
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(windows)]
+#[path = "../windows/pipe.rs"]
+mod pipe;
+
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+#[cfg(windows)]
+use pipe::Stream;
+#[cfg(not(windows))]
+use std::os::unix::net::UnixStream as Stream;
 
 const LONGEST: usize = 64 * 1024;
 /// How often to look whether Zaker was opened.
@@ -34,15 +43,21 @@ fn from_browser(input: &mut impl Read) -> io::Result<Vec<u8>> {
 }
 
 /// The same place as in start.rs.
-fn connect() -> io::Result<UnixStream> {
-    let folder = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
-    let mut zaker = UnixStream::connect(folder.join("zaker.sock"))?;
+#[cfg(windows)]
+fn connect() -> io::Result<Stream> {
+    Stream::connect(&pipe::name())
+}
+
+#[cfg(not(windows))]
+fn connect() -> io::Result<Stream> {
+    let folder = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+    let mut zaker = Stream::connect(folder.join("zaker.sock"))?;
     zaker.write_all(b"talk")?;
     Ok(zaker)
 }
 
 fn main() {
-    let now: Arc<Mutex<Option<UnixStream>>> = Arc::default();
+    let now: Arc<Mutex<Option<Stream>>> = Arc::default();
     let browser = now.clone();
     std::thread::spawn(move || {
         let mut input = io::stdin().lock();

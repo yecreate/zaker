@@ -5,6 +5,7 @@ pub mod calls;
 pub mod desktop;
 mod edge;
 pub mod frame;
+pub mod introduce;
 pub mod message;
 pub mod start;
 

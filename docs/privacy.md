@@ -12,6 +12,7 @@ anyone else. Everything below stays on your computer.
 | Which window is in front, and where | Tom sits on it | No |
 | Which apps have a window open, during focus or while you choose apps | To minimise the ones you chose | No |
 | Which apps use the microphone. It never listens | To leave calls alone | No |
+| With the browser extension: that a tab has to go and where its button is, never which website | So his paw can reach it | No |
 | Which apps are installed | So you can choose | Only your choice |
 | Your sessions, settings and cat | To show them again | Yes, in one file on your computer |
 

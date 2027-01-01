@@ -4,7 +4,9 @@ pub mod apps;
 pub mod calls;
 pub mod desktop;
 pub mod frame;
+pub mod introduce;
 pub mod message;
+mod pipe;
 pub mod start;
 
 use windows::core::{w, PCWSTR};

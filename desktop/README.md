@@ -30,6 +30,8 @@ What each system does in its own way is in `linux/` and `windows/`, in files wit
 | `frame.rs` | His window: see-through, always on top, and clicks beside him go through it |
 | `apps.rs`, `calls.rs` | Which apps there are, which one a window belongs to, and who uses the microphone |
 | `start.rs`, `message.rs` | Only one Zaker at a time, starting with the computer, and messages |
+| `introduce.rs` | Tells the browsers about `zaker-browser` |
+| `pipe.rs` | Only Windows: how `zaker-browser` reaches Zaker. On Linux that is a socket |
 | `edge.rs` | Only Linux: a hard edge for him when see-through windows are switched off |
 
 ## What it knows about you

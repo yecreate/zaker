@@ -12,7 +12,11 @@ use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObj
 use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
 use windows_registry::CURRENT_USER;
 
-use crate::home;
+use super::pipe;
+use crate::{browser, home};
+
+/// How zaker-browser reaches Zaker.
+pub use super::pipe::Stream;
 
 /// Programs that Windows starts after signing in.
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -58,8 +62,18 @@ pub fn alone() -> Option<Bell> {
     None
 }
 
-/// Open the window when Zaker is started once more.
+/// Open the window when Zaker is started once more, and talk to browsers.
 pub fn listen(app: AppHandle, bell: Bell) {
+    let for_browsers = app.clone();
+    std::thread::spawn(move || {
+        let heard = pipe::listen(&pipe::name(), |stream| {
+            let app = for_browsers.clone();
+            std::thread::spawn(move || browser::serve(&app, stream));
+        });
+        if let Err(error) = heard {
+            eprintln!("browsers can't reach Zaker: {error}");
+        }
+    });
     std::thread::spawn(move || {
         while unsafe { WaitForSingleObject(HANDLE(bell.0 as *mut _), INFINITE) } == WAIT_OBJECT_0 {
             let target = app.clone();

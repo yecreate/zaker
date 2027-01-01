@@ -98,6 +98,11 @@ pub fn watch(app: AppHandle) {
     });
 }
 
+/// Where a browser's button is on the screen. Here both count in the same pixels.
+pub const fn from_browser(button: (i32, i32)) -> (i32, i32) {
+    button
+}
+
 /// Reading what windows say about themselves. A window can close at any moment, so every
 /// answer can be missing.
 pub struct Reader {

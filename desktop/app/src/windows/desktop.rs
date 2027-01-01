@@ -106,6 +106,18 @@ fn rect_of(rect: RECT) -> Rect {
     Rect::new(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
 }
 
+/// Where a browser's button is on the screen. Browsers count in larger pixels when the screen is fine, and only know
+/// roughly where their tabs are. The browser is the window in front, so that says the rest.
+pub fn from_browser((x, _): (i32, i32)) -> (i32, i32) {
+    const MIDDLE: i32 = 20; // of the row of tabs, as in extension/js/tab-button.js
+    const SIDE: i32 = 24;
+    let window = number(unsafe { GetForegroundWindow() });
+    let scale = frame::scale_at(window);
+    let big = |pixels: i32| (f64::from(pixels) * scale).round() as i32;
+    let Some(rect) = Reader.rect(window) else { return (big(x), big(MIDDLE)) };
+    (big(x).min(rect.right() - big(SIDE)).max(rect.x + big(SIDE)), rect.y + big(MIDDLE))
+}
+
 /// Reading what windows say about themselves. A window can close at any moment, so every
 /// answer can be missing.
 pub struct Reader;

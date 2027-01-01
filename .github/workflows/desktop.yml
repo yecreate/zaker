@@ -102,7 +102,7 @@ jobs:
           npx --yes @tauri-apps/cli@2.13.1 build --bundles nsis
           mkdir -p target/out/portable
           cp target/release/bundle/nsis/*-setup.exe target/out/
-          cp target/release/zaker.exe ../../LICENSE ../../LICENSE-ART.md target/out/portable/
+          cp target/release/{zaker,zaker-browser}.exe ../../LICENSE ../../LICENSE-ART.md target/out/portable/
           (cd target/out/portable && 7z a -tzip ../Zaker-portable.zip .)
           rm -r target/out/portable
           python ../windows/msix.py target/release/zaker.exe target/out/Zaker-store.msix

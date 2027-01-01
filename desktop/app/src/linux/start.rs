@@ -10,6 +10,9 @@ use tauri::AppHandle;
 
 use crate::{browser, home};
 
+/// How zaker-browser reaches Zaker.
+pub type Stream = UnixStream;
+
 /// Whether this is the only one. Otherwise the one that runs already opens its window.
 pub fn alone() -> Option<UnixListener> {
     let folder = std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
@@ -42,7 +45,10 @@ pub fn listen(app: AppHandle, listener: UnixListener) {
                         let target = app.clone();
                         let _ = app.run_on_main_thread(move || home::open(&target));
                     }
-                    b"talk" => browser::serve(&app, stream),
+                    b"talk" => {
+                        let _ = stream.set_read_timeout(None);
+                        browser::serve(&app, stream);
+                    }
                     _ => {}
                 }
             });

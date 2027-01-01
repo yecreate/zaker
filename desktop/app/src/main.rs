@@ -17,7 +17,7 @@ mod system;
 mod tom;
 mod tray;
 
-use system::{apps, calls, desktop, frame, message, start};
+use system::{apps, calls, desktop, frame, introduce, message, start};
 
 fn main() {
     if !system::early() {

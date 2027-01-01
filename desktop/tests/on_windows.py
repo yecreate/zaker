@@ -11,9 +11,11 @@ import json
 import os
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from ctypes import wintypes
 
@@ -165,6 +167,29 @@ def picture():
             $image.Save('{path}')'''], check=False)
 
 
+class Browser:
+    """Does what a browser does for the extension: starts zaker-browser, and puts the length before each message."""
+
+    def __init__(self):
+        self.bridge = subprocess.Popen([os.path.join(os.path.dirname(PROGRAM), 'zaker-browser.exe')],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.heard = []
+        threading.Thread(target=self.listen, daemon=True).start()
+
+    def listen(self):
+        while size := self.bridge.stdout.read(4):
+            self.heard.append(json.loads(self.bridge.stdout.read(struct.unpack('=I', size)[0])))
+
+    def say(self, **message):
+        words = json.dumps(message).encode()
+        self.bridge.stdin.write(struct.pack('=I', len(words)) + words)
+        self.bridge.stdin.flush()
+
+    def leave(self):
+        self.bridge.stdin.close()
+        self.bridge.wait(10)
+
+
 def main():
     notes = pretend('Notes')
     app = start({
@@ -267,6 +292,15 @@ def main():
             Where-Object { $_.CommandLine -match '--type=renderer' -and $_.CommandLine -match 'zaker' } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force }'''], check=True)
     until(lambda: 'ready' in app.stdout.readline() and session() == 'focus', 'he comes back when his page crashes', 15)
+
+    # A browser with a blocked website in front.
+    browser = Browser()
+    until(lambda: any((one.get('state') or {}).get('session') for one in browser.heard), 'the browser hears about the session')
+    browser.say(do='reach', id='tab', button=[300, 100])
+    until(lambda: {'tap': 'tab'} in browser.heard, 'he taps on the tab', 14)
+    browser.say(do='gone', id='tab')
+    until(lambda: ask('where')['box'][2:] == [big(WIDTH), big(HEIGHT)], 'and takes his paw back')
+    browser.leave()
 
     # Blocking.
     minimised = lambda title: bool(user.IsIconic(find(title)))
