@@ -49,6 +49,14 @@ fn entry() -> Option<PathBuf> {
     Some(settings.join("autostart/zaker.desktop"))
 }
 
+/// The settings of the desktop switch an entry off with a line in it, and leave the file.
+fn wanted(entry: &str) -> bool {
+    !entry.lines().any(|line| {
+        let line = line.replace(' ', "").to_lowercase();
+        line == "hidden=true" || line == "x-gnome-autostart-enabled=false"
+    })
+}
+
 /// Whether Zaker starts with the computer. With a value, change that first.
 #[tauri::command]
 pub fn autostart(on: Option<bool>) -> Result<bool, String> {
@@ -68,5 +76,17 @@ pub fn autostart(on: Option<bool>) -> Result<bool, String> {
         }
     };
     change().map_err(|error| error.to_string())?;
-    Ok(path.exists())
+    Ok(fs::read_to_string(&path).is_ok_and(|text| wanted(&text)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::wanted;
+
+    #[test]
+    fn an_entry_can_be_switched_off() {
+        assert!(wanted("[Desktop Entry]\nExec=zaker\nX-GNOME-Autostart-enabled=true\n"));
+        assert!(!wanted("[Desktop Entry]\nExec=zaker\nHidden=true\n"));
+        assert!(!wanted("[Desktop Entry]\nX-GNOME-Autostart-enabled = false\n"));
+    }
 }

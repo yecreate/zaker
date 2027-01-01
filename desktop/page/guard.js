@@ -6,6 +6,7 @@ import { startingRules } from './rules.js';
 const SETTLE = 200; // windows open in several steps
 const AGAIN = 4000; // a call can end while its window stays open
 const TOO_LONG = 12_000; // he never keeps trying
+const GOES = 700; // how long a window may take to go
 const TRIES = 2; // a window that won't go is left alone
 const HOLE = 28; // the size of the button his paw aims at
 
@@ -62,11 +63,14 @@ export function createGuard({ tom, place, invoke, store, session }) {
     });
     clearInterval(check);
     clearTimeout(late);
-    const went = end === 'tap' && await invoke('minimise', { window: app.window, item: app.item });
-    if (end !== 'gone' && !went) tried.set(app.window, (tried.get(app.window) ?? 0) + 1);
+    if (end === 'tap') await invoke('minimise', { window: app.window, item: app.item });
+    // Some windows can't be minimised, and only time shows it.
+    const stays = end === 'gone' ? false : wait(GOES).then(() => invoke('open_apps'))
+      .then((open) => open.some(({ window }) => window === app.window));
     tom.setDistraction(null);
     for (let i = 0; tom.reaching && i < 40; i += 1) await wait(100);
     await room(null);
+    if (await stays) tried.set(app.window, (tried.get(app.window) ?? 0) + 1);
   }
 
   async function look() {

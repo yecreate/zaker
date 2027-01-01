@@ -46,7 +46,17 @@ export function createPicker({ root, store, invoke, session }) {
     part('note').textContent = t(refused ? 'onlyStricter' : 'onlyMinimised');
     part('note').classList.toggle('refused', refused);
     // Before strict mode starts, say what it would put away right now.
-    const others = rules.mode === 'strict' ? (await invoke('open_apps')).filter(({ item }) => !rules.allowed.includes(item)) : [];
+    const open = rules.mode === 'strict' ? await invoke('open_apps') : [];
+    // Some apps aren't in the menu of the computer. They can be chosen while they are open.
+    for (const app of open) {
+      if (!boxes.length || boxes.some((one) => one.app.item === app.item)) continue;
+      const added = row(app);
+      added.name.textContent = named(app);
+      added.box.checked = rules.allowed.includes(app.item);
+      boxes.unshift(added);
+      part('list').prepend(added.label);
+    }
+    const others = open.filter(({ item }) => !rules.allowed.includes(item));
     const names = [...new Set(others.map(named))];
     part('open').textContent = names.length ? t('openNow', { apps: names.join(getLanguage() === 'ar' ? '، ' : ', ') }) : '';
   }

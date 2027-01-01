@@ -5,6 +5,7 @@
 //! keyboard has been quiet, and only that clock is asked for.
 
 use std::error::Error;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -32,7 +33,15 @@ x11rb::atom_manager! {
         _NET_WM_STATE_FULLSCREEN,
         _NET_WM_STATE_HIDDEN,
         _NET_WM_WINDOW_TYPE,
+        _NET_WM_WINDOW_TYPE_DESKTOP,
+        _NET_WM_WINDOW_TYPE_DIALOG,
+        _NET_WM_WINDOW_TYPE_DOCK,
+        _NET_WM_WINDOW_TYPE_MENU,
         _NET_WM_WINDOW_TYPE_NORMAL,
+        _NET_WM_WINDOW_TYPE_NOTIFICATION,
+        _NET_WM_WINDOW_TYPE_SPLASH,
+        _NET_WM_WINDOW_TYPE_TOOLBAR,
+        _NET_WM_WINDOW_TYPE_UTILITY,
         _NET_WORKAREA,
         _GTK_FRAME_EXTENTS,
         WM_CHANGE_STATE,
@@ -54,6 +63,16 @@ const MOUSE_LOOK: Duration = Duration::from_millis(110);
 const NEAR: i32 = 320;
 /// Far away it only keeps him awake, so this is how often he glances at it.
 const GLANCE: Duration = Duration::from_secs(8);
+
+/// On a sharp screen GTK counts in bigger pixels than the X server. Everything here is in GTK's.
+static SCALE: AtomicI32 = AtomicI32::new(1);
+
+pub fn set_scale(scale: i32) {
+    SCALE.store(scale.max(1), Ordering::Relaxed);
+}
+fn scaled(pixels: i32) -> i32 {
+    pixels.div_euclid(SCALE.load(Ordering::Relaxed))
+}
 
 /// The window he belongs to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -108,10 +127,10 @@ impl Reader {
         let at = self.x.translate_coordinates(window, self.root, 0, 0).ok()?.reply().ok()?;
         let [left, right, top, bottom] = self.extents(window);
         Some(Rect::new(
-            i32::from(at.dst_x) - left,
-            i32::from(at.dst_y) - top,
-            i32::from(size.width) + left + right,
-            i32::from(size.height) + top + bottom,
+            scaled(i32::from(at.dst_x) - left),
+            scaled(i32::from(at.dst_y) - top),
+            scaled(i32::from(size.width) + left + right),
+            scaled(i32::from(size.height) + top + bottom),
         ))
     }
 
@@ -129,6 +148,17 @@ impl Reader {
         self.visible(window).filter(|seat| seat.rect.width >= SMALLEST.0 && seat.rect.height >= SMALLEST.1)
     }
 
+    /// What a window is. It can name several kinds, the best first, and some nobody knows.
+    fn kind(&self, kinds: &[Atom]) -> Option<Atom> {
+        let atoms = &self.atoms;
+        let known = [
+            atoms._NET_WM_WINDOW_TYPE_DESKTOP, atoms._NET_WM_WINDOW_TYPE_DIALOG, atoms._NET_WM_WINDOW_TYPE_DOCK,
+            atoms._NET_WM_WINDOW_TYPE_MENU, atoms._NET_WM_WINDOW_TYPE_NORMAL, atoms._NET_WM_WINDOW_TYPE_NOTIFICATION,
+            atoms._NET_WM_WINDOW_TYPE_SPLASH, atoms._NET_WM_WINDOW_TYPE_TOOLBAR, atoms._NET_WM_WINDOW_TYPE_UTILITY,
+        ];
+        kinds.iter().copied().find(|kind| known.contains(kind))
+    }
+
     /// A normal window that can be seen now. Panels, menus, dialogs and Tom himself are not.
     pub fn visible(&self, window: Window) -> Option<Seat> {
         if window == 0 {
@@ -137,7 +167,7 @@ impl Reader {
         let atoms = &self.atoms;
         let kinds = self.numbers(window, atoms._NET_WM_WINDOW_TYPE).unwrap_or_default();
         let owner = self.number(window, AtomEnum::WM_TRANSIENT_FOR.into()).unwrap_or(0);
-        let normal = if kinds.is_empty() { owner == 0 } else { kinds.contains(&atoms._NET_WM_WINDOW_TYPE_NORMAL) };
+        let normal = if kinds.is_empty() { owner == 0 } else { self.kind(&kinds) == Some(atoms._NET_WM_WINDOW_TYPE_NORMAL) };
         let state = self.numbers(window, atoms._NET_WM_STATE).unwrap_or_default();
         if !normal || state.contains(&atoms._NET_WM_STATE_HIDDEN) {
             return None;
@@ -335,7 +365,7 @@ impl Watcher {
         let now = Instant::now();
         self.look_at = None;
         let Some(at) = self.reader.x.query_pointer(self.reader.root).ok().and_then(|cookie| cookie.reply().ok()) else { return };
-        let at = (i32::from(at.root_x), i32::from(at.root_y));
+        let at = (scaled(i32::from(at.root_x)), scaled(i32::from(at.root_y)));
         if at != self.mouse_at {
             self.mouse_at = at;
             self.moved_at = now;

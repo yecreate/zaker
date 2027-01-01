@@ -18,6 +18,11 @@ import time
 PROGRAM = os.path.abspath(sys.argv[1])
 FOLDER = tempfile.mkdtemp(prefix='zaker-')
 SOCKET = f'{FOLDER}/socket'
+# A pretend pactl, which says who uses the microphone.
+os.mkdir(f'{FOLDER}/bin')
+with open(f'{FOLDER}/bin/pactl', 'w') as file:
+    file.write(f'#!/bin/sh\n[ ! -e {FOLDER}/calls ] || cat {FOLDER}/calls\n')
+os.chmod(f'{FOLDER}/bin/pactl', 0o755)
 LEFT, ABOVE, BELOW, FLOOR = 40, 16, 54, 15  # as in app/src/places.rs
 WIDTH, HEIGHT = 299, 260
 
@@ -55,7 +60,8 @@ def start(saved=None):
     if saved:
         with open(f'{FOLDER}/zaker.json', 'w') as file:
             json.dump(saved, file)
-    app = subprocess.Popen([PROGRAM, '--socket', SOCKET, '--data', FOLDER], stdout=subprocess.PIPE, text=True)
+    app = subprocess.Popen([PROGRAM, '--socket', SOCKET, '--data', FOLDER], stdout=subprocess.PIPE, text=True,
+                           env={**os.environ, 'PATH': f'{FOLDER}/bin:{os.environ["PATH"]}'})
     assert 'ready' in app.stdout.readline()
     time.sleep(1)
     return app
@@ -257,7 +263,12 @@ def main():
 
     # Blocking.
     minimised = lambda title: 'Iconic' in run('xprop', '-name', title, 'WM_STATE')
+    with open(f'{FOLDER}/calls', 'w') as file:
+        file.write('Source Output #1\n\tCorked: no\n\tProperties:\n\t\tapplication.name = "Game"\n')
     game = pretend('Game')
+    time.sleep(6)
+    assert not minimised('Game'), 'a call is left alone'
+    os.remove(f'{FOLDER}/calls')
     until(lambda: minimised('Game'), 'a blocked app is minimised', 12)
     until(lambda: ask('where')['box'][2:] == [WIDTH, HEIGHT], 'his window is small again')
     assert not minimised('Notes'), 'other windows stay'

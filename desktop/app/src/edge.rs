@@ -136,10 +136,12 @@ fn draw(
 }
 
 fn set_shape(own: &gdk::Window, region: &Region) {
+    let scale = own.scale_factor(); // the X server counts in smaller pixels on a sharp screen
     let parts: Vec<XRectangle> = (0..region.num_rectangles())
         .map(|i| region.rectangle(i))
         .map(|part| XRectangle {
-            x: part.x() as i16, y: part.y() as i16, width: part.width() as u16, height: part.height() as u16,
+            x: (part.x() * scale) as i16, y: (part.y() * scale) as i16,
+            width: (part.width() * scale) as u16, height: (part.height() * scale) as u16,
         })
         .collect();
     unsafe {

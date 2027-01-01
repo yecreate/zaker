@@ -5,7 +5,7 @@
 use std::error::Error;
 use std::fs;
 use std::process::Command;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, Once, OnceLock};
 
 use gtk::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -137,9 +137,11 @@ impl Rules {
     }
 }
 
-/// Who records sound now, as PulseAudio and PipeWire say.
-#[derive(Default)]
-struct Microphones(Vec<Recorder>);
+/// Says only once that the sound system doesn't answer.
+static SILENT: Once = Once::new();
+
+/// Who records sound now, as PulseAudio and PipeWire say. Nothing when they don't answer.
+struct Microphones(Option<Vec<Recorder>>);
 
 #[derive(Debug, Default, PartialEq)]
 struct Recorder {
@@ -151,14 +153,26 @@ impl Microphones {
     fn now() -> Self {
         let said = || -> Result<String, Box<dyn Error>> {
             let output = Command::new("pactl").args(["list", "source-outputs"]).env("LC_ALL", "C").output()?;
+            if !output.status.success() {
+                return Err(String::from_utf8_lossy(&output.stderr).trim().into());
+            }
             Ok(String::from_utf8_lossy(&output.stdout).into_owned())
         };
-        Self(said().map_or_else(|_| Vec::new(), |text| recorders(&text)))
+        match said() {
+            Ok(text) => Self(Some(recorders(&text))),
+            Err(error) => {
+                SILENT.call_once(|| eprintln!("nothing is minimised while it isn't known who uses the microphone: {error}"));
+                Self(None)
+            }
+        }
     }
 
+    /// Whether it could be on a call. Not knowing counts too, because a call must never go away.
     fn used_by(&self, app: &App, pid: Option<u32>) -> bool {
         let id = &app.item[4..];
-        self.0.iter().any(|recorder| {
+        let Some(recorders) = &self.0 else { return true };
+        let pid = pid.filter(|_| !app.boxed);
+        recorders.iter().any(|recorder| {
             recorder.names.iter().any(|name| name == id || *name == app.program || *name == app.class || *name == app.name.to_lowercase())
                 || (pid.is_some() && recorder.pid.is_some_and(|child| started_by(child, pid)))
         })
@@ -263,14 +277,17 @@ Source Output #58
 
     #[test]
     fn calls_are_found() {
-        let microphones = Microphones(recorders(TEXT));
-        assert_eq!(microphones.0.len(), 1, "a paused one is not a call");
+        let microphones = Microphones(Some(recorders(TEXT)));
+        assert_eq!(microphones.0.as_ref().unwrap().len(), 1, "a paused one is not a call");
         let telegram = App { item: "app:org.telegram.desktop".into(), ..App::default() };
         assert!(microphones.used_by(&telegram, Some(2)));
         let other = App { item: "app:other".into(), name: "Other".into(), program: "other".into(), class: "x".into(), ..App::default() };
         assert!(!microphones.used_by(&other, Some(std::process::id())));
-        let own = Microphones(vec![Recorder { pid: Some(std::process::id()), names: Vec::new() }]);
+        let own = Microphones(Some(vec![Recorder { pid: Some(std::process::id()), names: Vec::new() }]));
         assert!(own.used_by(&other, Some(std::os::unix::process::parent_id())));
+        let boxed = App { boxed: true, ..other.clone() };
+        assert!(!own.used_by(&boxed, Some(std::os::unix::process::parent_id())), "its process ids are from inside its box");
+        assert!(Microphones(None).used_by(&other, None), "not knowing could be a call");
     }
 
     #[test]

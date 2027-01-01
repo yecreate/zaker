@@ -28,6 +28,9 @@ pub struct App {
     pub class: String,
     #[serde(skip)]
     pub program: String,
+    /// It runs in a box of its own, where process ids mean something else.
+    #[serde(skip)]
+    pub boxed: bool,
 }
 
 /// The rules allow no spaces in a name.
@@ -71,6 +74,7 @@ fn read(id: &str, text: &str) -> Option<App> {
         listed: get("NoDisplay") != "true" && !settings && !get("Name").is_empty(),
         class: get("StartupWMClass").to_lowercase(),
         program: program(get("Exec")),
+        boxed: get("Exec").split_whitespace().any(|word| word.rsplit('/').next() == Some("flatpak")),
     })
 }
 
@@ -171,6 +175,7 @@ mod tests {
         assert!(apps[4].game && apps[4].listed);
         assert_eq!((apps[4].program.as_str(), apps[4].arabic.as_deref()), ("steam", Some("ستيم")));
         assert_eq!(apps[2].program, "");
+        assert!(apps[2].boxed && !apps[3].boxed);
         assert_eq!(program("/usr/bin/python3.12 game.py"), "", "it runs many apps");
         assert_eq!(read("x", "[Desktop Entry]\nType=Link\nName=X"), None);
         assert!(!read("x", "[Desktop Entry]\nType=Application\nName=X\nNoDisplay=true").unwrap().listed);

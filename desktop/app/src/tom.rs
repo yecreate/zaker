@@ -9,7 +9,7 @@ use gtk::prelude::*;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
 
-use crate::desktop::Desktop;
+use crate::desktop::{self, Desktop};
 use crate::edge;
 use crate::places::{self, Memory, Rect, SIZE};
 use crate::storage::{self, Storage};
@@ -118,6 +118,7 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
         let app = menu_for.clone();
         view.inner().connect_web_process_terminated(move |view, _| {
             eprintln!("Tom's page stopped, starting it again");
+            app.state::<Mutex<Place>>().lock().unwrap().carried = None;
             reach(app.clone(), None, false);
             view.reload();
         });
@@ -157,6 +158,7 @@ fn edge_name(soft: bool) -> &'static str {
 /// What the panels leave free of each screen, the main one first.
 fn areas() -> Vec<Rect> {
     let Some(display) = gdk::Display::default() else { return Vec::new() };
+    desktop::set_scale(display.monitor(0).map_or(1, |screen| screen.scale_factor()));
     let mut screens: Vec<_> = (0..display.n_monitors()).filter_map(|i| display.monitor(i)).collect();
     screens.sort_by_key(|screen| !screen.is_primary());
     screens.iter().map(|screen| {
@@ -205,7 +207,11 @@ pub fn touchable(window: WebviewWindow, touch: tauri::State<'_, Touch>, rows: Ve
 #[tauri::command]
 pub fn ready(window: WebviewWindow, place: tauri::State<'_, Mutex<Place>>) {
     // He may have been sent away before his page could hear it.
-    let _ = window.eval(format!("setShown({})", place.lock().unwrap().shown));
+    let (shown, paused) = {
+        let place = place.lock().unwrap();
+        (place.shown, place.paused)
+    };
+    let _ = window.eval(format!("setShown({shown}); chosen('pause', {paused})"));
     #[cfg(feature = "measure")]
     crate::measure::ready();
 }
@@ -277,6 +283,9 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
         let mut place = state.lock().unwrap();
         let now = place.at;
         if place.grown.is_some() {
+            if dropped {
+                place.carried = None; // let go while his paw was out: he stays where he is
+            }
             return;
         }
         let from = *place.carried.get_or_insert(now);
