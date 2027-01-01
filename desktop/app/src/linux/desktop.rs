@@ -13,8 +13,9 @@ use tauri::{AppHandle, Manager};
 use x11rb::connection::Connection;
 use x11rb::protocol::sync::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt as _, EventMask, Window,
+    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt as _, EventMask,
 };
+pub use x11rb::protocol::xproto::Window;
 use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
 
@@ -50,6 +51,8 @@ x11rb::atom_manager! {
 
 /// The smallest window he can sit on.
 const SMALLEST: (i32, i32) = (240, 100);
+/// Where the minimise button usually is, from the top right corner of a window.
+const BUTTON: (i32, i32) = (72, 14);
 const EVERY_DESKTOP: u32 = u32::MAX;
 
 const KEYBOARD: &[u8] = b"DEVICEIDLETIME 3"; // the main keyboard, which all others belong to
@@ -190,6 +193,11 @@ impl Reader {
         let reply = self.x.get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::ANY, 0, 256).ok()?.reply().ok()?;
         let mut names = reply.value.split(|&byte| byte == 0).map(|name| String::from_utf8_lossy(name).into_owned());
         Some((names.next()?, names.next().unwrap_or_default()))
+    }
+
+    /// Where his paw has to press.
+    pub fn button(&self, seat: &Seat) -> (i32, i32) {
+        (seat.rect.right() - BUTTON.0.min(seat.rect.width / 2), seat.rect.y + BUTTON.1)
     }
 
     /// Ask the window manager to minimise a window, like its own button does.

@@ -4,11 +4,20 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use gtk::prelude::*;
 use serde::Serialize;
+use x11rb::protocol::xproto::Window;
 
+use crate::desktop::Reader;
+
+/// These are never touched, whatever the rules say: the desktop itself, and what asks for passwords.
+const NEVER: [&str; 12] = [
+    "zaker", "xfce4-panel", "xfdesktop", "xfce4-session-logout", "xfce4-screensaver", "light-locker", "cinnamon-screensaver",
+    "polkit-gnome-authentication-agent-1", "lxpolkit", "pinentry", "gcr-prompter", "onboard",
+];
 /// How long the list is used before looking again, for apps that were just installed.
 const FRESH: Duration = Duration::from_secs(60);
 
@@ -120,7 +129,7 @@ impl Apps {
 }
 
 /// The app of a window, from the two names in its WM_CLASS and the program that opened it.
-pub fn owner(apps: &[App], instance: &str, class: &str, pid: Option<u32>) -> App {
+fn owner(apps: &[App], instance: &str, class: &str, pid: Option<u32>) -> App {
     let names = [instance.to_lowercase(), class.to_lowercase()]; // the first is the more exact one
     let known = |check: &dyn Fn(&App, &str) -> bool| names.iter()
         .filter(|name| !name.is_empty())
@@ -140,6 +149,63 @@ pub fn owner(apps: &[App], instance: &str, class: &str, pid: Option<u32>) -> App
             let name = if class.is_empty() { instance } else { class };
             App { item: item(if name.is_empty() { "unknown" } else { name }), name: name.into(), ..App::default() }
         })
+}
+
+/// The app of a window, unless it must never be touched.
+pub fn of(reader: &Reader, apps: &[App], window: Window) -> Option<(App, Option<u32>)> {
+    let (instance, class) = reader.class(window)?;
+    if NEVER.contains(&instance.to_lowercase().as_str()) || NEVER.contains(&class.to_lowercase().as_str()) {
+        return None;
+    }
+    let pid = reader.number(window, reader.atoms._NET_WM_PID);
+    if pid == Some(std::process::id()) {
+        return None;
+    }
+    Some((owner(apps, &instance, &class, pid), pid))
+}
+
+/// The name of the user's icon theme.
+static THEME: OnceLock<String> = OnceLock::new();
+
+/// GTK remembers the name of every picture in the icon theme as soon as anything asks for one,
+/// which took 50 MB with a big theme. Zaker brings its own pictures, so it gets the smallest theme.
+pub fn forget_theme() {
+    let Some(settings) = gtk::Settings::default() else { return };
+    if let Some(name) = settings.gtk_icon_theme_name() {
+        let _ = THEME.set(name.into());
+    }
+    settings.set_gtk_icon_theme_name(Some("hicolor"));
+}
+
+#[link(name = "c")]
+extern "C" {
+    fn malloc_trim(keep: usize) -> i32;
+}
+
+/// Load the picture of every app, or leave them all out.
+pub fn pictures(apps: &mut [App], wanted: bool) {
+    // A theme of our own, so what it remembers goes away again.
+    let mut theme = wanted.then(gtk::IconTheme::new);
+    if let (Some(theme), Some(name)) = (&theme, THEME.get()) {
+        theme.set_custom_theme(Some(name));
+    }
+    for app in apps {
+        app.icon = theme.as_ref().and_then(|theme| picture(theme, &app.icon)).unwrap_or_default();
+    }
+    if theme.take().is_some() {
+        unsafe { malloc_trim(0) };
+    }
+}
+
+fn picture(theme: &gtk::IconTheme, name: &str) -> Option<String> {
+    const SIZE: i32 = 32;
+    let image = if name.starts_with('/') {
+        gtk::gdk_pixbuf::Pixbuf::from_file_at_size(name, SIZE, SIZE).ok()?
+    } else {
+        theme.load_icon(name, SIZE, gtk::IconLookupFlags::FORCE_SIZE).ok()??
+    };
+    let bytes = image.save_to_bufferv("png", &[]).ok()?;
+    Some(format!("data:image/png;base64,{}", gtk::glib::base64_encode(&bytes)))
 }
 
 #[cfg(test)]

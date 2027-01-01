@@ -1,30 +1,33 @@
-//! Zaker on a Linux desktop: Tom in his own small window. The page in that window draws
+//! Zaker on a real desktop: Tom in his own small window. The page in that window draws
 //! him, this program does what a page can't.
 
-mod apps;
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod browser;
-mod desktop;
-mod edge;
 mod guard;
 mod home;
 #[cfg(feature = "measure")]
 mod measure;
 mod places;
 mod session;
-mod start;
 mod storage;
+#[cfg_attr(windows, path = "windows/mod.rs")]
+#[cfg_attr(not(windows), path = "linux/mod.rs")]
+mod system;
 mod tom;
 mod tray;
 
-fn main() {
-    // Painting on the processor and combining on the graphics card is the only fast way that
-    // leaves no trails behind him in a see-through window. WebKitGTK reads this when it starts.
-    if std::env::var_os("WEBKIT_SKIA_ENABLE_CPU_RENDERING").is_none() {
-        std::env::set_var("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1");
-    }
+use system::{apps, calls, desktop, frame, message, start};
 
+fn main() {
+    if !system::early() {
+        return;
+    }
     let Some(listener) = start::alone() else { return };
     let app = tauri::Builder::default();
+    // Tauri would read keys and the mouse while Zaker's own window is in front. Nothing here needs that.
+    #[cfg(windows)]
+    let app = app.device_event_filter(tauri::DeviceEventFilter::Always);
     #[cfg(feature = "measure")]
     let app = app.manage(measure::Waiting::default());
     app.invoke_handler(tauri::generate_handler![
@@ -41,14 +44,15 @@ fn main() {
         start::autostart,
         storage::saved,
         storage::save,
+        storage::keep_copy,
         #[cfg(feature = "measure")]
         measure::answer,
     ])
     .setup(|app| {
         storage::open(app.handle())?;
+        system::prepare();
         browser::open(app.handle());
         start::listen(app.handle().clone(), listener);
-        guard::forget_theme();
         guard::open(app.handle());
         let options = tom::Options::read();
         tom::open(app.handle(), &options)?;

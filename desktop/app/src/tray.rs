@@ -5,7 +5,6 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use gtk::prelude::*;
 use serde::Deserialize;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -34,6 +33,8 @@ pub struct Tray {
     /// What the items say now, for the menu on Tom.
     now: Mutex<HashMap<&'static str, (String, bool)>>,
     items: HashMap<&'static str, MenuItem<Wry>>,
+    #[cfg(windows)]
+    menu: Menu<Wry>,
 }
 
 pub fn open(app: &AppHandle) -> tauri::Result<()> {
@@ -50,33 +51,43 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
     }
     let now = ITEMS.into_iter().map(|(name, words, enabled)| (name, (words.into(), enabled))).collect();
     let now = Mutex::new(now);
-    app.manage(Tray { now, items });
-    TrayIconBuilder::with_id("zaker")
+    app.manage(Tray {
+        now,
+        items,
+        #[cfg(windows)]
+        menu: menu.clone(),
+    });
+    let icon = TrayIconBuilder::with_id("zaker")
         .icon(Image::from_bytes(ICON)?)
         .menu(&menu)
-        .on_menu_event(|app, event| chosen(app, event.id().as_ref()))
-        .build(app)?;
+        .on_menu_event(|app, event| chosen(app, event.id().as_ref()));
+    // On Windows the left button opens the app, and the right one the menu.
+    #[cfg(windows)]
+    let icon = icon.tooltip("Zaker").show_menu_on_left_click(false).on_tray_icon_event(|icon, event| {
+        use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
+        if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+            home::open(icon.app_handle());
+        }
+    });
+    icon.build(app)?;
     Ok(())
 }
 
-/// Show the same menu at the mouse. Tauri's own way would stop everything else until it is closed.
-pub fn popup(app: &AppHandle, event: &gtk::gdk::Event) {
-    let Some(tray) = app.try_state::<Tray>() else { return };
-    let menu = gtk::Menu::new();
-    for (name, _, _) in ITEMS {
-        if name.is_empty() {
-            menu.append(&gtk::SeparatorMenuItem::new());
-            continue;
-        }
-        let (words, enabled) = tray.now.lock().unwrap().get(name).cloned().unwrap_or_default();
-        let item = gtk::MenuItem::with_label(&words);
-        item.set_sensitive(enabled);
-        let app = app.clone();
-        item.connect_activate(move |_| chosen(&app, name));
-        menu.append(&item);
-    }
-    menu.show_all();
-    menu.popup_at_pointer(Some(event));
+/// The same menu for Tom, as it is now: name, words, and whether it can be chosen.
+#[cfg(not(windows))]
+pub fn lines(app: &AppHandle) -> Vec<(&'static str, String, bool)> {
+    let Some(tray) = app.try_state::<Tray>() else { return Vec::new() };
+    let now = tray.now.lock().unwrap();
+    ITEMS.iter().map(|&(name, _, _)| {
+        let (words, enabled) = now.get(name).cloned().unwrap_or_default();
+        (name, words, enabled)
+    }).collect()
+}
+
+/// The same menu for Tom.
+#[cfg(windows)]
+pub fn whole(app: &AppHandle) -> Option<Menu<Wry>> {
+    Some(app.try_state::<Tray>()?.menu.clone())
 }
 
 /// Change what an item says, in both menus.

@@ -4,7 +4,6 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gtk::glib;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::{AppHandle, Manager};
@@ -30,6 +29,8 @@ pub struct Session {
     started_at: f64,
     pub ends_at: f64,
     seen_at: f64,
+    /// How often Tom had to step in, when the page counts that.
+    step_ins: Option<u32>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -40,6 +41,8 @@ struct Entry {
     ended_at: f64,
     outcome: &'static str,
     day: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    step_ins: Option<u32>,
 }
 
 /// Milliseconds since 1970, like in the page.
@@ -79,15 +82,36 @@ impl Session {
             ended_at,
             outcome: if over { "finished" } else { "emergency" },
             day: day(ended_at),
+            step_ins: session.step_ins,
         }
     }
 }
 
 /// The date on the user's own calendar.
+#[cfg(not(windows))]
 fn day(time: f64) -> String {
-    glib::DateTime::from_unix_local((time / 1000.) as i64)
+    gtk::glib::DateTime::from_unix_local((time / 1000.) as i64)
         .and_then(|date| date.format("%Y-%m-%d"))
         .map_or_else(|_| "1970-01-01".into(), Into::into)
+}
+
+#[cfg(windows)]
+fn day(time: f64) -> String {
+    use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
+    use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+    const UNTIL_1970: u64 = 11_644_473_600_000; // Windows counts from 1601, in ten thousandths of this
+    let ticks = (time as u64 + UNTIL_1970) * 10_000;
+    let ticks = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let (mut world, mut local) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+    let found = unsafe {
+        FileTimeToSystemTime(&ticks, &mut world).and_then(|()| SystemTimeToTzSpecificLocalTime(None, &world, &mut local))
+    };
+    found.map_or_else(|_| "1970-01-01".into(), |()| format!("{:04}-{:02}-{:02}", local.wYear, local.wMonth, local.wDay))
+}
+
+/// Today, on the user's own calendar.
+pub fn today() -> String {
+    day(now())
 }
 
 /// Always works, straight away.

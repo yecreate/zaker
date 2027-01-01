@@ -2,18 +2,12 @@
 
 use std::sync::Mutex;
 
-use gtk::cairo::{RectangleInt, Region};
-use gtk::gdk;
-use gtk::glib::Propagation;
-use gtk::prelude::*;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
 
-use crate::desktop::{self, Desktop};
-use crate::edge;
-use crate::places::{self, Memory, Rect, SIZE};
+use crate::desktop::Desktop;
+use crate::frame;
+use crate::places::{self, Memory, Rect, Spot, SIZE};
 use crate::storage::{self, Storage};
-use crate::tray;
 
 /// The label of his window.
 pub const TOM: &str = "tom";
@@ -63,7 +57,7 @@ pub struct Place {
     /// Fixed while measuring.
     fixed: bool,
     memory: Memory,
-    at: (i32, i32),
+    at: Spot,
     /// He is being carried: where he was picked up.
     carried: Option<(i32, i32)>,
     paused: bool,
@@ -76,7 +70,7 @@ pub struct Place {
 
 impl Place {
     fn window(&self) -> Rect {
-        self.grown.unwrap_or(Rect::new(self.at.0, self.at.1, SIZE.0, SIZE.1))
+        self.grown.unwrap_or(self.at.rect)
     }
 }
 
@@ -84,15 +78,19 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
     app.manage(Touch(!options.alone));
     let memory: Memory = app.state::<Storage>().get(PLACES)
         .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
-    let screen = gdk::Screen::default().ok_or(tauri::Error::WindowNotFound)?;
-    let soft = screen.is_composited();
-    let (x, y) = options.at.unwrap_or_else(|| places::spot(None, &areas(), &memory));
-    app.manage(Mutex::new(Place { fixed: options.at.is_some(), memory, at: (x, y), shown: true, ..Place::default() }));
-    let page = WebviewUrl::App(format!("tom.html?edge={}{}", edge_name(soft), options.page).into());
-    let window = WebviewWindowBuilder::new(app, TOM, page)
+    let mut at = places::spot(None, &frame::areas(), &memory);
+    if let Some((x, y)) = options.at {
+        (at.rect.x, at.rect.y) = (x, y);
+    }
+    app.manage(Mutex::new(Place { fixed: options.at.is_some(), memory, at, shown: true, ..Place::default() }));
+    let page = WebviewUrl::App(format!("tom.html?edge={}{}", edge_name(frame::soft()), options.page).into());
+    let builder = WebviewWindowBuilder::new(app, TOM, page);
+    #[cfg(windows)]
+    let builder = builder.additional_browser_args(frame::ENGINE);
+    let window = builder
         .title("Tom")
         .inner_size(SIZE.0.into(), SIZE.1.into())
-        .position(x.into(), y.into())
+        .position(at.rect.x.into(), at.rect.y.into())
         .decorations(false)
         .transparent(true)
         .resizable(true) // only by the program: it has no edges to pull
@@ -105,93 +103,29 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
         .visible(false)
         .build()?;
 
-    let own = window.gtk_window()?;
-    own.set_type_hint(gdk::WindowTypeHint::Utility);
-    own.set_skip_pager_hint(true);
-    own.set_accept_focus(false);
-    own.set_focus_on_map(false);
-
-    let menu_for = app.clone();
-    window.with_webview(move |view| {
-        tune(&view.inner());
-        edge::cut_out(&view.inner());
-        let app = menu_for.clone();
-        view.inner().connect_web_process_terminated(move |view, _| {
-            eprintln!("Tom's page stopped, starting it again");
-            app.state::<Mutex<Place>>().lock().unwrap().carried = None;
-            reach(app.clone(), None, false);
-            view.reload();
-        });
-        // Not through the page, so the menu opens even if that hangs.
-        // It opens when the button is let go: before that, letting go would close it again.
-        view.inner().connect_button_press_event(|_, event| {
-            if event.button() == 3 { Propagation::Stop } else { Propagation::Proceed }
-        });
-        view.inner().connect_button_release_event(move |_, event| {
-            if event.button() != 3 {
-                return Propagation::Proceed;
-            }
-            tray::popup(&menu_for, event);
-            Propagation::Stop
-        });
-    })?;
-    // See-through windows can be switched on and off while he sits there.
-    let page = window.clone();
-    screen.connect_composited_changed(move |screen| {
-        let soft = screen.is_composited();
-        if soft {
-            edge::whole(&own);
-        }
-        let _ = page.eval(format!("window.setEdge?.('{}')", edge_name(soft)));
-    });
+    frame::prepare(app, &window)?;
+    #[cfg(not(windows))]
     window.show()?;
+    #[cfg(windows)]
+    {
+        frame::resize(&window, &at.rect, at.scale);
+        frame::show(&window, true, &at.rect);
+    }
     // Until the page says where he is, clicks go through the whole window.
-    set_touchable(&window, &[]);
+    frame::set_touchable(&window, &[]);
     Ok(window)
 }
 
 /// How his outline ends: softly in a see-through window, or cut out when those are switched off.
-fn edge_name(soft: bool) -> &'static str {
+pub fn edge_name(soft: bool) -> &'static str {
     if soft { "soft" } else { "hard" }
 }
 
-/// What the panels leave free of each screen, the main one first.
-fn areas() -> Vec<Rect> {
-    let Some(display) = gdk::Display::default() else { return Vec::new() };
-    desktop::set_scale(display.monitor(0).map_or(1, |screen| screen.scale_factor()));
-    let mut screens: Vec<_> = (0..display.n_monitors()).filter_map(|i| display.monitor(i)).collect();
-    screens.sort_by_key(|screen| !screen.is_primary());
-    screens.iter().map(|screen| {
-        let free = screen.workarea();
-        Rect::new(free.x(), free.y(), free.width(), free.height())
-    }).collect()
-}
-
-/// Only what one small drawing needs.
-pub fn tune(view: &webkit2gtk::WebView) {
-    if let Some(context) = view.web_context() {
-        context.set_cache_model(CacheModel::DocumentViewer);
-    }
-    if let Some(settings) = WebViewExt::settings(view) {
-        settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Always);
-        settings.set_enable_page_cache(false);
-        settings.set_enable_webgl(false);
-        settings.set_enable_webaudio(false);
-        settings.set_enable_media(false);
-        settings.set_enable_html5_database(false);
-        settings.set_enable_smooth_scrolling(false);
-    }
-    view.connect_context_menu(|_, _, _, _| true); // no browser menu
-}
-
-/// Only these rectangles receive clicks. Everything else goes to the window behind him.
-fn set_touchable(window: &WebviewWindow, rows: &[[i32; 4]]) {
-    let Ok(own) = window.gtk_window() else { return };
-    let region = Region::create();
-    for &[x, y, width, height] in rows {
-        let _ = region.union_rectangle(&RectangleInt::new(x, y, width, height));
-    }
-    own.input_shape_combine_region(Some(&region));
+/// His page crashed, and starts again. What it was doing is over.
+pub fn stopped(app: &AppHandle) {
+    eprintln!("Tom's page stopped, starting it again");
+    app.state::<Mutex<Place>>().lock().unwrap().carried = None;
+    reach(app.clone(), None, false);
 }
 
 /// The page calls this when he moved: rows of x, y, width and height.
@@ -199,7 +133,7 @@ fn set_touchable(window: &WebviewWindow, rows: &[[i32; 4]]) {
 pub fn touchable(window: WebviewWindow, touch: tauri::State<'_, Touch>, rows: Vec<[i32; 4]>) {
     if touch.0 {
         let target = window.clone();
-        let _ = window.run_on_main_thread(move || set_touchable(&target, &rows));
+        let _ = window.run_on_main_thread(move || frame::set_touchable(&target, &rows));
     }
 }
 
@@ -232,26 +166,29 @@ pub fn place(app: &AppHandle) -> Option<Rect> {
     place.shown.then_some(place.window())
 }
 
+/// How many pixels of the screen one of his own pixels takes.
+#[cfg(windows)]
+pub fn scale(app: &AppHandle) -> f64 {
+    app.state::<Mutex<Place>>().lock().unwrap().at.scale
+}
+
 /// Put him where he belongs now, or take him away. Nothing is drawn while he is away.
 pub fn settle(app: &AppHandle) {
     let Some(window) = app.get_webview_window(TOM) else { return };
     let seat = *app.state::<Desktop>().0.lock().unwrap();
     let place = app.state::<Mutex<Place>>();
     let mut place = place.lock().unwrap();
-    let Ok(own) = window.gtk_window() else { return };
     let shown = place.busy || (!place.paused && !seat.is_some_and(|seat| seat.fullscreen));
-    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &areas(), &place.memory);
+    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &frame::areas(), &place.memory);
     if shown && place.carried.is_none() && place.grown.is_none() && !place.fixed && at != place.at {
+        let same_size = place.at.scale == at.scale;
         place.at = at;
-        own.move_(at.0, at.1);
+        (if same_size { frame::put } else { frame::resize })(&window, &at.rect, at.scale);
     }
     if shown != place.shown {
         place.shown = shown;
         let _ = window.eval(format!("window.setShown?.({shown})"));
-        own.set_visible(shown);
-        if shown {
-            own.move_(place.at.0, place.at.1); // a window that was hidden can forget its place
-        }
+        frame::show(&window, shown, &place.at.rect);
     }
 }
 
@@ -281,24 +218,25 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
     let _ = window.run_on_main_thread(move || {
         let state = app.state::<Mutex<Place>>();
         let mut place = state.lock().unwrap();
-        let now = place.at;
         if place.grown.is_some() {
             if dropped {
                 place.carried = None; // let go while his paw was out: he stays where he is
             }
             return;
         }
+        let now = (place.at.rect.x, place.at.rect.y);
+        let (x, y) = frame::pulled((x, y), place.carried.is_none(), place.at.scale);
         let from = *place.carried.get_or_insert(now);
-        place.at = (from.0 + x, from.1 + y);
-        if let Some(Ok(own)) = app.get_webview_window(TOM).map(|window| window.gtk_window()) {
-            own.move_(place.at.0, place.at.1);
+        (place.at.rect.x, place.at.rect.y) = (from.0 + x, from.1 + y);
+        if let Some(window) = app.get_webview_window(TOM) {
+            frame::put(&window, &place.at.rect, place.at.scale);
         }
         if !dropped {
             return;
         }
         place.carried = None;
         let seat = app.state::<Desktop>().0.lock().unwrap().map(|seat| seat.rect);
-        place.memory = places::dropped(place.at, seat.as_ref(), &areas(), &place.memory);
+        place.memory = places::dropped(&place.at, seat.as_ref(), &frame::areas(), &place.memory);
         let memory = serde_json::to_string(&place.memory).ok();
         drop(place);
         storage::change(&app, None, PLACES, memory);
@@ -321,7 +259,6 @@ pub struct Room {
 #[tauri::command]
 pub fn reach(app: AppHandle, button: Option<(i32, i32)>, only_look: bool) -> Option<Room> {
     let window = app.get_webview_window(TOM)?;
-    let own = window.gtk_window().ok()?;
     if !only_look {
         app.state::<Mutex<Place>>().lock().unwrap().busy = button.is_some();
         if button.is_some() {
@@ -330,18 +267,21 @@ pub fn reach(app: AppHandle, button: Option<(i32, i32)>, only_look: bool) -> Opt
     }
     let state = app.state::<Mutex<Place>>();
     let mut place = state.lock().unwrap();
-    let at = Rect::new(place.at.0, place.at.1, SIZE.0, SIZE.1);
-    let room = button.map(|button| places::reaching(&at, button, &areas()));
+    let Spot { rect: at, scale } = place.at;
+    let room = button.map(|button| places::reaching(&place.at, button, &frame::areas()));
     if !only_look && room != place.grown {
         place.grown = room;
-        let next = place.window();
-        own.resize(next.width, next.height);
-        own.move_(next.x, next.y);
+        frame::resize(&window, &place.window(), scale);
     }
     drop(place);
     if button.is_none() && !only_look {
         settle(&app);
     }
     let (room, (x, y)) = (room?, button?);
-    Some(Room { width: room.width, height: room.height, tom: (at.x - room.x, at.y - room.y), button: (x - room.x, y - room.y) })
+    // The page counts in its own pixels.
+    let own = |pixels: i32| (f64::from(pixels) / scale).round() as i32;
+    Some(Room {
+        width: own(room.width), height: own(room.height),
+        tom: (own(at.x - room.x), own(at.y - room.y)), button: (own(x - room.x), own(y - room.y)),
+    })
 }

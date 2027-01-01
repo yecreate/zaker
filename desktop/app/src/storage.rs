@@ -94,6 +94,27 @@ pub fn save(window: WebviewWindow, name: String, text: Option<String>) -> Result
     Ok(())
 }
 
+/// Put a copy for another computer in the downloads, and say what it is called.
+#[tauri::command(async)]
+pub fn keep_copy(app: AppHandle, text: String) -> Result<String, String> {
+    let folder = app.path().download_dir().or_else(|_| app.path().home_dir()).map_err(|error| error.to_string())?;
+    new_file(&folder, &crate::session::today(), &text).map_err(|error| error.to_string())
+}
+
+/// Nothing that is there already is replaced.
+fn new_file(folder: &std::path::Path, day: &str, text: &str) -> std::io::Result<String> {
+    fs::create_dir_all(folder)?;
+    let mut number = 1;
+    loop {
+        let name = if number == 1 { format!("zaker-{day}.json") } else { format!("zaker-{day}-{number}.json") };
+        match File::create_new(folder.join(&name)) {
+            Ok(mut file) => return file.write_all(text.as_bytes()).map(|()| name),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && number < 100 => number += 1,
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 /// Save a record, or remove it, and tell every page except the one that did it.
 pub fn change(app: &AppHandle, by: Option<&str>, name: &str, text: Option<String>) {
     let about = serde_json::json!([name, text]);
@@ -121,6 +142,15 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("zaker-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         folder
+    }
+
+    #[test]
+    fn a_copy_never_replaces_another() {
+        let folder = folder("copy");
+        assert_eq!(new_file(&folder, "2027-01-01", "a").unwrap(), "zaker-2027-01-01.json");
+        assert_eq!(new_file(&folder, "2027-01-01", "b").unwrap(), "zaker-2027-01-01-2.json");
+        assert_eq!(fs::read_to_string(folder.join("zaker-2027-01-01.json")).unwrap(), "a");
+        let _ = fs::remove_dir_all(folder);
     }
 
     #[test]
