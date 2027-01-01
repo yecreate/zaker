@@ -10,6 +10,7 @@ import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, set
 import { createMaker } from './web/js/ui/maker.js';
 import { createRewards } from './web/js/ui/rewards.js';
 import { createTimer } from './web/js/ui/timer.js';
+import { createMove } from './move.js';
 import { createPicker } from './picker.js';
 import { invoke, openStorage } from './program.js';
 import { WORDS } from './words.js';
@@ -113,6 +114,8 @@ focus.onChange(async ({ session }) => {
 /* ---------- Timer ---------- */
 
 const picker = createPicker({ root: find('.blocking'), store, invoke, session: () => focus.state().session });
+const move = createMove({ root: find('.move'), store, invoke, t, onDone: () => load() });
+onLanguageChange(move.show);
 let busy;
 const timer = createTimer({
   root: find('.timer'),
@@ -127,6 +130,7 @@ const timer = createTimer({
     find('[data-open="note"]').hidden = !focusing;
     maker.setBusy(focusing);
     rewards.setBusy(focusing);
+    move.setBusy(focusing);
   },
 });
 
