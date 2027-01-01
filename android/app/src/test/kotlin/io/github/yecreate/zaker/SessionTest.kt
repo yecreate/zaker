@@ -9,7 +9,7 @@ import java.time.ZoneId
 
 class SessionTest {
     private val text = """{"version":1,"updatedAt":5,"data":{"id":"a","kind":"focus","demo":false,
-        "startedAt":1000000,"endsAt":2500000,"seenAt":1200000}}"""
+        "startedAt":1000000,"endsAt":2500000,"seenAt":1200000,"stepIns":3}}"""
     private val zone = ZoneId.of("Africa/Cairo")
     private fun entry(now: Long) = JSONObject(Session.read(text)!!.entry(now, zone)).getJSONObject("data")
 
@@ -24,6 +24,7 @@ class SessionTest {
         val entry = entry(9_000_000)
         assertEquals("finished", entry.getString("outcome"))
         assertEquals(2_500_000, entry.getLong("endedAt"))
+        assertEquals(3, entry.getInt("stepIns"))
     }
 
     @Test fun itMovesWhenTheClockIsSetBack() {

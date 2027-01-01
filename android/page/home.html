@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="web/css/cat.css">
   <link rel="stylesheet" href="web/css/desktop.css">
   <link rel="stylesheet" href="web/css/maker.css">
+  <link rel="stylesheet" href="web/css/rewards.css">
   <link rel="stylesheet" href="desktop-home.css">
   <link rel="stylesheet" href="home.css">
   <script type="module" src="home.js"></script>
@@ -46,6 +47,7 @@
       </div>
       <p class="cant-block" data-phone="cantBlock" data-i18n="cantBlock" hidden></p>
       <p class="message" data-timer="message" role="status"></p>
+      <div class="news" role="status" hidden></div>
       <p class="streak" data-timer="streak"></p>
       <div class="demo-streak" data-timer="demoBox" hidden>
         <p data-timer="demoStreak"></p>
@@ -73,6 +75,8 @@
         </dl>
         <ol class="days" data-stat="days"></ol>
       </section>
+
+      <section class="panel rewards"></section>
 
       <section class="panel extras">
         <div class="make-cat">
@@ -110,6 +114,7 @@
   </main>
 
   <dialog class="maker" aria-labelledby="maker-title"></dialog>
+  <dialog class="maker all-rewards" aria-labelledby="rewards-title"></dialog>
   <footer class="brand"><small data-i18n="brand"></small></footer>
 </body>
 </html>

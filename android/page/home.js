@@ -5,9 +5,11 @@ import { createFocus } from './web/js/core/focus.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { sameCat } from './web/js/core/draft.js';
+import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { createRewards } from './web/js/ui/rewards.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { WORDS as DESKTOP_WORDS } from './desktop-words.js';
@@ -15,7 +17,6 @@ import { createPhone } from './phone.js';
 import { createPicker } from './picker.js';
 import { invoke, openStorage } from './program.js';
 import { startingRules } from './rules.js';
-import { days } from './statistics.js';
 import { WORDS } from './words.js';
 
 const MINUTE = 60_000;
@@ -45,7 +46,9 @@ setCat(cat);
 /* ---------- Tom ---------- */
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const tom = createTom({ place: find('.tom'), head: find('.pet'), look: cat, reducedMotion });
+/** Something he only does when he is touched in the right way. */
+const onMoment = (id) => { if (focus.state().session?.kind !== 'focus') store.add('earned', { id, at: Date.now() }); };
+const tom = createTom({ place: find('.tom'), head: find('.pet'), look: cat, reducedMotion, onMoment });
 listen({ tom, area: find('.scene'), head: find('.pet') });
 
 /* ---------- Statistics ---------- */
@@ -83,6 +86,7 @@ onLanguageChange(showStatistics);
 const maker = createMaker({
   dialog: find('.maker'),
   reducedMotion,
+  level: () => rewards.level,
   onOpen: (open) => tom.rest(open),
   async onSave(next) {
     await store.set('cat', next);
@@ -97,6 +101,30 @@ async function loadCat() {
   setLanguage(getLanguage());
 }
 find('[data-open="maker"]').addEventListener('click', () => maker.open(cat));
+
+/* ---------- Rewards ---------- */
+
+const rewards = createRewards({
+  card: find('.rewards'),
+  dialog: find('.all-rewards'),
+  news: find('.news'),
+  store,
+  cat: () => cat,
+  kinds: ['outfit'],
+  onOpen: (open) => tom.rest(open),
+  async onUse(kind, name, colour) {
+    await store.set('cat', { ...cat, accessory: name, colours: { ...cat.colours, accessory: colour } });
+    await loadCat();
+  },
+});
+let running = null;
+focus.onChange(async ({ session }) => {
+  const ended = running?.id !== session?.id ? running : null;
+  running = session;
+  if (ended?.kind !== 'focus') return;
+  await null; // it is being saved right now
+  rewards.refresh(ended.id);
+});
 
 /* ---------- Timer ---------- */
 
@@ -126,6 +154,7 @@ const timer = createTimer({
     find('[data-open="maker"]').disabled = focusing;
     find('[data-open="note"]').hidden = !focusing;
     maker.setBusy(focusing);
+    rewards.setBusy(focusing);
   },
 });
 
@@ -163,18 +192,18 @@ document.addEventListener('visibilitychange', () => {
 
 // The app calls these.
 window.cameBack = () => phone.load();
-/** The back button: first out of the cat maker. Says whether there was something to close. */
+/** The back button: first out of an open window. Says whether there was something to close. */
 window.goBack = () => {
-  const open = find('.maker').open;
-  if (open) find('[data-maker="close"]').click();
-  return open;
+  const open = find('dialog[open]');
+  open?.querySelector('.maker-close').click();
+  return Boolean(open);
 };
 
 async function load() {
   await loadCat();
   calm.checked = (await settings()).calmTom;
   tom.setCalm(calm.checked);
-  await Promise.all([check(), timer.load(), picker.load(), phone.load(), showStatistics()]);
+  await Promise.all([check(), timer.load(), picker.load(), phone.load(), showStatistics(), rewards.refresh()]);
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));

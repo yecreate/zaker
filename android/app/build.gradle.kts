@@ -9,7 +9,7 @@ val pages = tasks.register<Sync>("pages") {
     into("page") {
         from("../page")
         from("../../desktop/page") {
-            include("picker.js", "statistics.js", "words.js", "home.css")
+            include("picker.js", "words.js", "home.css")
             rename("words.js", "desktop-words.js")
             rename("home.css", "desktop-home.css")
         }

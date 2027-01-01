@@ -3,7 +3,7 @@
 Zaker for phones and tablets, from Android 8. It isn't released yet.
 
 - `page/`: the pages. `tom.html` is Tom over the other apps, `home.html` is Zaker's own screen. They use Tom, the timer
-  and the cat maker from `../web/`, and the app list and statistics from `../desktop/page/`.
+  and the cat maker from `../web/`, and the app list from `../desktop/page/`.
 - `app/`: the small Kotlin program around them, without any library. It does what a page can't.
 
 In `app/src/main/kotlin/`:

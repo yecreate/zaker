@@ -30,7 +30,9 @@ const head = find('.pet');
 const sit = (x = 0, y = 0) => Object.assign(place.style, { left: `${x + size * ROOM.left}px`, top: `${y + size * ROOM.top}px` });
 document.documentElement.style.setProperty('--tom', `${size}px`);
 sit();
-const tom = createTom({ place, head, look: cat, restful: {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)') });
+/** Something he only does when he is touched in the right way. */
+const onMoment = (id) => { if (focus.state().session?.kind !== 'focus') store.add('earned', { id, at: Date.now() }); };
+const tom = createTom({ place, head, look: cat, restful: {}, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'), onMoment });
 setCat(cat);
 listen({ tom, area, head, typing: false });
 
@@ -68,7 +70,7 @@ async function follow() {
         if (!covering) continue;
         document.body.classList.add('covered');
         blocked.hidden = false;
-        tom.setDistraction({ button: blocked.querySelector('.away'), onTap: () => invoke('tap') });
+        tom.setDistraction({ button: blocked.querySelector('.away'), onTap });
       } else {
         tom.setDistraction(null);
         document.body.classList.remove('covered');
@@ -82,6 +84,10 @@ async function follow() {
   } finally {
     busy = false;
   }
+}
+function onTap() {
+  invoke('tap');
+  focus.stepIn(); // only how often, never which app
 }
 window.cover = (about) => { covering = about; follow(); };
 window.uncover = () => { covering = null; follow(); };

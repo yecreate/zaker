@@ -14,6 +14,8 @@ private const val FORMAT = 1
  */
 data class Session(
     val id: String, val kind: String, val demo: Boolean, val startedAt: Long, val endsAt: Long, val seenAt: Long,
+    /** How often the cat had to step in. */
+    val stepIns: Int = 0,
 ) {
     val isFocus get() = kind == "focus"
     val list get() = if (demo) "demo" else "history"
@@ -28,7 +30,7 @@ data class Session(
 
     fun record(now: Long): String = pack(
         JSONObject().put("id", id).put("kind", kind).put("demo", demo)
-            .put("startedAt", startedAt).put("endsAt", endsAt).put("seenAt", seenAt), now,
+            .put("startedAt", startedAt).put("endsAt", endsAt).put("seenAt", seenAt).counted(), now,
     )
 
     /** How it ended, for the history. Leaving before the end without the page is always the emergency exit. */
@@ -39,9 +41,11 @@ data class Session(
         return pack(
             JSONObject().put("id", id).put("startedAt", session.startedAt).put("endedAt", endedAt)
                 .put("outcome", if (over) "finished" else "emergency")
-                .put("day", Instant.ofEpochMilli(endedAt).atZone(zone).toLocalDate().toString()), now,
+                .put("day", Instant.ofEpochMilli(endedAt).atZone(zone).toLocalDate().toString()).counted(), now,
         )
     }
+
+    private fun JSONObject.counted() = apply { if (stepIns > 0) put("stepIns", stepIns) }
 
     companion object {
         private fun pack(data: JSONObject, now: Long) =
@@ -55,7 +59,7 @@ data class Session(
             val data = saved.getJSONObject("data")
             Session(
                 data.getString("id"), data.getString("kind"), data.optBoolean("demo"),
-                data.getLong("startedAt"), data.getLong("endsAt"), data.getLong("seenAt"),
+                data.getLong("startedAt"), data.getLong("endsAt"), data.getLong("seenAt"), data.optInt("stepIns"),
             ).takeIf { saved.getInt("version") == FORMAT && it.kind in listOf("focus", "break") && it.endsAt > it.startedAt }
         } catch (_: JSONException) {
             null
