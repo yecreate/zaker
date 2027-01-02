@@ -441,5 +441,5 @@ export function tailFrame(look, state, set, detail) {
     if (covered) set(`${name}Cover`, 'd', cover);
   }
   set('tailStripes', 'transform', `translate(${number(x - restX - 2 * formOf(look).hips)} ${number(y - restY)})`);
-  set('tailStripes', 'opacity', look.tail === 'thick' ? number(ramp(around, 0.85, 1)) : '0');
+  set('tailStripes', 'opacity', look.tail === 'thick' ? number(ramp(around, 0.985, 1)) : '0');
 }

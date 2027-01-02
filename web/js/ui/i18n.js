@@ -6,6 +6,11 @@ const languages = {
   ar: { strings: ar, dir: 'rtl' },
 };
 
+/** More texts, for a version of Zaker that has more to say: { en, ar }. */
+export function addWords(more) {
+  for (const [code, words] of Object.entries(more)) languages[code].strings = { ...languages[code].strings, ...words };
+}
+
 let current = 'en';
 let catNow = { name: '', gender: 'he' };
 const listeners = new Set();

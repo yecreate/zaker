@@ -1,0 +1,65 @@
+# Builds the Linux app when something in it changes. The result can be downloaded from the run.
+# It can only read the code.
+name: Desktop app
+
+on:
+  push:
+    paths: [desktop/**, web/**, .github/workflows/desktop.yml]
+  pull_request:
+    paths: [desktop/**, web/**, .github/workflows/desktop.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    # The oldest system it has to run on: Linux Mint 22 is made from Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop/app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            xvfb xfwm4 dbus-x11 wmctrl x11-utils python3-gi gir1.2-gtk-3.0 imagemagick
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/app
+      - run: ../stage.sh --measure
+      - run: cargo clippy --release --features measure -- -D warnings
+      - run: cargo test --release --features measure
+      - run: cargo build --release --features measure
+      - run: ls -l target/release/zaker && ldd target/release/zaker | grep -i "xdo\|not found" || true
+      - run: ../tests/pretend-desktop.sh ../tests/windows.py target/release/zaker
+        timeout-minutes: 4
+        env:
+          PICTURE: ${{ github.workspace }}/desktop/app/target/screen.png
+      - uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: zaker-measure
+          retention-days: 14
+          path: |
+            desktop/app/target/release/zaker
+            desktop/app/target/screen.png
+            desktop/app/Cargo.lock
+      # The package people install, without the measuring part.
+      - run: |
+          ../stage.sh
+          npx --yes @tauri-apps/cli@2.13.1 build --bundles deb
+          dpkg-deb --info target/release/bundle/deb/*.deb
+          dpkg-deb --contents target/release/bundle/deb/*.deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zaker-deb
+          retention-days: 14
+          path: desktop/app/target/release/bundle/deb/*.deb

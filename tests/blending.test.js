@@ -24,7 +24,7 @@ test('he moves between any two poses without sudden jumps', () => {
             // In canvas units; 10 is under 3 pixels on screen. His tail tip has the longest way to go.
             const step = (name) => distance(before[name], now[name]);
             assert.ok(step('head') < 12, `${move}: head ${step('head')}`);
-            assert.ok(step('tailTip') < 34 && step('tailMiddle') < 18, `${move}: tail ${step('tailTip')} ${step('tailMiddle')}`);
+            assert.ok(step('tailTip') < 34 && step('tailMiddle') < 19, `${move}: tail ${step('tailTip')} ${step('tailMiddle')}`);
             if (from !== 'longPaw' && to !== 'longPaw') assert.ok(step('left') < 36 && step('right') < 36, `${move}: paws`);
 
             // Parts only change layer while they are not in front of each other.

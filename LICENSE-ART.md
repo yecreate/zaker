@@ -22,6 +22,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
 | `web/images/social-preview.png` | Link preview banner with Tom |
+| `desktop/app/icons/icon.png`, `icon-512.png` and `tray.png` | His head, as the icon of the desktop app |
 
 ## Files where only a part is reserved
 
@@ -30,6 +31,7 @@ The rest of each file is under the MIT licence.
 | File | Reserved part |
 |---|---|
 | `web/js/cat/animate.js` | His own movements and habits |
+| `web/js/cat/habits.js` | His own habits |
 | `web/js/cat/long-paw.js` | The shape and movement of his long paw |
 | `web/js/cat/rig.js` | How his drawing is put together |
 | `web/js/core/areas.js` | How he feels about being touched in each place |

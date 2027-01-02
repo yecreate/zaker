@@ -1,0 +1,11 @@
+/* Tom in his own see-through window. Nothing here changes how he looks. */
+@font-face { font-family: "Inter"; src: url("web/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+
+:root { --tom: 190px; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+.scene { position: fixed; inset: 0; }
+
+/* The room around him is also in app/src/tom.rs. */
+.tom { position: absolute; left: 40px; bottom: 54px; width: 203px; height: var(--tom); }
+.pet { position: absolute; top: 0; left: 0; width: 84px; height: 80px; padding: 0; border: 0; background: none; outline: none; }
+.on-tom, .on-tom * { cursor: grab; }

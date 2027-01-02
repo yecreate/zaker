@@ -5,13 +5,13 @@ import { advance, letGo, quitTimeLeft, startHold } from './quit.js';
 import { createSession, followClock, isOver, timeLeft } from './session.js';
 import { demoProgress, historyEntry, protection, streak } from './streak.js';
 
-const SAVE_CLOCK_EVERY = 5000;
 /** Demo sessions have a list of their own, so they can never count for real. */
 export const listFor = (session) => (session.demo ? 'demo' : 'history');
 
 /** now is the clock on the wall; tick only counts forward and cannot be set. */
 export function createFocus({
   store, now = Date.now, tick = () => performance.now(), newId = () => crypto.randomUUID(),
+  saveClockEvery = 5000,
 }) {
   let session = null;
   let quit = null;
@@ -63,7 +63,7 @@ export function createFocus({
     if (saved.id === session?.id) quit = advance(quit, tick());
     else quit = null;
     if (quit?.stage === 'done') return end(current, 'quit', time);
-    if (time < saved.seenAt || time - saved.seenAt >= SAVE_CLOCK_EVERY) store.set('session', current).catch(() => {});
+    if (time < saved.seenAt || time - saved.seenAt >= saveClockEvery) store.set('session', current).catch(() => {});
     return show(current);
   }
 

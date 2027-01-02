@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.2.0 (not released yet)
+
+Zaker as an app for Linux Mint and other Linux desktops with X11. Tom sits on your real windows, and blocking is real.
+
+### New
+
+- Tom sits on the window in front, follows it, and hides over full-screen windows. Hold him and pull to put him somewhere else.
+- He types along wherever you type. The app only knows that a key was pressed, never which one.
+- During focus he minimises the apps you chose, so no work is lost. An app that uses the microphone is left alone.
+- A menu in the panel, and with the right mouse button on Tom.
+- A window with the timer, the cat maker, your focus time and the settings.
+- A session goes on after a restart, and Zaker can start with the computer.
+- He goes to and from the edge without his tail being cut off, on the website too.
+
+### Good to know
+
+- Websites are not blocked yet. That comes with the browser extension.
+- Wayland is not supported yet.
+
 ## v0.1.0 (2026-12-29)
 
 The first version: a preview of Zaker that runs in the browser. **Blocking is simulated:** it works on a pretend desktop inside the page, and cannot see or close your real apps, sites or tabs.
