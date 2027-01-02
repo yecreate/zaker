@@ -219,6 +219,7 @@ export default {
   roomStudy: 'Study room',
   roomBalcony: 'Balcony on the Nile',
   roomCafe: 'Café',
+  onlyTrying: 'Just trying it on. Level {level} unlocks it, and until then it isn’t saved.',
   codeLocked: 'There it is, without the outfit, because you haven’t unlocked that yet. Save to keep it.',
   achievements: 'Achievements',
   earnedOn: 'Since {date}',

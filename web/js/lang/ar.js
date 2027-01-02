@@ -220,6 +220,7 @@ export default {
   roomStudy: 'أوضة المذاكرة',
   roomBalcony: 'بلكونة على النيل',
   roomCafe: 'كافيه',
+  onlyTrying: 'دي تجربة بس. اللبس ده بيتفتح في المستوى {level}، ولحد وقتها مش بيتحفظ.',
   codeLocked: 'القط ظهر من غير اللبس، عشان اللبس ده لسه مقفول. الحفظ بيثبّته.',
   achievements: 'الإنجازات',
   earnedOn: 'من {date}',

@@ -17,7 +17,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 | Nose, inner ears | Any colour. |
 | Ears | Pointed, rounded or folded. |
 | Tail | Thick (Tom's), slim or short. |
-| Accessory | None, bell collar, scarf, headphones or beanie, in any colour. One at a time. Bow tie, glasses, tarboosh, graduation cap and crown are unlocked by levels. |
+| Accessory | None, bell collar, scarf, headphones or beanie, in any colour. One at a time. Bow tie, glasses, tarboosh, graduation cap and crown are unlocked by levels. Until then they can be tried on in the preview, but not saved. |
 
 - Markings are drawn for the front, the back and lying down. On the legs, the tail and the long paw they bend along. When he turns, body and head markings go around him, and front and back meet at his side.
 - **Dark fur:** the outline, mouth, closed eyes and whiskers get lighter by themselves, based on the fur right behind them. Pure black becomes a very dark grey. Tests check the contrast on light and dark backgrounds.

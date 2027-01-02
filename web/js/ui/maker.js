@@ -87,7 +87,7 @@ const PAGE = `
       ${group('colourEye', `${colour('eye')}<div class="chips"><label class="chip"><input type="checkbox" data-maker="twoEyes">${words('twoEyes')}</label></div>${colour('otherEye')}`)}
       ${group('details', colour('nose') + colour('innerEar'))}
       ${choice('ears')}${choice('tail')}
-      ${choice('accessory')}${group('colourAccessory', colour('accessory'), 'data-if="accessory"')}
+      ${choice('accessory')}<p class="hint locked-note" data-maker="lockedNote" role="status"></p>${group('colourAccessory', colour('accessory'), 'data-if="accessory"')}
       ${group('photo', `<p class="hint" data-i18n="photoPrivate"></p>
         <label class="file"><input type="file" accept="image/*" data-maker="file">${words('photoChoose')}</label>
         <p class="hint problem" data-maker="photoNote" role="status"></p>
@@ -115,11 +115,13 @@ const PAGE = `
 
 /**
  * dialog is an empty <dialog>. onOpen(whether) lets the desktop rest, onSave gets the
- * new cat, and level() says which outfits are unlocked.
+ * new cat, and level() says which outfits are unlocked. The others can be tried on, but
+ * they never become part of the design.
  */
 export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () => 1 }) {
   let draft;
   let shown; // the design in the preview
+  let trying; // a locked outfit he only wears in the preview
   let tom;
   let photo;
   let busy = false;
@@ -151,9 +153,12 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
     for (const input of all('[data-part-choice="accessory"]')) {
       const needs = levelFor('outfit', input.value);
       // What he wears already can stay, also when it was unlocked on another device.
-      input.disabled = needs > level() && input.value !== cat.accessory;
-      input.parentElement.querySelector('small').textContent = input.disabled ? t('level', { level: needs }) : '';
+      const locked = needs > level() && input.value !== cat.accessory;
+      input.parentElement.classList.toggle('locked', locked);
+      input.parentElement.querySelector('small').textContent = locked ? t('level', { level: needs }) : '';
+      input.checked = input.value === (trying ?? cat.accessory);
     }
+    part('lockedNote').textContent = trying ? t('onlyTrying', { level: levelFor('outfit', trying) }) : '';
     for (const input of all('[data-part-toggle]')) input.checked = cat[input.dataset.partToggle];
     const { gender, name, ...look } = cat;
     for (const button of all('[data-ready]')) {
@@ -176,7 +181,7 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
       box.querySelector('[data-any]').classList.toggle('chosen', !natural);
     }
     find('[data-if="layout"]').hidden = !WITH_LAYOUTS.includes(cat.pattern);
-    find('[data-if="accessory"]').hidden = cat.accessory === 'none';
+    find('[data-if="accessory"]').hidden = cat.accessory === 'none' || Boolean(trying);
     part('twoEyes').checked = visible.otherEye;
     const second = find('[data-photo-for="second"]');
     second.hidden = !visible.second;
@@ -191,7 +196,8 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
   }
   /** Draw the new design, at most once per frame while a colour is being dragged. */
   function show() {
-    const { cat } = draft;
+    const cat = trying
+      ? { ...draft.cat, accessory: trying, colours: { ...draft.cat.colours, accessory: OWN_COLOURS[trying] } } : draft.cat;
     if (shown && sameCat({ ...shown, name: '', gender: 'he' }, { ...cat, name: '', gender: 'he' })) return;
     shown = cat;
     tom.setLook(cat);
@@ -241,6 +247,7 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
     },
     turn: () => tom.turnAround(),
     undo() {
+      trying = undefined;
       draft.undo();
       update();
     },
@@ -252,6 +259,7 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
   };
   /** Take over a whole design, so no colour of the old one stays behind. */
   function replace(next) {
+    trying = undefined;
     draft.settle();
     draft.change(next);
     draft.settle();
@@ -292,6 +300,12 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
     dialog.addEventListener('input', ({ target }) => {
       const { partChoice, partToggle, any, maker } = target.dataset;
       if (partChoice === 'accessory') {
+        trying = undefined;
+        if (levelFor('outfit', target.value) > level() && target.value !== draft.cat.accessory) {
+          trying = target.value;
+          update();
+          return;
+        }
         const now = draft.cat.colours.accessory;
         const chosen = now && !Object.values(OWN_COLOURS).includes(now) ? now : undefined;
         change({ accessory: target.value, colours: { accessory: chosen ?? OWN_COLOURS[target.value] } });
@@ -337,6 +351,7 @@ export function createMaker({ dialog, reducedMotion, onOpen, onSave, level = () 
       if (!kept) draft = createDraft(saved);
       kept = false;
       leaving = false;
+      trying = undefined;
       if (!tom) build();
       translate(dialog);
       for (const box of all('[data-colour]')) {
