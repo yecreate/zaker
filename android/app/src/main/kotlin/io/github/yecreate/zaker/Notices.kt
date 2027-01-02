@@ -15,6 +15,7 @@ import java.util.Locale
 object Notices {
     const val SESSION = 1
     private const val ENDED = 2
+    private const val SOON = 60_000L
 
     /** The texts in the language that was chosen in Zaker. */
     fun words(context: Context): Context {
@@ -46,7 +47,8 @@ object Notices {
         return Notification.Builder(context, channel(context, "session", R.string.channel_session, NotificationManager.IMPORTANCE_LOW)).run {
             setSmallIcon(R.drawable.cat)
             setColor(context.getColor(R.color.olive))
-            setContentTitle(words.getString(if (session == null) R.string.app_name else if (session.isFocus) R.string.focusing else R.string.on_break))
+            setContentTitle(words.getString(if (session == null) R.string.app_name else if (session.isFocus) R.string.focusing else if (session.isLongBreak) R.string.on_long_break else R.string.on_break))
+            if (session != null && session.round > 0) setContentText(words.getString(R.string.round_of, session.round, session.rounds))
             setContentIntent(open(context))
             setOngoing(true)
             setOnlyAlertOnce(true)
@@ -68,12 +70,25 @@ object Notices {
     fun update(context: Context, session: Session?) = manager(context).notify(SESSION, session(context, session))
 
     fun ended(context: Context, session: Session) {
-        val text = if (!session.isFocus) R.string.break_over else if (session.demo) R.string.demo_over else R.string.focus_over
+        val rest = session.breakAfter(System.currentTimeMillis())
+        say(context, when {
+            !session.isFocus -> R.string.break_over
+            rest != null -> if (rest.isLongBreak) R.string.set_over else R.string.round_over
+            session.demo -> R.string.demo_over
+            else -> R.string.focus_over
+        })
+    }
+
+    fun breakEnding(context: Context) = say(context, R.string.break_ending, SOON)
+
+    /** lasts is for what soon isn't true any more. */
+    private fun say(context: Context, text: Int, lasts: Long = 0) {
         manager(context).notify(
             ENDED,
             Notification.Builder(context, channel(context, "ended", R.string.channel_ended, NotificationManager.IMPORTANCE_HIGH))
                 .setSmallIcon(R.drawable.cat).setColor(context.getColor(R.color.olive)).setContentTitle(words(context).getString(text))
-                .setContentIntent(open(context)).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER).build(),
+                .setContentIntent(open(context)).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
+                .apply { if (lasts > 0) setTimeoutAfter(lasts) }.build(),
         )
     }
 }

@@ -35,6 +35,7 @@ const names = {
   licking: 'Licking',
   sleeping: 'Sleeping',
   tapStare: 'Tap stare',
+  stretching: 'Stretching',
 };
 const backgrounds = ['white', 'dark', 'orange'];
 

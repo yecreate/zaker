@@ -31,6 +31,7 @@ class Zaker : Application() {
         const val HISTORY = "zaker:history:"
         const val SETTINGS = "zaker:settings"
         const val RULES = "zaker:rules"
+        const val TASKS = "zaker:tasks"
         const val CAT = "zaker:cat"
     }
 }

@@ -1,7 +1,7 @@
 // Brings Tom to life. He moves like a calm, heavy, unimpressed tomcat: slow
 // blinks, small ear flicks, a lazy tail, and nothing that bounces.
 // There is no page code here: step() takes what is going on and calls draw().
-import { createHabits } from './habits.js';
+import { createHabits, createWork } from './habits.js';
 import { onCanvas } from './head.js';
 import { createReach } from './long-paw.js';
 import { createMarks } from './marks.js';
@@ -20,7 +20,7 @@ const SPEEDS = {
   left: 6.5, right: 6.5, lift: 26, thighs: 6, hind: 3.6, curl: 2.8, sink: 3.2,
   tailBase: 2.6, tailSteps: 2.6, wrap: 2.5,
   headTurn: 2.4, bodyTurn: 2.2, tailTurn: 2.4, cross: 12, whiskers: 14, feet: 3, lean: 2.8,
-  keyboard: 9, fish: 6, tap: 5, washing: 3.4, swinging: 1.6, breathing: 1.5,
+  keyboard: 9, fish: 6, tap: 5, washing: 3.4, stretch: 2.4, swinging: 1.6, breathing: 1.5,
 };
 const TAIL = [3.4, 2]; // at the base and at the tip, which follows later
 const OPENING_EYES = 2.4; // slowly, unless something needs his attention
@@ -31,8 +31,8 @@ const NOTICING = 0.4; // eyes wide and ears up, before the glare
 const PAW_SETTLES = 0.32; // seconds after the last key
 
 // Poses where he can turn his back on you, and poses where he watches the mouse.
-const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
-const WATCHES = { sitting: 1, hanging: 1, typing: 0.5 };
+const CALM = ['sitting', 'hanging', 'licking', 'sleeping', 'working'];
+const WATCHES = { sitting: 1, hanging: 1, typing: 0.5, working: 0.5 };
 const FISH_FITS = ['sitting', 'glare', 'hanging', 'typing'];
 
 /** Which way he looks for a point on his canvas. */
@@ -60,11 +60,14 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
   let settling = false;
   let tailSpeeds;
   let lickingPaw;
-  let standingPaw;
+  let standingPaws;
+  let stretchedPaws;
   const prepare = () => {
     tailSpeeds = state.tailAngles.map((_, i, all) => mix(...TAIL, i / all.length));
     lickingPaw = pose('licking', look).left.line;
-    standingPaw = pose('sitting', look).left.line;
+    const pawsIn = (name) => ['left', 'right'].map((side) => pose(name, look)[side].line);
+    standingPaws = pawsIn('sitting');
+    stretchedPaws = pawsIn('stretching');
   };
   prepare();
   let doing = 'sitting';
@@ -75,10 +78,18 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
   let strikes = 0;
   let struckAt = -9;
   let lift = [0, 0];
+  const work = createWork({ restful, random });
   let distracted = 0; // from 0 to 1, no blinking by habit while he reacts
   let quicker = {}; // speeds that being touched asks for
   let markedAt; // where he was touched last
   let wanted = {}; // marks that being touched asks for
+
+  const atKeys = () => mood === 'typing' || mood === 'working';
+  function strike() {
+    strikes += 1;
+    lift = strikes % 2 ? [1, 0] : [0, 1];
+    struckAt = time;
+  }
 
   /** How far a habit is, at from 0 to 1, or undefined when it isn't happening. */
   const progress = (name) => habits.progress(name, time, state.closed > 0.5);
@@ -90,8 +101,8 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
 
   /** He only turns around while he sits, and faces forward for everything he has to do. */
   function facing({ away }, name) {
-    const upright = state.curl < 0.05 && state.sink < 8 && state.hind < 0.05 && state.washing < 0.05;
-    if (away && CALM.includes(name)) return upright ? 'away' : 'sitting';
+    const upright = state.curl < 0.05 && state.sink < 8 && state.hind < 0.05 && state.washing < 0.05 && state.stretch < 0.05;
+    if (away && CALM.includes(mood === 'working' ? mood : name)) return upright ? 'away' : 'sitting';
     if (state.bodyTurn > 0.1 && name !== 'glare') return 'sitting';
     return name;
   }
@@ -125,22 +136,22 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     } else if (goal.sink === 0 && state.sink > 10) {
       // First straight up, exactly as he hung there, and only then into the next pose.
       const { tailBase, tailAngles, tailSteps, tailTurn, wrap } = hangs;
-      const { left, right, head, tilt, curl, hind, breathing, washing, thighs } = pose('sitting', look);
-      Object.assign(goal, { tailBase, tailAngles, tailSteps, tailTurn, wrap, left, right, head, tilt, curl, hind, breathing, washing, thighs });
+      const { left, right, head, tilt, curl, hind, breathing, washing, stretch, thighs } = pose('sitting', look);
+      Object.assign(goal, { tailBase, tailAngles, tailSteps, tailTurn, wrap, left, right, head, tilt, curl, hind, breathing, washing, stretch, thighs });
     }
   }
 
   /** The pose he is heading for, before habits. */
   function target(scene) {
     const { session, lookAt, reaction, petting, still = false } = scene;
-    const shown = facing(scene, mood === 'longPaw' ? 'glare' : mood); // reachOut() draws the paw
+    const shown = facing(scene, { longPaw: 'glare', working: 'typing' }[mood] ?? mood); // reachOut() draws the paw
     doing = shown;
     const goal = { ...pose(shown, look) };
     turnInOrder(goal, still);
     slideInOrder(goal, still);
     if (session && FISH_FITS.includes(shown)) goal.fish = 1;
 
-    if (mood === 'typing') {
+    if (shown === 'typing') {
       goal.lift = time - struckAt < PAW_SETTLES ? lift : [0, 0];
     } else if (shown === 'licking' && !still && !reaction && !petting) {
       const lick = time % 7 < 5.6 ? 0.5 - 0.5 * cos((time % 7) * PI * 2 * 0.89) : 0;
@@ -149,8 +160,13 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     }
 
     // The paw he washes swings up to his mouth, and down again before anything else.
-    if (state.washing > 0.02) goal.left = { ...goal.left, line: swingLimb(standingPaw, lickingPaw, state.washing), stand: 0, over: 1 };
+    if (state.washing > 0.02) goal.left = { ...goal.left, line: swingLimb(standingPaws[0], lickingPaw, state.washing), stand: 0, over: 1 };
     else if (shown === 'licking') goal.left = pose('sitting', look).left;
+    // So do both paws for a stretch.
+    ['left', 'right'].forEach((side, i) => {
+      if (state.stretch > 0.02) goal[side] = { ...goal[side], line: swingLimb(standingPaws[i], stretchedPaws[i], state.stretch), stand: 0, over: 1 };
+      else if (shown === 'stretching') goal[side] = pose('sitting', look)[side];
+    });
 
     if (lookAt && shown !== 'away' && state.headTurn < 0.3) {
       const way = towards(lookAt, eyesAt());
@@ -216,9 +232,10 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     if (quicker[name]) return quicker[name];
     if (name === 'tailAngles') return tailSpeeds;
     if (!CALM.includes(mood) && (name === 'headTurn' || name === 'bodyTurn')) return TURNS_FOR_WORK;
-    if (name === reaching || (name === 'left' && state.washing > 0.02)) return REACHING;
+    const swings = (name === 'left' && state.washing > 0.02) || ((name === 'left' || name === 'right') && state.stretch > 0.02);
+    if (name === reaching || swings) return REACHING;
     if (name === 'closed' && opening) return OPENING_EYES;
-    if (mood === 'typing' && (name === 'left' || name === 'right')) return 13;
+    if (atKeys() && (name === 'left' || name === 'right')) return 13;
     return SPEEDS[name];
   };
 
@@ -293,11 +310,7 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
     /** Whether he is on his way to another pose. */
     get settling() { return settling; },
     /** A key was pressed. Which one is never known here. */
-    strike() {
-      strikes += 1;
-      lift = strikes % 2 ? [1, 0] : [0, 1];
-      struckAt = time;
-    },
+    strike,
 
     /** Let time pass while nothing moves. */
     rest(seconds) { time += seconds; },
@@ -319,6 +332,7 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
       }
       if (!reach && mood === 'longPaw' && scene.button && (scene.still || state.bodyTurn < 0.1)) reach = createReach(scene.button, { still: scene.still });
 
+      if (mood === 'working' && !scene.still && !scene.reaction && !scene.petting && work.strikes(time)) strike();
       const reaching = reach?.side;
       const goal = reach ? reachOut(target({ ...scene, lookAt: undefined }), dt, scene) : target(scene);
 
@@ -334,9 +348,10 @@ export function createAnimator({ look, draw, random = Math.random, restful = fal
       draw({ ...alive(dt, Boolean(scene.reaction || scene.petting)), ...floating });
 
       settling = moving;
-      const busy = state.tap > 0.001 || state.washing > 0.001 || mood === 'typing';
+      const busy = state.tap > 0.001 || state.washing > 0.001 || mood === 'typing' || (mood === 'working' && time - struckAt < 2 * PAW_SETTLES);
       if (moving || marks.any || scene.reaction || scene.petting || reach || busy) return 0;
-      return habits.wait(time, state);
+      const resting = habits.wait(time, state);
+      return mood === 'working' ? Math.min(resting, work.wait(time)) : resting;
     },
   };
 }

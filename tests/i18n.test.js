@@ -33,7 +33,7 @@ test('every key used in the page exists', () => {
   const html = read('index.html') + read('js/ui/apps.js');
   const keys = [...html.matchAll(/data-i18n(?:-label|-placeholder)?="(\w+)"/g)].map((m) => m[1]);
   assert.ok(keys.length > 0);
-  keys.push(...['desktop', 'timer', 'blocking', 'main'].flatMap((name) => (
+  keys.push(...['desktop', 'timer', 'subjects', 'blocking', 'main'].flatMap((name) => (
     [...read(name === 'main' ? 'js/main.js' : `js/ui/${name}.js`).matchAll(/\b(?:t|say)\('(\w+)'/g)].map((m) => m[1])
   )), ...APPS.map(({ name }) => name));
   for (const key of keys) assert.ok(Object.hasOwn(en, key), key);

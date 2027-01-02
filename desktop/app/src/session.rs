@@ -31,6 +31,9 @@ pub struct Session {
     seen_at: f64,
     /// How often Tom had to step in, when the page counts that.
     step_ins: Option<u32>,
+    /// Which round of a set it is, and what is studied.
+    round: Option<u32>,
+    subject: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -43,6 +46,10 @@ struct Entry {
     day: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     step_ins: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    round: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    subject: Option<String>,
 }
 
 /// Milliseconds since 1970, like in the page.
@@ -94,6 +101,8 @@ impl Session {
             outcome: if over { "finished" } else { "emergency" },
             day: day(ended_at),
             step_ins: session.step_ins,
+            round: session.round,
+            subject: session.subject,
         }
     }
 }
@@ -157,6 +166,14 @@ mod tests {
     fn a_session_that_was_over_is_finished() {
         let entry = read(TEXT).unwrap().end(9_000_000.);
         assert_eq!((entry.outcome, entry.ended_at), ("finished", 2_500_000.));
+    }
+
+    #[test]
+    fn the_history_remembers_the_round() {
+        let text = TEXT.replace("\"demo\"", "\"round\":2,\"rounds\":4,\"rest\":300000,\"subject\":\"Physics\",\"demo\"");
+        let entry = json!(read(&text).unwrap().end(1_300_000.));
+        assert_eq!((&entry["round"], &entry["subject"]), (&json!(2), &json!("Physics")));
+        assert!(json!(read(TEXT).unwrap().end(1_300_000.)).get("round").is_none());
     }
 
     #[test]

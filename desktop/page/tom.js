@@ -5,6 +5,7 @@ import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
 import { keepProblems } from './web/js/core/problems.js';
+import { breakFor, isLong, warnsAt } from './web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
@@ -104,20 +105,21 @@ window.chosen = (name, on) => {
   if (name === 'pause') {
     hidden = on;
     fillMenu(focus.state());
-  } else if (name === 'focus') focus.start('focus', settings.focusMinutes * MINUTE);
+  } else if (name === 'focus') focus.startRound();
   else if (name === 'rest' && focus.state().session) focus.skipBreak();
-  else if (name === 'rest') focus.start('break', settings.breakMinutes * MINUTE);
+  else if (name === 'rest') focus.startBreak();
   keepTime();
 };
 
 /* ---------- Sessions ---------- */
 
 let before = null;
+let warned = null; // the break that was said to be almost over
 focus.onChange((state) => {
   const { session, timeLeft } = state;
   tom.setTime(clock(session ? timeLeft : settings.focusMinutes * MINUTE));
   tom.setSession(session?.kind === 'focus');
-  tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
+  tom.setBreak(breakFor(session, Date.now()));
   fillMenu(state);
   browser.show({ session, cat, settings });
   if (before && before.id !== session?.id) ended(before);
@@ -125,13 +127,20 @@ focus.onChange((state) => {
     guard.look();
     if (session) setTimeout(keepTime, 1000);
   }
+  if (Date.now() >= (warnsAt(session ?? {}) ?? Infinity) && warned !== session.id) {
+    warned = session.id;
+    invoke('notify', { text: t('breakEnding') });
+  }
   before = session;
 });
 
 /** Say that the time is over, but not when someone chose to stop. */
 async function ended(session) {
   if (Date.now() < session.endsAt) return;
-  invoke('notify', { text: t(session.kind === 'break' ? 'breakOver' : session.demo ? 'demoFinished' : 'finished') });
+  const { session: rest } = focus.state();
+  let text = t(session.kind === 'break' ? 'breakOver' : session.demo ? 'demoFinished' : 'finished');
+  if (session.kind === 'focus' && rest?.kind === 'break') text = t(isLong(rest) ? 'setDone' : 'roundDone', { round: rest.round, rounds: rest.rounds });
+  invoke('notify', { text });
 }
 
 let beat = 0;

@@ -1,10 +1,12 @@
 // One account on several devices, with a stand-in for the server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSync, link, unlink } from '../web/js/cloud/sync.js';
+import { createSync, keepsFirst, link, unlink } from '../web/js/cloud/sync.js';
 import { TOM } from '../web/js/core/cat-config.js';
 import { createFocus } from '../web/js/core/focus.js';
+import { breakId } from '../web/js/core/rounds.js';
 import { createStore, RECORDS } from '../web/js/core/store.js';
+import { addTask, NO_TASKS, openTasks } from '../web/js/core/tasks.js';
 import { createServer, mark } from './fake-cloud.js';
 import { createComputer, DAY, HOUR, MINUTE, SECOND } from './helpers.js';
 
@@ -368,4 +370,56 @@ test('what was earned stays earned since the first time, and the highest level w
     assert.deepEqual(await store.list('earned'), [{ id: 'first', at: clock.time - HOUR }]);
     assert.equal((await store.get('rewards')).seenLevel, 5);
   }
+});
+
+test('the break after a focus is one break on every device, and skipping it skips it everywhere', async () => {
+  const { device, pass, server } = world();
+  const [laptop, phone] = [await device('linux'), await device('android')];
+  const { id } = await laptop.focus.startRound();
+  await settle();
+  assert.equal(phone.session().round, 1);
+  await pass(25 * MINUTE);
+  for (const one of [laptop, phone]) {
+    assert.deepEqual([one.session().kind, one.session().id, one.session().round], ['break', breakId(id), 1]);
+  }
+  const { writes } = server;
+  await pass(MINUTE);
+  assert.equal(server.writes, writes, 'and then it is quiet');
+  await phone.focus.skipBreak();
+  await settle();
+  await pass(MINUTE);
+  for (const one of [laptop, phone]) {
+    assert.equal(one.session(), null);
+    assert.equal((await one.focus.plan()).round, 2);
+    assert.equal((await one.history()).length, 1);
+  }
+});
+
+test('a device that is a little late follows the break, instead of bringing the focus back', () => {
+  const focus = { id: crypto.randomUUID(), kind: 'focus', startedAt: 1 };
+  const rest = { id: breakId(focus.id), kind: 'break', startedAt: 5 };
+  assert.equal(keepsFirst(rest, focus), true);
+  assert.equal(keepsFirst(focus, rest), false);
+  assert.equal(keepsFirst({ ...rest, id: crypto.randomUUID() }, focus), false);
+});
+
+test('subjects added apart are kept, and an account with older rules goes on without them', async () => {
+  const { device } = world();
+  const [laptop, phone] = [await device('linux'), await device('android')];
+  const add = async ({ store, computer }, name) => store.set('tasks', addTask(await store.get('tasks') ?? NO_TASKS, { id: name, name, rounds: 2, now: computer.wall }));
+  await phone.online(false);
+  await add(laptop, 'Physics');
+  await add(phone, 'History');
+  await settle();
+  await phone.online(true);
+  for (const { store } of [laptop, phone]) {
+    assert.deepEqual(openTasks(await store.get('tasks')).map(({ name }) => name).sort(), ['History', 'Physics']);
+  }
+  const { transact } = phone.cloud;
+  phone.cloud.transact = (paths, change) => (paths.some((path) => path.endsWith('/tasks'))
+    ? Promise.reject(Object.assign(new Error('refused'), { problem: 'refused' })) : transact(paths, change));
+  await add(phone, 'Maths');
+  await phone.store.set('cat', { ...TOM, name: 'Loz' });
+  await settle();
+  assert.equal((await laptop.store.get('cat')).name, 'Loz');
 });

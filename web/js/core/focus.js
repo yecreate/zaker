@@ -2,8 +2,11 @@
 // Every tab has its own copy, and they agree through the saved session. A session
 // is over as soon as its ID is in the history, whichever tab wrote it.
 import { advance, letGo, quitTimeLeft, startHold } from './quit.js';
+import { breakAfter, planRound } from './rounds.js';
 import { createSession, followClock, isOver, timeLeft } from './session.js';
+import { DEFAULT_SETTINGS } from './settings.js';
 import { demoProgress, freezes, historyEntry, protection, streak } from './streak.js';
+import { currentSubject } from './tasks.js';
 
 /** Demo sessions have a list of their own, so they can never count for real. */
 export const listFor = (session) => (session.demo ? 'demo' : 'history');
@@ -42,8 +45,10 @@ export function createFocus({
   /** The screen changes first and nothing here waits, so nothing can hold it up. */
   async function end(over, outcome, endedAt) {
     ended.add(over.id);
-    show(null);
-    const saving = [store.remove('session', over.id)];
+    // The break starts by itself, where the focus ended. It takes its place, so there is never nothing in between.
+    const next = outcome === 'finished' ? breakAfter(over, now()) : null;
+    show(next);
+    const saving = [next ? store.set('session', next) : store.remove('session', over.id)];
     if (over.kind === 'focus') saving.push(store.add(listFor(over), historyEntry(over, outcome, endedAt)));
     await Promise.allSettled(saving);
   }
@@ -69,6 +74,22 @@ export function createFocus({
 
   const check = () => inTurn(update);
 
+  async function plan({ demo = false } = {}) {
+    const [settings = DEFAULT_SETTINGS, history, tasks] = await Promise.all([
+      store.get('settings'), store.list(demo ? 'demo' : 'history'), store.get('tasks'),
+    ]);
+    return planRound({ settings, history, subject: currentSubject(tasks), now: now(), demo });
+  }
+  async function begin(demo, about) {
+    await update();
+    if (session) return session;
+    const { kind = 'focus', length, ...part } = await about();
+    const next = { ...createSession({ id: newId(), kind, length, demo, now: now() }), ...part };
+    await store.set('session', next);
+    show(next);
+    return next;
+  }
+
   return {
     state,
     onChange(listener) {
@@ -80,14 +101,17 @@ export function createFocus({
     check,
 
     /** Start a session, or join the one that is already running. */
-    start: (kind, length, { demo = false } = {}) => inTurn(async () => {
-      await update();
-      if (session) return session;
-      const next = createSession({ id: newId(), kind, length, demo, now: now() });
-      await store.set('session', next);
-      show(next);
-      return next;
-    }),
+    start: (kind, length, { demo = false } = {}) => inTurn(() => begin(demo, () => ({ kind, length }))),
+
+    /** What the next round would be: { length, round, rounds, rest, subject }. */
+    plan,
+    /** Start the next round of focus. Its break follows by itself. */
+    startRound: ({ demo = false } = {}) => inTurn(() => begin(demo, () => plan({ demo }))),
+    /** A short break that someone wants now. */
+    startBreak: ({ demo = false } = {}) => inTurn(() => begin(demo, async () => {
+      const { breakMinutes } = await store.get('settings') ?? DEFAULT_SETTINGS;
+      return { kind: 'break', length: breakMinutes * (demo ? 1000 : 60_000) };
+    })),
 
     holdQuit() {
       if (session?.kind !== 'focus' || quit) return;

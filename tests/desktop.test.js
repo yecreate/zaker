@@ -33,7 +33,7 @@ test('The focus of the last 7 days', () => {
 
 test('A copy takes the history, settings and cat to another computer', async () => {
   const source = (await readFile(new URL('../desktop/page/move.js', import.meta.url), 'utf8'))
-    .replace('./web/js/core/store.js', new URL('../web/js/core/store.js', import.meta.url).href);
+    .replace(/\.\/web\/js\/core\/(store|tasks)\.js/g, (_, name) => new URL(`../web/js/core/${name}.js`, import.meta.url).href);
   const { pack, unpack } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
   const entry = (id, outcome = 'finished') => ({ id, startedAt: 1, endedAt: 2, outcome, day: '2026-12-31' });
   const open = () => createStore({ storage: new FakeStorage(), events: {} });

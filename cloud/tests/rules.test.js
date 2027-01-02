@@ -43,7 +43,7 @@ before(async () => {
 beforeEach(() => all.clearFirestore());
 after(() => all.cleanup());
 
-const PRIVATE = ['records/rules-linux', 'records/earned', 'records/session', 'records/cat', 'history/2027-01', 'devices/d'];
+const PRIVATE = ['records/tasks', 'records/rules-linux', 'records/earned', 'records/session', 'records/cat', 'history/2027-01', 'devices/d'];
 const sample = (path) => ({
   records: { version: 1, updatedAt: 1, data: {} },
   history: { entries: {} },

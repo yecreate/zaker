@@ -51,6 +51,8 @@ npm run try      # then open http://127.0.0.1:8090/, also in a private window as
 - **A session** is shared as its start and end time. Every device counts down by itself, so it unlocks on time without internet. The times follow the server's clock, so a laptop with a wrong clock ends with the others.
 - **Quitting** is an entry in the history with the session's ID. Every device has the same ID, so the streak is lost once. If one device quit and another one finished, the earliest end counts.
 - **Two sessions that started apart** become one: focus before a break, then the earliest.
+- **The break after a focus** starts on every device by itself, with the same ID, so there is nothing to agree on.
+- **Subjects** are merged one by one: the latest change to each wins, and a removed one stays removed. If the published rules are older than this, subjects stay on the device and everything else goes on syncing.
 - **The cat, settings and block lists:** the latest change wins. Block lists are shared between devices of the same kind, because apps have different names elsewhere. During focus a list can only get stricter, also from another device.
 - **Devices that were removed, and deleted accounts,** can't write anything back. A removed device signs itself out. If it was stolen, changing the password also ends its sign-in on Google's side.
 - **The sign-in** is kept like everything else on the device. On the website, every page under `yecreate.github.io` could read it, so only publish pages there that you trust.

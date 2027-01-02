@@ -1,16 +1,37 @@
-export const DEFAULT_SETTINGS = { focusMinutes: 25, breakMinutes: 5, language: null, calmTom: false, purr: false, bell: false, ambience: 'none' };
+/** The length of everything in a set of rounds, in minutes. */
+export const PRESETS = {
+  classic: { focusMinutes: 25, breakMinutes: 5, longMinutes: 15, rounds: 4 },
+  deep: { focusMinutes: 50, breakMinutes: 10, longMinutes: 20, rounds: 4 },
+  exam: { focusMinutes: 90, breakMinutes: 20, longMinutes: 30, rounds: 2 },
+};
+/** The most of each. The least is 1. */
+export const LIMITS = { focusMinutes: 180, breakMinutes: 60, longMinutes: 60, rounds: 12, goal: 24 };
+/** preset can also be 'own', and own remembers those numbers while another one is in use. goal is rounds a day. */
+export const DEFAULT_SETTINGS = {
+  ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, calmTom: false, purr: false, bell: false, ambience: 'none',
+};
 /** Every sound is off until someone turns it on. */
 export const AMBIENCES = ['none', 'rain', 'waves', 'hum'];
 
-const minutes = (value, most, fallback) => (
-  Number.isInteger(value) && value >= 1 && value <= most ? value : fallback
-);
+const NUMBERS = Object.keys(PRESETS.classic);
+const fits = (name, value) => Number.isInteger(value) && value >= 1 && value <= LIMITS[name];
+const number = (data, name) => (fits(name, data[name]) ? data[name] : DEFAULT_SETTINGS[name]);
+const same = (a, b) => NUMBERS.every((name) => a[name] === b[name]);
+const numbersOf = (data) => Object.fromEntries(NUMBERS.map((name) => [name, number(data, name)]));
 
 export function cleanSettings(data) {
   if (typeof data !== 'object' || data === null) return undefined;
+  // Settings from before there were presets may fit one of them.
+  const older = data.preset === undefined && Object.keys(PRESETS)
+    .find((name) => ['focusMinutes', 'breakMinutes'].every((part) => PRESETS[name][part] === number(data, part)));
+  const wanted = older || data.preset;
+  const numbers = older ? { ...PRESETS[older] } : numbersOf(data);
+  const preset = Object.hasOwn(PRESETS, wanted ?? '') && same(PRESETS[wanted], numbers) ? wanted : 'own';
   return {
-    focusMinutes: minutes(data.focusMinutes, 180, DEFAULT_SETTINGS.focusMinutes),
-    breakMinutes: minutes(data.breakMinutes, 60, DEFAULT_SETTINGS.breakMinutes),
+    ...numbers,
+    preset,
+    own: preset === 'own' ? numbers : data.own ? numbersOf(data.own) : null,
+    goal: number(data, 'goal'),
     language: ['en', 'ar'].includes(data.language) ? data.language : null,
     calmTom: data.calmTom === true,
     purr: data.purr === true,
@@ -18,3 +39,11 @@ export function cleanSettings(data) {
     ambience: AMBIENCES.includes(data.ambience) ? data.ambience : DEFAULT_SETTINGS.ambience,
   };
 }
+
+/** Use a preset, or the numbers someone made before. */
+export const usePreset = (settings, name) => cleanSettings({
+  ...settings, ...(name === 'own' ? settings.own : PRESETS[name]), preset: name,
+});
+/** Change one number. Only the goal doesn't belong to a preset. */
+export const changeNumber = (settings, name, value) => (fits(name, value)
+  ? cleanSettings({ ...settings, [name]: value, ...(name === 'goal' ? {} : { preset: 'own' }) }) : settings);

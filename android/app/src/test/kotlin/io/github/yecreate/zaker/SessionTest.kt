@@ -40,6 +40,34 @@ class SessionTest {
         assertTrue(session.isOver(1_501_000) && !session.isOver(1_500_999))
     }
 
+    private val round = Session.read(text)!!.copy(
+        id = "1a2b3c4d-0000-4000-8000-000000000000", round = 2, rounds = 4, rest = 300_000, subject = "Physics",
+    )
+
+    @Test fun aBreakFollowsByItself() {
+        val rest = round.breakAfter(2_500_000)!!
+        assertEquals(listOf("9a2b3c4d-0000-4000-8000-000000000000", "break", 2_500_000L, 2_800_000L), listOf(rest.id, rest.kind, rest.startedAt, rest.endsAt))
+        assertEquals(2_740_000L, rest.warnsAt)
+        assertEquals(rest, Session.read(rest.record(2_500_000)))
+        assertTrue(!rest.isLongBreak && round.copy(round = 4).breakAfter(2_500_000)!!.isLongBreak)
+        assertNull("it is over too", round.breakAfter(2_800_000))
+        assertNull("without a set there is none", Session.read(text)!!.breakAfter(2_500_000))
+        assertNull(rest.breakAfter(2_700_000))
+        assertNull(round.warnsAt)
+    }
+
+    @Test fun theHistoryRemembersTheRound() {
+        val entry = JSONObject(round.entry(9_000_000, zone)).getJSONObject("data")
+        assertEquals(listOf<Any>(2, "Physics"), listOf(entry.get("round"), entry.get("subject")))
+        assertTrue(!entry.has("rounds") && !entry(9_000_000).has("subject"))
+        assertEquals(round, Session.read(round.record(1)))
+        val quit = round.copy(id = "b", round = 3).entry(1_300_000, zone)
+        assertEquals(3, Session.nextRound(listOf(round.entry(9_000_000, zone), quit, "nonsense", entry(9_000_000).toString()), 4, 3_000_000))
+        assertEquals(1, Session.nextRound(listOf(round.copy(round = 4).entry(9_000_000, zone)), 4, 3_000_000))
+        assertEquals("after hours away", 1, Session.nextRound(listOf(round.entry(9_000_000, zone)), 4, 20_000_000))
+        assertEquals(1, Session.nextRound(emptyList(), 4, 1))
+    }
+
     @Test fun aNewerFormatIsNotTouched() {
         assertNull(Session.read(text.replaceFirst(":1,", ":2,")))
         assertNull(Session.read("nonsense"))

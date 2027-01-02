@@ -4,6 +4,7 @@ import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
 import { keepProblems } from './web/js/core/problems.js';
+import { breakFor } from './web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { sameCat } from './web/js/core/draft.js';
@@ -13,6 +14,7 @@ import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
+import { createSubjects } from './web/js/ui/subjects.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { WORDS as DESKTOP_WORDS } from './desktop-words.js';
@@ -128,6 +130,7 @@ focus.onChange(async ({ session }) => {
   if (ended?.kind !== 'focus') return;
   await null; // it is being saved right now
   rewards.refresh(ended.id);
+  subjects.load();
 });
 
 /* ---------- Timer ---------- */
@@ -141,6 +144,7 @@ function stayAwake(on) {
   invoke('awake', { on });
 }
 const picker = createPicker({ root: find('.blocking'), store, invoke, session: () => focus.state().session });
+const subjects = createSubjects({ root: find('.subjects'), store });
 let busy;
 const timer = createTimer({
   root: find('.timer'),
@@ -150,7 +154,7 @@ const timer = createTimer({
     const focusing = session?.kind === 'focus';
     tom.setTime(time);
     tom.setSession(focusing);
-    tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
+    tom.setBreak(breakFor(session, Date.now()));
     stayAwake(Boolean(quit));
     picker.sessionChanged();
     if (focusing === busy) return;
@@ -159,6 +163,7 @@ const timer = createTimer({
     find('[data-open="note"]').hidden = !focusing;
     maker.setBusy(focusing);
     rewards.setBusy(focusing);
+    subjects.setBusy(focusing);
   },
 });
 
@@ -211,7 +216,7 @@ async function load() {
   await loadCat();
   calm.checked = (await settings()).calmTom;
   tom.setCalm(calm.checked);
-  await Promise.all([check(), timer.load(), picker.load(), phone.load(), showStatistics(), rewards.refresh()]);
+  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), showStatistics(), rewards.refresh()]);
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));

@@ -1,6 +1,6 @@
 // One focus session or break. Times are absolute, so a reload, a sleeping laptop
 // or a new time zone never changes when it ends.
-import { readStepIns } from './streak.js';
+import { readRound, readStepIns } from './streak.js';
 
 export const MAX_LENGTH = 12 * 60 * 60 * 1000;
 const isTime = (value) => Number.isFinite(value) && value > 0;
@@ -14,11 +14,13 @@ export function createSession({ id, kind = 'focus', length, now, demo = false })
 
 /** Return the saved session if it makes sense, otherwise undefined. */
 export function readSession(data) {
-  const { id, kind, demo, startedAt, endsAt, seenAt, stepIns } = data ?? {};
+  const { id, kind, demo, startedAt, endsAt, seenAt, stepIns, round, rounds, rest, subject } = data ?? {};
   const fine = typeof id === 'string' && id !== '' && (kind === 'focus' || kind === 'break')
     && [startedAt, endsAt, seenAt].every(isTime)
     && endsAt > startedAt && endsAt - startedAt <= MAX_LENGTH;
-  return fine ? { id, kind, demo: demo === true, startedAt, endsAt, seenAt, ...readStepIns(stepIns) } : undefined;
+  return fine ? {
+    id, kind, demo: demo === true, startedAt, endsAt, seenAt, ...readStepIns(stepIns), ...readRound({ round, rounds, rest, subject }),
+  } : undefined;
 }
 
 export const timeLeft = (session, now) => Math.max(0, session.endsAt - now);

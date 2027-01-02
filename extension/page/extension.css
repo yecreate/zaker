@@ -7,8 +7,8 @@
 .popup .stage > * { grid-area: auto; margin: 0; }
 .popup .panel { padding: 14px; }
 .popup .time { font-size: 2.75rem; }
-.popup .setup { grid-template-columns: 1fr; }
-.popup .setup label:not(.check) > span:first-child { min-width: 4.5em; }
+
+
 .popup .sites { display: grid; gap: 8px; }
 .popup .sites span { overflow-wrap: anywhere; }
 

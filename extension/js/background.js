@@ -2,6 +2,7 @@
 // browser can stop this at any moment and start it again, so everything that matters is saved.
 import { isBlocked } from '../../web/js/core/blocker.js';
 import { createFocus } from '../../web/js/core/focus.js';
+import { isLong, warnsAt } from '../../web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from '../../web/js/core/settings.js';
 import ar from '../../web/js/lang/ar.js';
 import en from '../../web/js/lang/en.js';
@@ -216,9 +217,13 @@ changed = async () => {
       api.alarms.create('end', { when: Date.now() + left });
       if (left < MINUTE) setTimeout(passed, left); // an alarm can't be that exact
       api.alarms.create('minute', { periodInMinutes: 1 });
+      const warning = session.app ? undefined : warnsAt(session); // Zaker says it itself
+      if (warning > Date.now()) api.alarms.create('warning', { when: warning });
+      else api.alarms.clear('warning');
     } else {
       api.alarms.clear('end');
       api.alarms.clear('minute');
+      api.alarms.clear('warning');
     }
   }
   if (focusing) await lookEverywhere();
@@ -236,14 +241,26 @@ async function passed() {
   const { store, focus } = await ready;
   const before = await store.get('session');
   await focus.check();
-  const over = before && Date.now() >= before.endsAt;
-  if (over && !await api.runtime.getContexts?.({ contextTypes: ['POPUP'] }).then(({ length }) => length, () => 0)) {
-    const { language } = await settings();
-    const words = { en, ar }[language ?? (/^ar\b/.test(api.i18n.getUILanguage()) ? 'ar' : 'en')];
-    const text = words[before.kind === 'break' ? 'breakOver' : before.demo ? 'demoFinished' : 'finished'];
-    api.notifications.create('over', { type: 'basic', iconUrl: api.runtime.getURL('icons/128.png'), title: 'Zaker', message: text });
+  if (before && Date.now() >= before.endsAt) {
+    const rest = before.kind === 'focus' && await store.get('session');
+    if (rest?.kind === 'break') await notify(isLong(rest) ? 'setDone' : 'roundDone', rest);
+    else await notify(before.kind === 'break' ? 'breakOver' : before.demo ? 'demoFinished' : 'finished');
   }
   await changed();
+}
+
+async function warn() {
+  const session = await running();
+  if (session && !session.app && Date.now() >= (warnsAt(session) ?? Infinity)) await notify('breakEnding');
+}
+
+/** Say something, unless the window of the extension is open and says it already. */
+async function notify(key, values = {}) {
+  if (await api.runtime.getContexts?.({ contextTypes: ['POPUP'] }).then(({ length }) => length, () => 0)) return;
+  const { language } = await settings();
+  const words = { en, ar }[language ?? (/^ar\b/.test(api.i18n.getUILanguage()) ? 'ar' : 'en')];
+  const message = words[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  api.notifications.create('over', { type: 'basic', iconUrl: api.runtime.getURL('icons/128.png'), title: 'Zaker', message });
 }
 
 /* ---------- The pages of the extension ---------- */
@@ -334,6 +351,7 @@ api.storage.onChanged.addListener((changes, where) => {
 api.alarms.onAlarm.addListener(({ name }) => {
   app.connect();
   if (name === 'end') passed();
+  else if (name === 'warning') warn();
   else if (name !== 'connect') changed();
 });
 api.runtime.onStartup.addListener(() => {}); // only to be started together with the browser

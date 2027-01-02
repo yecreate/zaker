@@ -5,6 +5,7 @@ import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
 import { keepProblems } from './web/js/core/problems.js';
+import { breakFor } from './web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
@@ -119,7 +120,7 @@ window.setShown = (value) => {
 focus.onChange(({ session, timeLeft }) => {
   tom.setTime(clock(session ? timeLeft : settings.focusMinutes * MINUTE));
   tom.setSession(session?.kind === 'focus');
-  tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
+  tom.setBreak(breakFor(session, Date.now()));
 });
 
 async function load() {

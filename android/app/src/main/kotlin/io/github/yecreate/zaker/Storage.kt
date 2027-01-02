@@ -40,6 +40,9 @@ class Storage(folder: File) {
 
     @Synchronized operator fun get(name: String): String? = records[name]
 
+    /** Every record of a list, such as the history. */
+    @Synchronized fun list(start: String): List<String> = records.filterKeys { it.startsWith(start) }.values.toList()
+
     @Synchronized fun all(): JSONObject = JSONObject(records as Map<*, *>)
 
     /** Save a record, or remove it, and tell everyone. by is the page that did it, so it isn't told again. */

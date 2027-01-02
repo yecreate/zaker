@@ -38,7 +38,10 @@ What he does comes from [`core/mood.js`](../web/js/core/mood.js):
 |---|---|
 | A blocked window is open | Glares, then reaches out with the long paw |
 | You are typing | Taps his keyboard |
+| Focus, and you are not typing | Works beside you on his own keyboard, in short bursts |
 | A break has just started | Stares at a dripping tap, as a reminder to drink water |
+| The rest of a short break | Stretches |
+| The rest of a long break | Naps |
 | Nothing for a while | Sits, hangs his paws over the edge, washes, then sleeps |
 
 The **long paw** ([`cat/long-paw.js`](../web/js/cat/long-paw.js)) is aimed at the real close button on the page. It rises, stretches, taps once and pulls back, and the window closes at the tap. If you close the window first, he never taps.
@@ -82,6 +85,18 @@ The computer's clock can be wrong or changed:
 **Quitting early** means holding a button for 10 seconds, waiting 60, and losing the streak ([`core/quit.js`](../web/js/core/quit.js)). The wait uses a counter that changing the clock cannot move. It is never saved, so closing the page cancels quitting and the session carries on.
 
 The **emergency exit** always works at once. Friction is for weak moments, and it must never trap someone who really has to leave.
+
+## Rounds
+
+A set is a few rounds of focus with short breaks between them, and a long break at the end ([`core/rounds.js`](../web/js/core/rounds.js)). The presets and their limits are in [`core/settings.js`](../web/js/core/settings.js).
+
+- **Breaks start by themselves,** because a break is easy to skip. **You start every focus,** so nothing is blocked while you are away. One minute before a break ends, Tom says so.
+- **The round is not a counter.** It is worked out from the history, like the streak, so a tab that was closed or a second device can't get it wrong. A round that was left early is done again. After two hours without one, a new set starts.
+- **The break has an ID made from the ID of its focus.** Every tab and device that notices the end makes the same break, so there is only ever one.
+- **There is no pause.** A pause button is the easiest way out of a session.
+- **The daily goal** counts finished rounds only.
+
+**Subjects** ([`core/tasks.js`](../web/js/core/tasks.js)) are a short list of what you study and how many rounds it needs. The name is saved with each round, so the time per subject stays right after one is removed from the list.
 
 ## Streaks
 

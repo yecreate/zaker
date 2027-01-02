@@ -96,6 +96,7 @@ test('a calm Tom is off unless it was really chosen', () => {
 test('settings outside their limits fall back to 25 and 5 minutes', () => {
   assert.deepEqual(cleanSettings({ focusMinutes: 0, breakMinutes: 'x', language: 'fr' }), DEFAULT_SETTINGS);
   assert.deepEqual(cleanSettings({ focusMinutes: 50, breakMinutes: 10, language: 'ar' }), {
-    focusMinutes: 50, breakMinutes: 10, language: 'ar', calmTom: false, purr: false, bell: false, ambience: 'none',
+    focusMinutes: 50, breakMinutes: 10, longMinutes: 20, rounds: 4, preset: 'deep', own: null, goal: 8,
+    language: 'ar', calmTom: false, purr: false, bell: false, ambience: 'none',
   });
 });

@@ -59,7 +59,8 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
     const now = Date.now();
     const left = session.endsAt - session.offset - now;
     if (focus.state().session || left <= 0 || await store.has('history', session.id)) return;
-    await store.set('session', createSession({ id: session.id, length: left, now }));
+    const { length, ...part } = await focus.plan(); // so a break follows, like after every round
+    await store.set('session', { ...createSession({ id: session.id, length: left, now }), ...part });
     await focus.check();
   }
   const offsetOf = () => connection.offset();

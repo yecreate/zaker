@@ -14,7 +14,7 @@ const LONGEST_STEP = 1 / 20; // after a pause he carries on instead of jumping a
 const SAME_FRAME = 14;
 const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for this long
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
-const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
+const CALM = ['sitting', 'hanging', 'licking', 'sleeping', 'working', 'stretching'];
 // When restful, slow movements are drawn less often: milliseconds between two frames.
 const SLOW = { settling: 1000 / 30, typing: 1000 / 20, following: 1000 / 15, licking: 1000 / 15, habit: 1000 / 15, asleep: 1000 / 6 };
 const SETTLES = 1500; // by then a new pose is reached, and only his eyes or paws still move
@@ -34,7 +34,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   const animator = createAnimator({ look: cat.look, restful, draw: (state) => cat.draw(state) });
   const reactions = createReactions({ onMoment });
 
-  const signals = { activeAt: now() };
+  const signals = { activeAt: now(), working: false };
   let pointer = null; // { x, y, at } on the screen
   let movedTo = null; // where the last move was
   let finger = false; // whether he was last touched by one
@@ -176,6 +176,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   function speed(time) {
     const settled = time - doing.since > SETTLES;
     if (settled && (doing.name === 'typing' || doing.name === 'licking')) return doing.name; // these go on for long
+    if (settled && doing.name === 'working') return 'typing';
     if (animator.settling) return settled && doing.name === 'sitting' ? 'following' : 'settling';
     return animator.state.curl > 0.95 ? 'asleep' : 'habit';
   }
@@ -302,15 +303,21 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     setSession(running) {
       if (running !== session) active();
       session = running;
+      signals.working = running;
     },
     /** Whether he hardly reacts to touch during focus. */
     setCalm(value) { calm = value; },
-    /** A break makes him stare at the tap: time to drink some water. */
-    setBreak(startedAgo) {
-      const since = startedAgo === undefined ? undefined : now() - startedAgo;
-      if ((since === undefined) === (signals.breakSince === undefined)) return;
-      signals.breakSince = since;
-      if (since !== undefined) signals.typedAt = undefined; // the keyboard goes away at once
+    /**
+     * A break makes him stare at the tap: time to drink some water. Then he stretches now and
+     * then, or naps if it is a long one. about is what breakFor() in core/rounds.js says.
+     */
+    setBreak(about) {
+      const time = now();
+      if (about) signals.warnAt = about.warnsIn === undefined ? undefined : time + about.warnsIn;
+      if ((about === undefined) === (signals.breakSince === undefined)) return;
+      signals.breakSince = about && time - about.ago;
+      signals.breakKind = about && (about.long ? 'long' : 'short');
+      if (about) signals.typedAt = undefined; // the keyboard goes away at once
       active();
     },
     show(name) {

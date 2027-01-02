@@ -15,6 +15,7 @@ A focus timer with a cartoon cat called Tom. He sits on your window, taps along 
 ## What you can try
 
 - Start a focus session, then open one of the pretend apps in the dock.
+- Study in rounds: breaks start by themselves, with a long one at the end. Choose 25/5, 50/10, 90/20 or your own numbers, and write what you are studying.
 - Pet Tom, poke him, or bother him until he turns his back.
 - Make your own cat, with colours from a photo if you like, and share it as a short code.
 - Leave early: hold for 10 seconds, wait 60, and lose your streak. The emergency exit always works at once.
@@ -23,7 +24,7 @@ A focus timer with a cartoon cat called Tom. He sits on your window, taps along 
 ## Privacy
 
 - No ads or analytics. An account is optional: it syncs your devices and lets you focus with friends. Without one, the page connects to nothing else, unless you send a report about a problem.
-- Your sessions, settings and cat are saved only in this browser.
+- Your sessions, subjects, settings and cat are saved only in this browser.
 - Tom knows that a key was pressed, never which one. Notes aren't saved.
 - A photo used for colours stays in memory until you close the cat maker.
 

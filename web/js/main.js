@@ -2,6 +2,7 @@ import { CLOUD } from './cloud/config.js';
 import { isBlocked } from './core/blocker.js';
 import { createFocus } from './core/focus.js';
 import { keepProblems } from './core/problems.js';
+import { breakFor } from './core/rounds.js';
 import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
 import { TOM } from './core/cat-config.js';
@@ -15,6 +16,7 @@ import { createMaker } from './ui/maker.js';
 import { createReport } from './ui/report.js';
 import { createRewards } from './ui/rewards.js';
 import { createSound } from './ui/sound.js';
+import { createSubjects } from './ui/subjects.js';
 import { createTimer } from './ui/timer.js';
 import { createTom } from './ui/tom.js';
 
@@ -124,10 +126,12 @@ focus.onChange(async ({ session }) => {
   if (ended?.kind !== 'focus') return;
   await null; // it is being saved right now
   rewards.refresh(ended.id);
+  subjects.load();
 });
 
 /* ---------- Timer ---------- */
 
+const subjects = createSubjects({ root: find('.subjects'), store });
 const timer = createTimer({
   root: find('.timer'),
   focus,
@@ -138,7 +142,8 @@ const timer = createTimer({
     makerDuring(session?.kind === 'focus');
     rewards.setBusy(session?.kind === 'focus');
     sound.setSession(session);
-    tom.setBreak(session?.kind === 'break' ? Date.now() - session.startedAt : undefined);
+    subjects.setBusy(session?.kind === 'focus');
+    tom.setBreak(breakFor(session, Date.now()));
     blocking.sessionChanged();
     enforce();
   },
@@ -193,7 +198,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), blocking.load(), loadCalm(), loadSounds(), loadCat().then(() => rewards.refresh())]);
+const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadCalm(), loadSounds(), loadCat().then(() => rewards.refresh())]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 

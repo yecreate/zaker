@@ -11,6 +11,7 @@ import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, set
 import { createMaker } from './web/js/ui/maker.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
+import { createSubjects } from './web/js/ui/subjects.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createMove } from './move.js';
 import { createPicker } from './picker.js';
@@ -112,11 +113,13 @@ focus.onChange(async ({ session }) => {
   if (ended?.kind !== 'focus') return;
   await null; // it is being saved right now
   rewards.refresh(ended.id);
+  subjects.load();
 });
 
 /* ---------- Timer ---------- */
 
 const picker = createPicker({ root: find('.blocking'), store, invoke, session: () => focus.state().session });
+const subjects = createSubjects({ root: find('.subjects'), store });
 const move = createMove({ root: find('.move'), store, invoke, t, onDone: () => load() });
 onLanguageChange(move.show);
 let busy;
@@ -133,6 +136,7 @@ const timer = createTimer({
     find('[data-open="note"]').hidden = !focusing;
     maker.setBusy(focusing);
     rewards.setBusy(focusing);
+    subjects.setBusy(focusing);
     move.setBusy(focusing);
   },
 });
@@ -175,7 +179,7 @@ document.addEventListener('visibilitychange', () => {
 async function load() {
   await loadCat();
   calm.checked = (await settings()).calmTom;
-  await Promise.all([check(), timer.load(), picker.load(), showStatistics(), rewards.refresh()]);
+  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), showStatistics(), rewards.refresh()]);
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));

@@ -5,12 +5,17 @@
     <string name="channel_ended">Session over</string>
     <string name="focusing">Focus time</string>
     <string name="on_break">Break time</string>
+    <string name="on_long_break">Long break</string>
+    <string name="round_of">Round %1$d of %2$d</string>
     <string name="start_focus">Start focus</string>
     <string name="emergency">Emergency exit</string>
     <string name="skip">Skip break</string>
     <string name="hide_cat">Hide the cat</string>
     <string name="show_cat">Show the cat</string>
     <string name="focus_over">Session done. Today counts.</string>
-    <string name="break_over">Break over.</string>
+    <string name="round_over">Round done. Your break has started.</string>
+    <string name="set_over">All rounds done! Your long break has started.</string>
+    <string name="break_ending">One minute left in the break.</string>
+    <string name="break_over">Break over. Start the next round when you’re ready.</string>
     <string name="demo_over">Demo session done.</string>
 </resources>

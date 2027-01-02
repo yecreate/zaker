@@ -25,16 +25,43 @@ const missedBetween = (from, to) => Math.max(0, Math.round((Date.parse(to) - Dat
 /** How often the cat had to step in. Never which app it was. Left out when he didn't have to. */
 export const readStepIns = (value) => (Number.isInteger(value) && value > 0 ? { stepIns: Math.min(value, 9999) } : {});
 
+export const MOST_ROUNDS = 24;
+const LONGEST_REST = 60 * 60 * 1000;
+const LONGEST_SUBJECT = 40;
+
+/** What someone studies, as one tidy line. Empty when nothing is left of it. */
+export const cleanSubject = (text) => (typeof text === 'string'
+  ? [...text.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()].slice(0, LONGEST_SUBJECT).join('').trim() : '');
+
+/**
+ * The part of a round in a set: round 2 of 4 rounds, how long the rest after it is, and what
+ * was studied. What isn't there is left out. See rounds.js.
+ */
+export function readRound({ round, rounds, rest, subject }) {
+  const inSet = [round, rounds].every((value) => Number.isInteger(value) && value >= 1 && value <= MOST_ROUNDS);
+  const about = cleanSubject(subject);
+  return {
+    ...(inSet ? { round, rounds } : {}),
+    ...(inSet && Number.isFinite(rest) && rest > 0 && rest <= LONGEST_REST ? { rest } : {}),
+    ...(about ? { subject: about } : {}),
+  };
+}
+/** The same for the history, which doesn't need to know what came after. */
+const readPart = ({ round, subject }) => {
+  const { rounds, ...part } = readRound({ round, rounds: MOST_ROUNDS, subject });
+  return part;
+};
+
 /** The day is saved with the entry, so later travel does not rewrite the past. */
 export const historyEntry = (session, outcome, endedAt) => ({
-  id: session.id, startedAt: session.startedAt, endedAt, outcome, day: localDay(endedAt), ...readStepIns(session.stepIns),
+  id: session.id, startedAt: session.startedAt, endedAt, outcome, day: localDay(endedAt), ...readStepIns(session.stepIns), ...readPart(session),
 });
 
 export function readEntry(data) {
-  const { id, startedAt, endedAt, outcome, day, stepIns } = data ?? {};
+  const { id, startedAt, endedAt, outcome, day, stepIns, round, subject } = data ?? {};
   const fine = typeof id === 'string' && id !== '' && Number.isFinite(startedAt) && Number.isFinite(endedAt)
     && OUTCOMES.includes(outcome) && /^\d{4}-\d{2}-\d{2}$/.test(day);
-  return fine ? { id, startedAt, endedAt, outcome, day, ...readStepIns(stepIns) } : undefined;
+  return fine ? { id, startedAt, endedAt, outcome, day, ...readStepIns(stepIns), ...readPart({ round, subject }) } : undefined;
 }
 
 const byTime = (a, b) => a.endedAt - b.endedAt || (a.id < b.id ? -1 : 1);

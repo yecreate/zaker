@@ -3,7 +3,7 @@
 //
 //   users/{uid}                  says that the account exists
 //   users/{uid}/devices/{id}     name, platform, joins (sessions), seen
-//   users/{uid}/records/{name}   session, cat, settings, and block lists for each platform
+//   users/{uid}/records/{name}   session, cat, settings, tasks, and block lists for each platform
 //   users/{uid}/history/{month}  the sessions of one month in one document, so few are read
 //
 // Nothing here knows about Firebase: cloud is the API in cloud/firebase.js.
@@ -11,7 +11,9 @@ import { isSessionId } from '../core/account.js';
 import { canChangeRules } from '../core/blocker.js';
 import { createSession, MAX_LENGTH } from '../core/session.js';
 import { RECORDS } from '../core/store.js';
-import { readEntry } from '../core/streak.js';
+import { breakId } from '../core/rounds.js';
+import { readEntry, readRound } from '../core/streak.js';
+import { mergeTasks } from '../core/tasks.js';
 
 const HOUR = 60 * 60 * 1000;
 const RETRY = [5000, 15_000, 60_000, 5 * 60_000];
@@ -25,12 +27,20 @@ const counts = (a, b) => !b || a.endedAt < b.endedAt || (a.endedAt === b.endedAt
 const monthOf = ({ day }) => day.slice(0, 7);
 const cleanEntry = (entry) => (isSessionId(entry?.id) ? readEntry(entry) : undefined);
 
-/** The winner of two versions. A level that was already celebrated stays so. */
-const together = (name, winner, other) => (name === 'rewards' && other
-  ? { ...winner, seenLevel: Math.max(winner.seenLevel, other.seenLevel) } : winner);
+/** The winner of two versions. A level that was already celebrated stays so, and no task gets lost. */
+function together(name, winner, other) {
+  if (!other) return winner;
+  if (name === 'rewards') return { ...winner, seenLevel: Math.max(winner.seenLevel, other.seenLevel) };
+  return name === 'tasks' ? mergeTasks(winner, other) : winner;
+}
 
-/** Of two sessions that started apart, every device keeps the same one: focus first, then the earliest. */
+/**
+ * Of two sessions that started apart, every device keeps the same one: focus first, then the
+ * earliest. Only the break after a focus comes before that focus, because then it was finished.
+ */
 export function keepsFirst(a, b) {
+  if (a.kind === 'break' && a.id === breakId(b.id)) return true;
+  if (b.kind === 'break' && b.id === breakId(a.id)) return false;
   if (a.kind !== b.kind) return a.kind === 'focus';
   return a.startedAt !== b.startedAt ? a.startedAt < b.startedAt : a.id < b.id;
 }
@@ -72,7 +82,7 @@ export function createSync({
   const path = (collection, id) => `${home}/${collection}/${id}`;
   const rulesName = `rules-${platform}`;
   // Some versions of Zaker have more records than others.
-  const SYNCED = Object.fromEntries(Object.entries({ cat: 'cat', settings: 'settings', rewards: 'rewards', rules: rulesName })
+  const SYNCED = Object.fromEntries(Object.entries({ cat: 'cat', settings: 'settings', rewards: 'rewards', rules: rulesName, tasks: 'tasks' })
     .filter(([name]) => RECORDS[name]));
 
   const agreed = { ...account.agreed };
@@ -139,16 +149,16 @@ export function createSync({
     const { id, kind, startedAt, endsAt, over } = data ?? {};
     const fine = isSessionId(id) && ['focus', 'break'].includes(kind) && [startedAt, endsAt].every(Number.isFinite)
       && endsAt > startedAt && endsAt - startedAt <= MAX_LENGTH;
-    return fine ? { id, kind, startedAt, endsAt, over: over ?? null } : null;
+    return fine ? { id, kind, startedAt, endsAt, over: over ?? null, ...readRound(data) } : null;
   }
   const isLive = (session) => session !== null && !session.over && session.endsAt > serverNow();
   /** Times are kept in the account's clock, so a laptop with a wrong clock still ends on time. */
-  const toCloud = ({ id, kind, startedAt, endsAt }) => ({
-    id, kind, startedAt: Math.round(startedAt + offset), endsAt: Math.round(endsAt + offset), over: null,
+  const toCloud = ({ id, kind, startedAt, endsAt, ...part }) => ({
+    id, kind, startedAt: Math.round(startedAt + offset), endsAt: Math.round(endsAt + offset), over: null, ...readRound(part),
   });
-  function fromCloud({ id, kind, startedAt, endsAt }) {
+  function fromCloud({ id, kind, startedAt, endsAt, ...part }) {
     const session = createSession({ id, kind, length: endsAt - startedAt, now: startedAt - offset });
-    return { ...session, seenAt: now() };
+    return { ...session, seenAt: now(), ...readRound(part) };
   }
 
   async function pushSession(session) {
@@ -312,11 +322,16 @@ export function createSync({
     let changed = await syncHistory();
     if (stopped) return;
     changed = await syncSession() || changed;
-    for (const name of Object.keys(SYNCED)) {
+    for (const name of Object.keys(SYNCED).filter((one) => one !== 'tasks')) {
       if (stopped) return;
       changed = await syncRecord(name) || changed;
     }
     changed = await syncEarned() || changed;
+    try {
+      if (SYNCED.tasks) changed = await syncRecord('tasks') || changed;
+    } catch (error) {
+      if (error?.problem !== 'refused') throw error; // an account whose rules are older goes on without them
+    }
     if (changed) onChange();
     for (const watcher of watchers) await watcher();
   }

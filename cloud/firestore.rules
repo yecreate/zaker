@@ -29,7 +29,7 @@ service cloud.firestore {
       match /records/{name} {
         allow read, delete: if own();
         allow create, update: if own() && existsAfter(home(uid))
-          && name in ['session', 'cat', 'settings', 'earned', 'rewards', 'rules-web', 'rules-linux', 'rules-windows', 'rules-android'];
+          && name in ['session', 'cat', 'settings', 'earned', 'rewards', 'tasks', 'rules-web', 'rules-linux', 'rules-windows', 'rules-android'];
       }
       match /history/{month} {
         allow read, delete: if own();

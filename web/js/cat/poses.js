@@ -65,6 +65,7 @@ const resting = (look) => ({
   tap: 0,
   // How strongly each repeated movement is going.
   washing: 0,
+  stretch: 0, // both paws up
   swinging: 0,
   breathing: 0,
 });
@@ -72,6 +73,7 @@ const resting = (look) => ({
 /** Paw position for a leg that reaches out to the side, on the right of the canvas. */
 const SHOULDER = [346, 462];
 export const TOUCHING = [676, 150];
+const STRETCHED = [[92, 176], [520, 190]];
 
 /**
  * His long paw: from the shoulder to any place, with the approved gentle sag.
@@ -171,6 +173,20 @@ const POSES = {
 
   tapStare: (look) => ({
     ...tail(look, 'tapStare'), yaw: -21, tilt: -4, gaze: [-5, 1], tap: 1,
+  }),
+
+  // A good stretch after working: both paws up high, eyes shut.
+  stretching: (look) => ({
+    ...tail(look, 'tapStare'),
+    head: [0, 8],
+    tilt: -6,
+    nod: -9,
+    closed: 1,
+    ears: [-10, -10],
+    lean: -6,
+    stretch: 1,
+    left: { line: armLine(STRETCHED[0], 'left'), stand: 0, inner: 0, over: 1 },
+    right: { line: armLine(STRETCHED[1]), stand: 0, inner: 0, over: 1 },
   }),
 
   away: (look) => ({ ...tail(look, 'away'), headTurn: 1, bodyTurn: 1, tailTurn: 1 }),

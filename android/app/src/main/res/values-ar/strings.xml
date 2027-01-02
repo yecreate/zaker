@@ -5,12 +5,17 @@
     <string name="channel_ended">نهاية الجلسة</string>
     <string name="focusing">وقت التركيز</string>
     <string name="on_break">وقت الراحة</string>
+    <string name="on_long_break">راحة طويلة</string>
+    <string name="round_of">الجولة %1$d من %2$d</string>
     <string name="start_focus">يلا نركّز</string>
     <string name="emergency">خروج طوارئ</string>
     <string name="skip">كفاية راحة</string>
     <string name="hide_cat">إخفاء القط</string>
     <string name="show_cat">إظهار القط</string>
     <string name="focus_over">الجلسة خلصت. النهارده اتحسب.</string>
-    <string name="break_over">الراحة خلصت.</string>
+    <string name="round_over">الجولة خلصت. الراحة بدأت.</string>
+    <string name="set_over">الجولات كلها خلصت! الراحة الطويلة بدأت.</string>
+    <string name="break_ending">فاضل دقيقة في الراحة.</string>
+    <string name="break_over">الراحة خلصت. الجولة الجاية لما نكون جاهزين.</string>
     <string name="demo_over">جلسة التجربة خلصت.</string>
 </resources>

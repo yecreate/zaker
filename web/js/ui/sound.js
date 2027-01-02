@@ -167,8 +167,8 @@ export function createSound({ Context = globalThis.AudioContext, page = document
     setSession(next) {
       const before = session;
       session = next;
-      if (before && !next && bell && now() >= before.endsAt) {
-        // It ended by itself. Ring now if the planned bell is late, or let it finish.
+      if (before && before.id !== next?.id && bell?.id === before.id && now() >= before.endsAt) {
+        // It ended by itself, maybe with a break right after it. Ring now if the planned bell is late, or let it finish.
         if (bell.at > context.currentTime + 0.3) {
           bell.stop();
           ring(context.currentTime);

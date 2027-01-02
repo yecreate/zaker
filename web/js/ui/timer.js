@@ -1,8 +1,9 @@
-// The focus timer: starting, breaks, quitting early and the emergency exit.
+// The focus timer: rounds and their breaks, presets, quitting early and the emergency exit.
 import { listFor } from '../core/focus.js';
 import { HOLD, WAIT } from '../core/quit.js';
-import { DEFAULT_SETTINGS } from '../core/settings.js';
-import { onLanguageChange, plural, t } from './i18n.js';
+import { isLong, roundsToday, warnsAt } from '../core/rounds.js';
+import { changeNumber, DEFAULT_SETTINGS, LIMITS, PRESETS, usePreset } from '../core/settings.js';
+import { onLanguageChange, plural, t, translate } from './i18n.js';
 
 /** 1:05:00 or 25:00. Rounded up, so it only shows zero at the end. */
 export function clock(milliseconds) {
@@ -12,22 +13,37 @@ export function clock(milliseconds) {
   return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${two(minutes)}:${two(seconds)}`;
 }
 
+const PRESET_NAMES = { classic: 'presetClassic', deep: 'presetDeep', exam: 'presetExam', own: 'presetOwn' };
+const NUMBERS = { focusMinutes: 'focus', breakMinutes: 'break', longMinutes: 'longBreak', rounds: 'rounds', goal: 'goalNumber' };
+const UNITS = { rounds: '', goal: 'aDay' };
+const SETUP = `<div class="presets" role="radiogroup" data-i18n-label="presets">${Object.entries(PRESET_NAMES).map(([name, key]) => (
+  `<label><input type="radio" name="preset" value="${name}"><span data-i18n="${key}"></span><small class="num" data-preset="${name}"></small></label>`)).join('')}</div>
+  <details class="numbers"><summary data-i18n="changeNumbers"></summary>${Object.entries(NUMBERS).map(([name, key]) => (
+  `<label><span data-i18n="${key}"></span><input class="num" type="number" inputmode="numeric" min="1" max="${LIMITS[name]}" data-number="${name}"><span${
+    UNITS[name] === '' ? '' : ` data-i18n="${UNITS[name] ?? 'minutes'}"`}></span></label>`)).join('')}</details>
+  <label class="check"><input type="checkbox" data-timer="demo"><span data-i18n="fastDemo"></span></label>`;
+const SET = '<span class="dots" aria-hidden="true"></span><span data-timer="round"></span>';
+
 export function createTimer({ root, focus, store, onState }) {
   const part = (name) => root.querySelector(`[data-timer="${name}"]`);
+  part('setup').innerHTML = SETUP;
+  part('set').innerHTML = SET;
+  translate(part('setup'));
+  const numbers = [...part('setup').querySelectorAll('[data-number]')];
+  const presets = [...part('setup').querySelectorAll('[name="preset"]')];
+  const dots = part('set').querySelector('.dots');
   const parts = Object.fromEntries([
     'time', 'state', 'message', 'streak', 'demoBox', 'demoStreak', 'focus', 'break', 'skip', 'hold', 'holdFill', 'holdText',
-    'waiting', 'waitText', 'keep', 'emergency', 'setup', 'demo', 'focusMinutes', 'breakMinutes',
+    'waiting', 'waitText', 'keep', 'emergency', 'setup', 'demo', 'set', 'round', 'goal',
   ].map((name) => [name, part(name)]));
   let before = null;
   let message = null; // [key, values], so it can change language
   let progress = { streak: 0, freezes: 0, protection: { available: true, nextAt: null }, demo: { streak: 0, sessionsLeft: 0 } };
 
-  const minutes = (kind) => {
-    const { value, min, max } = parts[`${kind}Minutes`];
-    const chosen = Math.round(Number(value));
-    return chosen >= Number(min) && chosen <= Number(max) ? chosen : DEFAULT_SETTINGS[`${kind}Minutes`];
-  };
-  const length = (kind) => minutes(kind) * (parts.demo.checked ? 1000 : 60_000);
+  let settings = DEFAULT_SETTINGS;
+  let next = { length: settings.focusMinutes * 60_000 }; // the round that comes now, from focus.plan()
+  let today = 0; // rounds
+  let warned = null; // the break that was said to be almost over
 
   const text = (element, value) => { if (element.textContent !== value) element.textContent = value; };
   const say = (key, values) => {
@@ -37,12 +53,13 @@ export function createTimer({ root, focus, store, onState }) {
 
   function show(state = focus.state()) {
     const { session, timeLeft, quit } = state;
-    const time = clock(session ? timeLeft : length('focus'));
+    const time = clock(session ? timeLeft : next.length);
     const waiting = quit?.stage === 'wait';
     const focusing = session?.kind === 'focus';
     root.dataset.state = session?.kind ?? 'idle';
     text(parts.time, time);
-    text(parts.state, t({ focus: 'focusing', break: 'onBreak' }[session?.kind] ?? 'ready'));
+    text(parts.state, t({ focus: 'focusing', break: session && isLong(session) ? 'onLongBreak' : 'onBreak' }[session?.kind] ?? 'ready'));
+    showSet(session);
     parts.setup.hidden = Boolean(session);
     parts.demoBox.hidden = !(session ? session.demo : parts.demo.checked);
     parts.focus.hidden = Boolean(session);
@@ -59,6 +76,49 @@ export function createTimer({ root, focus, store, onState }) {
       text(parts.waitText, session.demo ? t('demoQuitWait', { seconds }) : t('quitWait', { seconds }));
     }
     onState(state, time);
+  }
+
+  /** One dot for every round of the set: done, going on, or still to come. */
+  function showSet(session) {
+    const { round, rounds } = session ?? next;
+    parts.set.hidden = !round;
+    if (!round) return;
+    const done = session?.kind === 'break' ? round : round - 1;
+    const focusing = session?.kind === 'focus';
+    const look = `${done} ${focusing} ${rounds}`;
+    if (dots.dataset.look !== look) {
+      dots.dataset.look = look;
+      dots.replaceChildren(...Array.from({ length: rounds }, (_, i) => {
+        const dot = document.createElement('i');
+        dot.className = i < done ? 'done' : i === done && focusing ? 'now' : '';
+        return dot;
+      }));
+    }
+    text(parts.round, t(session ? 'roundOf' : 'roundNext', { round, rounds }));
+  }
+
+  function showGoal() {
+    const { goal } = settings;
+    text(parts.goal, t(today >= goal ? 'dayDone' : 'goalToday', { count: today, goal }));
+    parts.goal.classList.toggle('reached', today >= goal);
+  }
+
+  /** The numbers, unless someone is typing them, and what comes next. */
+  async function load() {
+    settings = await store.get('settings') ?? DEFAULT_SETTINGS;
+    for (const input of numbers) if (document.activeElement !== input) input.value = settings[input.dataset.number];
+    for (const input of presets) {
+      input.checked = input.value === settings.preset;
+      const { focusMinutes, breakMinutes } = PRESETS[input.value] ?? settings.own ?? {};
+      const about = focusMinutes ? `${focusMinutes}/${breakMinutes}` : '…';
+      text(input.parentElement.querySelector('small'), about);
+    }
+    [next, progress, today] = await Promise.all([
+      focus.plan({ demo: parts.demo.checked }), focus.progress(), store.list('history').then((history) => roundsToday(history, Date.now())),
+    ]);
+    showStreak();
+    showGoal();
+    show();
   }
 
   function showStreak() {
@@ -83,8 +143,13 @@ export function createTimer({ root, focus, store, onState }) {
       store.list(listFor(session)).then((history) => history.find(({ id }) => id === session.id)), focus.progress(),
     ]);
     progress = now;
-    showStreak();
+    load();
     if (session.kind === 'break') return say('breakOver');
+    const rest = focus.state().session;
+    if (entry?.outcome === 'finished' && rest?.kind === 'break') {
+      const { round, rounds } = rest;
+      return isLong(rest) ? say('setDone') : say('roundDone', { round, rounds });
+    }
     if (entry?.outcome === 'finished') return demo ? say('demoFinished') : say('finished');
     if (entry?.outcome === 'quit') return demo ? say('demoQuitDone') : say('quitDone');
     if (before === 0) return say('emergencyDone');
@@ -95,23 +160,43 @@ export function createTimer({ root, focus, store, onState }) {
   focus.onChange((state) => {
     if (before && before.id !== state.session?.id) ended(before);
     else if (!before && state.session) say(null);
+    const warning = state.session && warnsAt(state.session);
+    if (warning && Date.now() >= warning && warned !== state.session.id) {
+      warned = state.session.id;
+      if (!state.session.demo) say('breakEnding');
+    }
     before = state.session;
     show(state);
   });
 
-  const saveMinutes = async () => {
-    const saved = await store.get('settings') ?? DEFAULT_SETTINGS;
-    await store.set('settings', { ...saved, focusMinutes: minutes('focus'), breakMinutes: minutes('break') });
+  /** One at a time, and Start waits for it, so it always uses the newest numbers. */
+  let saving = Promise.resolve();
+  const change = (make) => {
+    saving = saving.then(async () => {
+      await store.set('settings', make(await store.get('settings') ?? DEFAULT_SETTINGS));
+      await load();
+    }).catch((error) => console.error(error));
+    return saving;
   };
-  for (const kind of ['focus', 'break']) {
-    parts[`${kind}Minutes`].addEventListener('change', (event) => {
-      event.target.value = minutes(kind);
-      saveMinutes();
+  for (const input of numbers) {
+    input.addEventListener('change', () => {
+      const value = Math.round(Number(input.value));
+      change((old) => changeNumber(old, input.dataset.number, value)).then(() => { input.value = settings[input.dataset.number]; });
     });
-    parts[`${kind}Minutes`].addEventListener('input', () => show());
-    parts[kind].addEventListener('click', () => focus.start(kind, length(kind), { demo: parts.demo.checked }));
   }
-  parts.demo.addEventListener('change', () => show());
+  for (const input of presets) {
+    input.addEventListener('change', () => {
+      if (input.value === 'own') parts.setup.querySelector('details').open = true;
+      change((old) => usePreset(old, input.value));
+    });
+  }
+  for (const [name, start] of [['focus', focus.startRound], ['break', focus.startBreak]]) {
+    parts[name].addEventListener('click', async () => {
+      await saving;
+      start({ demo: parts.demo.checked });
+    });
+  }
+  parts.demo.addEventListener('change', load);
   parts.skip.addEventListener('click', () => focus.skipBreak());
   parts.keep.addEventListener('click', () => focus.cancelQuit());
   parts.emergency.addEventListener('click', () => focus.emergencyExit());
@@ -131,20 +216,13 @@ export function createTimer({ root, focus, store, onState }) {
   onLanguageChange(() => {
     if (message) say(...message);
     showStreak();
+    showGoal();
     show();
   });
 
   return {
     show,
     say,
-    async load() {
-      const { focusMinutes, breakMinutes } = await store.get('settings') ?? DEFAULT_SETTINGS;
-      // Don't change a number someone is typing.
-      if (document.activeElement !== parts.focusMinutes) parts.focusMinutes.value = focusMinutes;
-      if (document.activeElement !== parts.breakMinutes) parts.breakMinutes.value = breakMinutes;
-      progress = await focus.progress();
-      showStreak();
-      show();
-    },
+    load,
   };
 }

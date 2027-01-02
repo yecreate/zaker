@@ -8,6 +8,7 @@ import { cleanRewards, readEarned } from './rewards.js';
 import { readSession } from './session.js';
 import { cleanSettings } from './settings.js';
 import { readEntry } from './streak.js';
+import { cleanTasks } from './tasks.js';
 
 /**
  * Each record has a format version, upgrades[n] to turn version n into n + 1,
@@ -25,6 +26,7 @@ export const RECORDS = {
   earned: { version: 1, upgrades: {}, read: readEarned }, // achievements
   rewards: { version: 1, upgrades: {}, read: cleanRewards },
   problems: { version: 1, upgrades: {}, read: readProblems }, // errors, for a report that someone sends
+  tasks: { version: 1, upgrades: {}, read: cleanTasks }, // what is studied
 };
 
 const PREFIX = 'zaker:';
