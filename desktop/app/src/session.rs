@@ -57,13 +57,24 @@ fn read(text: &str) -> Option<Session> {
 
 /// The session that runs now.
 pub fn running(app: &AppHandle) -> Option<Session> {
-    let session = read(&app.state::<Storage>().get(SESSION)?)?;
-    (session.follow_clock(now()).ends_at > now()).then_some(session)
+    let storage = app.state::<Storage>();
+    find(|name| storage.get(name), now())
+}
+
+/// What is in the history is over, as in the page. Its end can come from another device.
+fn find(get: impl Fn(&str) -> Option<String>, now: f64) -> Option<Session> {
+    let session = read(&get(SESSION)?)?;
+    (session.follow_clock(now).ends_at > now && get(&session.place()).is_none()).then_some(session)
 }
 
 impl Session {
     pub fn is_focus(&self) -> bool {
         self.kind == "focus"
+    }
+
+    /// Where its end is kept.
+    fn place(&self) -> String {
+        format!("zaker:{}:{}", if self.demo { "demo" } else { "history" }, self.id)
     }
 
     /// When the clock was set back, the session moves with it.
@@ -118,8 +129,7 @@ pub fn today() -> String {
 pub fn emergency_exit(app: &AppHandle) {
     let Some(text) = app.state::<Storage>().get(SESSION) else { return };
     if let Some(session) = read(&text).filter(Session::is_focus) {
-        let list = if session.demo { "demo" } else { "history" };
-        let name = format!("zaker:{list}:{}", session.id);
+        let name = session.place();
         // What is there first counts, like in the page.
         if app.state::<Storage>().get(&name).is_none() {
             let entry = json!({ "version": FORMAT, "updatedAt": now(), "data": session.end(now()) });
@@ -153,6 +163,17 @@ mod tests {
     fn it_moves_when_the_clock_is_set_back() {
         let session = read(TEXT).unwrap().follow_clock(1_100_000.);
         assert_eq!((session.started_at, session.ends_at), (900_000., 2_400_000.));
+    }
+
+    #[test]
+    fn it_is_over_when_it_ended_on_another_device() {
+        let saved = |ended: Option<&'static str>| move |name: &str| {
+            (name == SESSION).then(|| TEXT.into()).or_else(|| (Some(name) == ended).then(|| "{}".into()))
+        };
+        assert!(find(saved(None), 1_300_000.).is_some());
+        assert!(find(saved(Some("zaker:history:b")), 1_300_000.).is_some());
+        assert!(find(saved(Some("zaker:history:a")), 1_300_000.).is_none());
+        assert!(find(saved(None), 2_600_000.).is_none());
     }
 
     #[test]
