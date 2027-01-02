@@ -1,10 +1,11 @@
-// The frame around every screen: the top bar, the four places, the profile in the corner and the
+// The frame around every screen: the top bar, the places, the profile in the corner and the
 // list of settings. What is inside them comes from the page and from the other parts.
 import { drawCat } from '../cat/rig.js';
 import { ICONS } from './art.js';
 import { getLanguage, onLanguageChange, plural, setLanguage, t, translate } from './i18n.js';
 
-const PLACES = { focus: 'navFocus', friends: 'navFriends', cat: 'navCat', progress: 'navProgress' };
+const PLACES = { focus: 'navFocus', notes: 'notes', friends: 'navFriends', cat: 'navCat', progress: 'navProgress' };
+const ICON = { notes: 'file' };
 const WIDE = '(min-width: 1000px)';
 const FACE = '140 68 320 320'; // his head, in the drawing
 
@@ -22,7 +23,7 @@ const PROFILE = `<div class="id"><span class="face large"></span><div><h2 id="pr
   <div data-profile="out" hidden><p data-i18n="signedOutText"></p><button type="button" class="main" data-row="signIn" data-i18n="signInShort"></button></div>
   <div class="list">
     ${row('account', 'devices', words('accountDevices'), 'hidden')}${ICONS.next}</button>
-    ${row('files', 'file', words('notesAndFiles'), 'hidden')}<b class="badge num" hidden></b>${ICONS.next}</button>
+    ${row('files', 'file', words('notesAndFiles'))}<b class="badge num" hidden></b>${ICONS.next}</button>
     ${row('settings', 'settings', words('settings'))}${ICONS.next}</button>
     ${row('look', 'themes', words('themes'))}${ICONS.next}</button>
     ${row('language', 'language', words('language'))}<em data-profile="other"></em></button>
@@ -56,15 +57,16 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
   nav.className = 'places';
   nav.dataset.i18nLabel = 'places';
   nav.innerHTML = Object.entries(PLACES).filter(([name]) => name !== 'friends' || friends).map(([name, key]) => (
-    `<button type="button" data-go="${name}">${ICONS[name]}<span data-i18n="${key}"></span></button>`)).join('');
+    `<button type="button" data-go="${name}">${ICONS[ICON[name] ?? name]}<span data-i18n="${key}"></span>${name === 'notes' ? '<b class="badge num" hidden></b>' : ''}</button>`)).join('');
   find('.top').after(nav);
 
   const corner = document.createElement('div');
   corner.className = 'corner';
-  corner.innerHTML = `<button type="button" class="streak-pill" data-go="progress" hidden>${ICONS.flame}<span></span></button>
+  corner.innerHTML = `<button type="button" class="soft jot" data-go="notes">${ICONS.file}<span data-i18n="notes"></span><b class="badge num" hidden></b></button>
+    <button type="button" class="streak-pill" data-go="progress" hidden>${ICONS.flame}<span></span></button>
     <button type="button" class="soft" data-corner="signIn" data-i18n="signInShort" hidden></button>
     <button type="button" class="avatar" aria-haspopup="dialog"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><circle cx="24" cy="24" r="22" pathLength="100"/></svg>
-      <span class="face"></span><b class="num"></b><i class="dot" hidden></i></button>`;
+      <span class="face"></span><b class="num"></b></button>`;
   find('.top').append(corner);
   const avatar = corner.querySelector('.avatar');
 
@@ -122,8 +124,12 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     const filled = Math.round((100 * level.into) / level.size);
     avatar.querySelector('circle + circle').setAttribute('stroke-dasharray', `${filled} 100`);
     avatar.classList.toggle('empty', filled === 0);
-    avatar.querySelector('.dot').hidden = waiting === 0;
-    avatar.setAttribute('aria-label', [t('menuTitle'), t('level', { level: level.level }), waiting ? t('filesWaiting', { count: waiting }) : ''].filter(Boolean).join('. '));
+    avatar.setAttribute('aria-label', `${t('menuTitle')}. ${t('level', { level: level.level })}`);
+    for (const badge of document.querySelectorAll('[data-go="notes"] .badge')) {
+      badge.hidden = waiting === 0;
+      text(badge, String(waiting));
+      badge.setAttribute('aria-label', t('filesWaiting', { count: waiting }));
+    }
   }
 
   function showProfile() {
@@ -136,7 +142,6 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     profile.querySelector('.meter b').style.transform = `scaleX(${(level.into / level.size).toFixed(3)})`;
     part('out').hidden = account === null || Boolean(email);
     for (const name of ['account', 'signOut']) line(name).hidden = !email;
-    line('files').hidden = account === null;
     const badge = line('files').querySelector('.badge');
     badge.hidden = waiting === 0;
     text(badge, String(waiting));
@@ -195,7 +200,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     cat: () => go('cat'),
     signIn: () => handlers.signIn?.(),
     account: () => go('settings', 'account'),
-    files: () => handlers.files?.(),
+    files: () => go('notes'),
     settings: () => go('settings'),
     look: () => go('settings', 'look'),
     language: () => choose(getLanguage() === 'ar' ? 'en' : 'ar'),
@@ -217,11 +222,12 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     get section() { return section || (wide.matches ? [...sections.keys()][0] : ''); },
     /** Whether there is room for two columns. */
     wide,
-    /** Everything goes quiet during focus, and a session that starts brings people to the timer. */
+    /** Everything goes quiet during focus, and a session that starts brings people to the timer, unless they are writing. */
     setFocusing(value) {
       if (value === focusing) return;
       focusing = value;
-      if (focusing && !document.querySelector('dialog[open]')) go('focus');
+      const writing = place === 'notes' && document.activeElement?.matches('textarea, input');
+      if (focusing && !writing && !document.querySelector('dialog[open]')) go('focus');
       else showPlace();
     },
     setCat(look) {
@@ -243,7 +249,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
       showAbouts();
     },
     refresh: showAbouts,
-    /** What the corner does with an account: signIn, signOut and files. */
+    /** What the corner does with an account: signIn and signOut. */
     onAccount(more) { handlers = more; },
     setAccount(next) {
       account = next;

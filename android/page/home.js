@@ -13,6 +13,7 @@ import { createAround } from './web/js/ui/around.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
 import { toText } from './web/js/cloud/vault.js';
+import { createNotesPlace } from './web/js/ui/notes-place.js';
 import { createProgress } from './web/js/ui/progress.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards, wearing } from './web/js/ui/rewards.js';
@@ -198,6 +199,7 @@ calm.addEventListener('change', () => {
 const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(load) });
 const notesBox = find('[data-setting="notesBox"]');
 notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
+const notes = createNotesPlace({ root: find('[data-place="notes"]'), store });
 
 // The phone asks where the file should go, which can take a while.
 let saving = () => {};
@@ -263,6 +265,7 @@ async function load() {
   paint(saved.theme);
   tom.setCalm(calm.checked);
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), progress.load(), rewards.refresh()]);
+  await notes.load();
   shell.refresh();
 }
 store.subscribe(load);
@@ -289,6 +292,7 @@ if (CLOUD) {
     focus,
     shell,
     friends: find('[data-place="friends"]'),
+    notes: find('[data-place="notes"]'),
     account: find('[data-section="account"]'),
     cat: () => cat,
     onChange: load,

@@ -130,6 +130,8 @@ Like the streak, XP and levels are not stored. [`core/rewards.js`](../web/js/cor
 
 In the apps he sits on a strip of paper with the first line of your note. A click opens it as a notepad ([`ui/notes-box.js`](../web/js/ui/notes-box.js)). The website has a notes window of its own, so it doesn't need one.
 
+The same note has a place in the bar of the website and the apps ([`ui/notes-place.js`](../web/js/ui/notes-place.js)), so it's there without a session and without him on the screen. Sending files is beside it ([`ui/locker.js`](../web/js/ui/locker.js)). During focus, when the bar is away, a button in the corner opens it.
+
 - **On a computer** the strip lies between him and the edge he sits on, so it covers nothing of the window below. The notepad opens downwards and goes over it.
 - **His window only takes the keyboard while the notepad is open.** Afterwards the window in front gets it back.
 - **On a phone** the notepad opens in the upper half, because the keyboard needs the lower one. Touching the app behind him gives that app the keyboard, and the notepad stays.
@@ -150,7 +152,7 @@ Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
 Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
-- Notes on the website are not saved. In the apps the note under him is saved on the device. Only “Notes and files” sends it, locked with a code that never leaves the person's own devices, and then the website keeps it too.
+- The note is saved on the device. Only “Notes and files” sends it, locked with a code that never leaves the person's own devices, and then the website keeps it too.
 - The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. The one exception is a report about a problem, which goes out through [`js/cloud/report.js`](../web/js/cloud/report.js) when someone presses Send. Tests check all of this.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 

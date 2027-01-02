@@ -79,7 +79,7 @@ test('notes and files have all their texts, and replace nobody else’s', () => 
     assert.doesNotMatch(LOCKER_WORDS.ar[key], /[\u0660-\u0669\u06F0-\u06F9]/, key);
   }
   const used = ['ui/locker.js', 'cloud/files.js', 'cloud/locker.js'].map((name) => readFileSync(new URL(`../web/js/${name}`, import.meta.url), 'utf8')).join('');
-  const keys = [...used.matchAll(/'(sync[A-Z]\w+|problem[A-Z]\w+)'|data-i18n="(sync\w+)"/g)].map((match) => match[1] ?? match[2]);
+  const keys = [...used.matchAll(/'(sync[A-Z]\w+|problem[A-Z]\w+)'|data-i18n(?:-label)?="(sync\w+)"/g)].map((match) => match[1] ?? match[2]);
   for (const [, name] of used.matchAll(/problem\('([\w-]+)'\)/g)) keys.push(`problem${name.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join('')}`);
   assert.ok(keys.length > 50);
   for (const key of keys) assert.ok([CLOUD_WORDS.en, LOCKER_WORDS.en].some((words) => Object.hasOwn(words, key)), key);

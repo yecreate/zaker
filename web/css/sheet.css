@@ -71,15 +71,8 @@
 
 /* ---------- Notes and files ---------- */
 
-.sheet .files:empty { display: none; }
 .files li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px; border-radius: 16px; background: var(--sunk); }
-.files li button:not(.primary) { background: var(--surface); }
 .files bdi { flex-basis: 100%; font-weight: 600; overflow-wrap: anywhere; }
-.files small { margin-inline-end: auto; }
-.sheet label.file { position: relative; display: grid; place-items: center; min-height: 46px; padding: 8px 18px; border-radius: 13px; background: var(--sunk); font-weight: 600; cursor: pointer; }
-.sheet label.file:focus-within { outline: 3px solid var(--olive); outline-offset: 2px; }
-.sheet label.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.sheet [data-slot="chosen"] { font-weight: 600; overflow-wrap: anywhere; }
 .invite { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .sheet .invite button { background: var(--surface); }
 :is(.invite, .code) output { font-size: 1.5rem; font-weight: 750; letter-spacing: 0.05em; user-select: all; -webkit-user-select: all; }

@@ -4,8 +4,8 @@ import { LONGEST_NOTE, saveNote } from '../core/note.js';
 
 const SAVES_AFTER = 500; // milliseconds without typing
 
-/** keeps() says whether what is written may be saved at all. */
-export function createNoteField({ text, store, keeps = async () => true, onWrite = () => {} }) {
+/** onWrite() hears that something was typed, and onSaved() that it is safe. */
+export function createNoteField({ text, store, onWrite = () => {}, onSaved = () => {} }) {
   let note;
   let timer = 0;
   let unsaved = false;
@@ -19,10 +19,12 @@ export function createNoteField({ text, store, keeps = async () => true, onWrite
   }
   async function save() {
     clearTimeout(timer);
-    if (!unsaved || !await keeps()) return;
+    if (!unsaved) return;
     unsaved = false;
     note = await saveNote(store, note, text.value);
-    if (!unsaved) show(note.text);
+    if (unsaved) return;
+    show(note.text);
+    onSaved();
   }
 
   text.addEventListener('input', () => {
@@ -35,9 +37,9 @@ export function createNoteField({ text, store, keeps = async () => true, onWrite
 
   return {
     save,
+    get unsaved() { return unsaved; },
     /** What was saved, unless something newer was just typed. */
     async load() {
-      if (!await keeps()) return;
       const saved = await store.get('note');
       if (unsaved) return;
       note = saved;
@@ -46,13 +48,12 @@ export function createNoteField({ text, store, keeps = async () => true, onWrite
   };
 }
 
-/** The notes window of the website. It forgets everything, until someone syncs their note there. */
+/** Whether this device keeps its note the same as the other ones. */
+export const isSynced = async (store) => Boolean((await store.get('lock'))?.notes);
+
+/** The notes window on the desk of the website. It shows the same note as the place for notes. */
 export function createWebNote({ text, store }) {
-  const field = createNoteField({ text, store, keeps: async () => Boolean((await store.get('lock'))?.notes || await store.get('note')) });
-  async function load() {
-    await field.save(); // what was written before it was switched on
-    await field.load();
-  }
-  store.onSave((name) => { if (name === 'lock') load(); });
+  const { load } = createNoteField({ text, store });
+  store.onSave((name) => { if (name === 'note') load(); });
   return { load };
 }

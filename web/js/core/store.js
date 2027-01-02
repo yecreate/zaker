@@ -31,7 +31,7 @@ export const RECORDS = {
   rewards: { version: 1, upgrades: {}, read: cleanRewards },
   problems: { version: 1, upgrades: {}, read: readProblems }, // errors, for a report that someone sends
   tasks: { version: 1, upgrades: {}, read: cleanTasks }, // what is studied
-  note: { version: 1, upgrades: {}, read: cleanNote }, // on the paper under the cat, only in the apps
+  note: { version: 1, upgrades: {}, read: cleanNote }, // in the place for notes, and under the cat in the apps
 };
 
 const PREFIX = 'zaker:';

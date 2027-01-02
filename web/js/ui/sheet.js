@@ -6,9 +6,9 @@ import { onLanguageChange, t, translate } from './i18n.js';
 /**
  * content is the page's own markup, never anything a person wrote. actions maps
  * data-do names to what buttons and forms do. Problems are shown, not thrown. aside is a picture
- * beside the dialog's content.
+ * beside the dialog's content. fades: messages go away by themselves, where they lie over the page.
  */
-export function createSheet({ name, title, content, aside = '', place, actions, onOpen = () => {}, onClose = () => {}, update }) {
+export function createSheet({ name, title, content, aside = '', place, fades = false, actions, onOpen = () => {}, onClose = () => {}, update }) {
   const dialog = place ?? document.createElement('dialog');
   let shown = false; // for a place, which can't say it by itself
   const body = `<div class="sheet-body" tabindex="-1">${content}</div><p class="sheet-note" role="status"></p>`;
@@ -24,11 +24,14 @@ export function createSheet({ name, title, content, aside = '', place, actions, 
   const note = dialog.querySelector('.sheet-note');
   let busy = false;
   let message = null; // [key, values, bad], so it can change language
+  let fading = 0;
 
   const say = (key, values, bad = false) => {
     message = key ? [key, values, bad] : null;
     note.textContent = key ? t(key, values) : '';
     note.classList.toggle('problem', Boolean(key) && bad);
+    clearTimeout(fading);
+    if (fades && key) fading = setTimeout(() => { if (!busy) say(); }, bad ? 12_000 : 7000);
   };
   const problemKey = (error) => `problem${String(error?.problem ?? 'unknown').split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join('')}`;
 

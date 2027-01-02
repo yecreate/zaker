@@ -95,7 +95,7 @@ test('the sign-in stays out of everything that shows or sends data', () => {
 test('the code for notes and files stays out of everything that shows or sends data', () => {
   const pages = ['desktop/page/move.js', 'desktop/page/browser.js', 'extension/js/background.js'].map((name) => ({ name, text: readFileSync(new URL(`../${name}`, import.meta.url), 'utf8') }));
   for (const { name, text } of [...scripts, ...pages]) {
-    if (['store.js', 'sync.js', 'connection.js', 'notes.js', 'locker.js', 'note-field.js'].some((file) => name.endsWith(file))) continue;
+    if (['store.js', 'sync.js', 'connection.js', 'notes.js', 'locker.js', 'note-field.js', 'notes-place.js'].some((file) => name.endsWith(file))) continue;
     assert.doesNotMatch(text, /'(?:lock|synced)'/, name);
   }
   // What is written to the account never has the code or the key in it.

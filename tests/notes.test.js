@@ -1,4 +1,4 @@
-// The notes under the cat: what is saved, and that it stays on this device.
+// The note, in its own place and under the cat: what is saved, and that it stays on this device.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -58,4 +58,16 @@ test('The pages and the programs agree on the sizes', () => {
   assert.equal(number(phone, /--pad: (\d+)px/) + 5, number(kotlin, /const val PAD = (\d+)/));
   const edge = 0.02 + 1 - number(phone, /--floor: calc\(var\(--tom\) \* ([\d.]+)\)/);
   assert.ok(Math.abs(edge - number(kotlin, /const val EDGE = ([\d.]+)f/)) < 1e-9);
+});
+
+test('Every version has a place for the note, which needs no session and no account', () => {
+  for (const [html, script] of [['web/index.html', 'web/js/main.js'], ['desktop/page/home.html', 'desktop/page/home.js'], ['android/page/home.html', 'android/page/home.js']]) {
+    assert.match(read(html), /data-place="notes"/, html);
+    assert.match(read(html), /css\/write\.css/, html);
+    const before = read(script).split(/^if \(CLOUD\) \{$/m)[0];
+    assert.match(before, /createNotesPlace\(/, script);
+    assert.match(before, /notes\.load\(\)/, script);
+  }
+  assert.match(read('web/js/ui/shell.js'), /notes: 'notes'/);
+  assert.match(read('web/css/write.css'), /\.dim \.jot \{ display: inline-flex/, 'also during focus, when the bar is away');
 });

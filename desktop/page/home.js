@@ -10,6 +10,7 @@ import { createStore } from './web/js/core/store.js';
 import { addWords, getLanguage, onLanguageChange, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { createMaker } from './web/js/ui/maker.js';
 import { toText } from './web/js/cloud/vault.js';
+import { createNotesPlace } from './web/js/ui/notes-place.js';
 import { createProgress } from './web/js/ui/progress.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards, wearing } from './web/js/ui/rewards.js';
@@ -158,6 +159,7 @@ calm.addEventListener('change', () => change({ calmTom: calm.checked }));
 const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(load) });
 const notesBox = find('[data-setting="notesBox"]');
 notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
+const notes = createNotesPlace({ root: find('[data-place="notes"]'), store });
 
 const autostart = find('[data-setting="autostart"]');
 const showAutostart = async (on = null) => { autostart.checked = await invoke('autostart', { on }).catch(() => false); };
@@ -207,6 +209,7 @@ async function load() {
   ({ calmTom: calm.checked, notesBox: notesBox.checked } = saved);
   themes.show(saved.theme);
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), progress.load(), rewards.refresh()]);
+  await notes.load();
   shell.refresh();
 }
 store.subscribe(load);
@@ -226,6 +229,7 @@ if (CLOUD) {
     focus,
     shell,
     friends: find('[data-place="friends"]'),
+    notes: find('[data-place="notes"]'),
     account: find('[data-section="account"]'),
     cat: () => cat,
     onChange: load,

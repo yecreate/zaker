@@ -4,7 +4,7 @@ This is about the Zaker app for Windows and Linux.
 
 **Without an account, the app sends nothing to anyone, unless you send a report about a problem.** There are no ads and no statistics about you, and everything below
 stays on your computer. An account is optional. With one, your sessions, subjects, settings, rewards, cat and block lists are also saved
-in Firebase, a service by Google, so your devices can share them. Nothing else in this list is sent, except the note under Tom if you turn on “Notes and files”.
+in Firebase, a service by Google, so your devices can share them. Nothing else in this list is sent, except your note if you turn on “Notes and files”.
 [What an account and a group save](https://yecreate.github.io/zaker/privacy.html)
 
 | What | Why | Kept? |
@@ -17,7 +17,7 @@ in Firebase, a service by Google, so your devices can share them. Nothing else i
 | With the browser extension: that a tab has to go and where its button is, never which website | So his paw can reach it | No |
 | Which apps are installed | So you can choose | Only your choice |
 | Errors that Zaker made | For a report, which is only sent when you press the button, and shows you everything first | The last 20 |
-| The note under Tom | To show it again | Yes, in the same file. It is only sent if you turn on “Notes and files”, locked with a code that only your devices have |
+| Your note | To show it again | Yes, in the same file. It is only sent if you turn on “Notes and files”, locked with a code that only your devices have |
 | Your sessions, the subjects you write, settings, rewards and cat | To show them again | Yes, in one file on your computer |
 
 - “Notes and files” is off until you turn it on, and needs an account. Your note and the files you send to your own devices are locked on this computer first. The code for that is saved only on your devices, so nobody else can read them, not even whoever runs Zaker.
@@ -42,7 +42,7 @@ by JoeLabs
 - بيشوف أنهي شباك قدام ومكانه، عشان توم يقعد عليه.
 - وقت التركيز بيشوف البرامج المفتوحة عشان يصغّر اللي اخترته، وبيشوف مين بيستخدم المايك عشان ما يقطعش مكالمة. ومش بيسمع حاجة.
 - الجلسات والمواد اللي بتكتبها والإعدادات والقط بيتحفظوا في ملف واحد على الجهاز.
-- الملاحظة اللي تحت توم بتتحفظ على الجهاز بس. لو «الملاحظات والملفات» اشتغلت، الملاحظة والملفات بتتقفل بكود سري على الجهاز قبل ما تتبعت، والكود محفوظ على أجهزة صاحب الحساب بس، فمحدش تاني يقدر يقراها.
+- الملاحظة بتتحفظ على الجهاز بس. لو «الملاحظات والملفات» اشتغلت، الملاحظة والملفات بتتقفل بكود سري على الجهاز قبل ما تتبعت، والكود محفوظ على أجهزة صاحب الحساب بس، فمحدش تاني يقدر يقراها.
 - على ويندوز، صفحات البرنامج بيرسمها Microsoft Edge WebView2، وده جزء من ويندوز وليه سياسة خصوصية من مايكروسوفت.
 
 </div>

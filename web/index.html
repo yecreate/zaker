@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/look.css">
   <link rel="stylesheet" href="css/desktop.css">
   <link rel="stylesheet" href="css/sheet.css">
+  <link rel="stylesheet" href="css/write.css">
   <link rel="stylesheet" href="css/maker.css">
   <script src="js/early.js"></script>
   <script type="module" src="js/main.js"></script>
@@ -47,8 +48,8 @@
       </div>
       <div class="desk">
         <section class="notes" data-i18n-label="notes" aria-label="Notes">
-          <header><span data-i18n="notes">Notes</span><button type="button" class="link" data-open="files" data-i18n="notesAndFiles" hidden></button></header>
-          <textarea dir="auto" rows="5" spellcheck="false" autocomplete="off" data-i18n-label="notes" data-i18n-placeholder="notesHint" aria-label="Notes"></textarea>
+          <header><span data-i18n="notes">Notes</span><button type="button" class="link" data-go="notes" data-i18n="notesAndFiles"></button></header>
+          <textarea dir="auto" rows="5" spellcheck="false" autocomplete="off" data-i18n-label="notes" data-i18n-placeholder="noteHint" aria-label="Notes"></textarea>
         </section>
         <div class="dock-box">
           <nav class="dock" data-i18n-label="dock" aria-label="Apps"></nav>
@@ -61,6 +62,8 @@
       <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet" aria-label="Pet Tom"></button></div></div>
       <div class="windows"></div>
     </section>
+
+    <section class="page write" data-place="notes" hidden></section>
 
     <section class="page friends" data-place="friends" hidden></section>
 

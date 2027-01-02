@@ -6,7 +6,7 @@ import { LOCKER_WORDS } from '../lang/locker.js';
 import { createAccount, createSignIn } from './account.js';
 import { createGroupsPlace } from './groups.js';
 import { addWords } from './i18n.js';
-import { createLockerSheet } from './locker.js';
+import { createLocker } from './locker.js';
 
 export { computer } from '../cloud/connection.js';
 
@@ -19,12 +19,12 @@ function deviceName() {
 }
 
 /**
- * shell is the frame from shell.js, friends the place for the groups and account the part of the settings
+ * shell is the frame from shell.js, friends the place for the groups, notes the one for notes and files, and account the part of the settings
  * about the account. cat() is the cat of this device. onChange: something saved has changed, so show it.
  * website: false in the apps, because downloads and the privacy page are on the website.
  * askOutside: how an app asks Google who this is, because Google refuses its page inside apps.
  */
-export async function addCloud({ config, store, focus, shell, friends, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
+export async function addCloud({ config, store, focus, shell, friends, notes, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
   addWords(CLOUD_WORDS);
   addWords(LOCKER_WORDS);
   const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs });
@@ -69,27 +69,27 @@ export async function addCloud({ config, store, focus, shell, friends, account: 
   const account = createAccount({ place: accountPlace, connection, website, focusing, signIn: openAccount });
   shell.setCat(cat()); // his face is beside the address too
   const groups = createGroupsPlace({ place: friends, connection, store, focus, openAccount });
-  const locker = createLockerSheet({ connection, store, openAccount, onCount: shell.setWaiting });
+  const locker = createLocker({ place: notes, connection, store, openAccount, onCount: shell.setWaiting });
 
   /* ---------- In the frame ---------- */
 
-  const openFiles = () => {
-    locker.open();
-    connection.start().catch(() => {});
-  };
-  shell.onAccount({ signIn: openAccount, signOut: () => connection.signOut().catch(() => {}), files: openFiles });
+  shell.onAccount({ signIn: openAccount, signOut: () => connection.signOut().catch(() => {}) });
   const showAccount = ({ step, user }) => shell.setAccount({ email: step === 'in' ? user.email : undefined });
   /** What is on the screen now gets its news from the account. */
   const look = (place, section) => {
     if (place === 'friends') groups.open();
     else groups.close();
+    if (place === 'notes') {
+      locker.open();
+      connection.start().catch(() => {});
+    } else locker.close();
     if (place === 'settings' && section === 'account') account.open();
     else account.close();
   };
 
   connection.onState((state) => {
     showAccount(state);
-    if (!state.news || signIn.dialog.open || locker.dialog.open || groups.shown || account.shown) return;
+    if (!state.news || signIn.dialog.open || locker.shown || groups.shown || account.shown) return;
     if (state.news.cat) shell.go('settings', 'account');
     else {
       signIn.open();
@@ -106,5 +106,5 @@ export async function addCloud({ config, store, focus, shell, friends, account: 
   if ((await store.get('account'))?.device && connection.state().step !== 'in') addEventListener('online', () => connection.start().catch(() => {}));
   else showAccount(connection.state());
   look(shell.place, shell.section);
-  return { connection, look, openFiles };
+  return { connection, look };
 }

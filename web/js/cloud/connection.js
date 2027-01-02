@@ -160,11 +160,12 @@ export function createConnection({ config, store, platform, deviceName = '', onC
     const { user, device } = state;
     linking = true;
     try {
+      const synced = (await store.get('lock'))?.notes;
       await unlink({ store }); // first, so no other tab takes over the syncing
       stopSync();
       if (device) await cloud.transact([], () => [{ path: `users/${user.uid}/devices/${device}`, remove: true }]).catch(() => {});
       await cloud.signOut();
-      if (platform === 'web') await store.clear('note'); // the website only saves it while it is synced
+      if (platform === 'web' && synced) await store.clear('note'); // this may be someone else's computer, and the account has it
     } finally {
       linking = false;
     }

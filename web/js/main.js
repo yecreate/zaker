@@ -14,6 +14,7 @@ import { getLanguage, preferredLanguage, setCat, setLanguage, t } from './ui/i18
 import { listen } from './ui/input.js';
 import { createMaker } from './ui/maker.js';
 import { createWebNote } from './ui/note-field.js';
+import { createNotesPlace } from './ui/notes-place.js';
 import { createProgress } from './ui/progress.js';
 import { createReport } from './ui/report.js';
 import { createRewards, wearing } from './ui/rewards.js';
@@ -244,6 +245,7 @@ shell.about({
   sounds: () => t(`ambience${capital(saved.ambience)}`),
 });
 
+const notes = createNotesPlace({ root: find('[data-place="notes"]'), store });
 const note = createWebNote({ text: find('.notes textarea'), store });
 
 report = createReport({ place: find('[data-section="help"]'), config: CLOUD, store, platform: 'web' });
@@ -263,7 +265,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadSettings(), note.load(), progress.load(), loadCat().then(() => rewards.refresh())]);
+const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadSettings(), note.load(), notes.load(), progress.load(), loadCat().then(() => rewards.refresh())]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 
@@ -289,9 +291,6 @@ document.documentElement.dataset.ready = '';
 if (CLOUD) {
   const { addCloud } = await import('./ui/cloud.js');
   cloud = await addCloud({
-    config: CLOUD, store, focus, shell, friends: find('[data-place="friends"]'), account: find('[data-section="account"]'), cat: () => cat, onChange: reload,
+    config: CLOUD, store, focus, shell, friends: find('[data-place="friends"]'), notes: find('[data-place="notes"]'), account: find('[data-section="account"]'), cat: () => cat, onChange: reload,
   });
-  const files = find('[data-open="files"]');
-  files.hidden = false;
-  files.addEventListener('click', cloud.openFiles);
 }
