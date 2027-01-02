@@ -3,4 +3,10 @@
 //
 // These values are public on purpose: they only say which project it is. What keeps people's
 // data safe is cloud/firestore.rules.
-export const CLOUD = null;
+export const CLOUD = {
+  apiKey: 'AIzaSyDFyuCg9dcTMbOgoTi70wxskSQef4e5CGg',
+  authDomain: 'zaker-8ea74.firebaseapp.com',
+  projectId: 'zaker-8ea74',
+  appId: '1:699976414649:web:3f0ed905c3b8db233f7268',
+  google: '699976414649-0pmp03i88ohsjefj8qatlbipfgns4opv.apps.googleusercontent.com', // without it there is no Google button
+};
