@@ -48,6 +48,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
         @SuppressLint("RtlHardcoded") // a place on the screen
         gravity = Gravity.TOP or Gravity.LEFT
         title = "Tom"
+        softInputMode = LayoutParams.SOFT_INPUT_ADJUST_NOTHING // place() already stays clear of the keyboard
         if (Build.VERSION.SDK_INT >= 30) {
             fitInsetsTypes = 0
             layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -134,7 +135,8 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
         params.width = maxOf(params.width, (PAD_WIDTH * density).roundToInt()).coerceAtMost(screen.width())
         params.height = (edge() + PAD * density).roundToInt()
         params.x = params.x.coerceAtMost(screen.width() - params.width)
-        params.y = params.y.coerceAtMost((screen.height() * ABOVE_KEYBOARD).roundToInt() - params.height)
+        // On a phone on its side there is no room for both, so he makes way for the strip, which closes it.
+        params.y = params.y.coerceAtMost((screen.height() * ABOVE_KEYBOARD).roundToInt() - params.height).coerceAtLeast(-edge().roundToInt())
     }
 
     /** From the top of his window to where he sits. */
@@ -292,8 +294,8 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
                     return true
                 }
                 MotionEvent.ACTION_DOWN -> {
-                    if (open) writing(true)
                     from = floatArrayOf(event.rawX, event.rawY, params.x.toFloat(), params.y.toFloat())
+                    if (inPad()) writing(true)
                     carried = false
                 }
                 MotionEvent.ACTION_MOVE -> {
