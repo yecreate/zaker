@@ -9,8 +9,10 @@ import { createStore } from './web/js/core/store.js';
 import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { toText } from './web/js/cloud/vault.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
+import { setSaver } from './web/js/ui/save-file.js';
 import { createSubjects } from './web/js/ui/subjects.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createMove } from './move.js';
@@ -152,6 +154,8 @@ const autostart = find('[data-setting="autostart"]');
 const showAutostart = async (on = null) => { autostart.checked = await invoke('autostart', { on }).catch(() => false); };
 autostart.addEventListener('change', () => showAutostart(autostart.checked));
 showAutostart();
+
+setSaver((name, bytes) => invoke('keep_file', { name, data: toText(bytes) }), 'computer');
 
 createReport({
   place: find('.extras'), config: CLOUD, store, platform: navigator.userAgent.includes('Windows') ? 'windows' : 'linux', more: () => invoke('about'),

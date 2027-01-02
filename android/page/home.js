@@ -12,8 +12,10 @@ import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { toText } from './web/js/cloud/vault.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
+import { setSaver } from './web/js/ui/save-file.js';
 import { createSubjects } from './web/js/ui/subjects.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
@@ -176,6 +178,14 @@ calm.addEventListener('change', () => {
 });
 const notesBox = find('[data-setting="notesBox"]');
 notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
+
+// The phone asks where the file should go, which can take a while.
+let saving = () => {};
+window.fileSaved = (name) => saving(name);
+setSaver((name, bytes) => new Promise((done, failed) => {
+  saving = done;
+  invoke('keep_file', { name, data: toText(bytes) }).catch(failed);
+}), 'phone');
 
 createReport({
   place: find('.extras'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),

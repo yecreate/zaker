@@ -13,6 +13,7 @@ import { createDesktop } from './ui/desktop.js';
 import { getLanguage, onLanguageChange, preferredLanguage, setCat, setLanguage, t } from './ui/i18n.js';
 import { listen } from './ui/input.js';
 import { createMaker } from './ui/maker.js';
+import { createWebNote } from './ui/note-field.js';
 import { createReport } from './ui/report.js';
 import { createRewards } from './ui/rewards.js';
 import { createSound } from './ui/sound.js';
@@ -181,6 +182,8 @@ async function loadCalm() {
   tom.setCalm(calm.checked);
 }
 
+const note = createWebNote({ text: find('.notes textarea'), store });
+
 createReport({ place: find('.extras'), config: CLOUD, store, platform: 'web' });
 
 /* ---------- Keeping time ---------- */
@@ -198,7 +201,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadCalm(), loadSounds(), loadCat().then(() => rewards.refresh())]);
+const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadCalm(), loadSounds(), note.load(), loadCat().then(() => rewards.refresh())]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 

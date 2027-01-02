@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import en from '../web/js/lang/en.js';
 import ar from '../web/js/lang/ar.js';
 import { CLOUD_WORDS } from '../web/js/lang/cloud.js';
+import { LOCKER_WORDS } from '../web/js/lang/locker.js';
+import { WORDS as DESKTOP_WORDS } from '../desktop/page/words.js';
+import { WORDS as PHONE_WORDS } from '../android/page/words.js';
 import { APPS } from '../web/js/ui/apps.js';
 import { plural, preferredLanguage, t } from '../web/js/ui/i18n.js';
 
@@ -65,5 +68,20 @@ test('accounts and groups have all their texts, in both languages', () => {
   const keys = [...used.matchAll(/data-i18n(?:-label)?="(\w+)"|\bt\('(\w+)'|\bsay\('(\w+)'|\['(\w+)'(?:, \{\}, true)?\]|(?:text|button): '(\w+)'/g)]
     .map((match) => match.slice(1).find(Boolean));
   assert.ok(keys.length > 50);
-  for (const key of keys) assert.ok(Object.hasOwn(en, key) || Object.hasOwn(CLOUD_WORDS.en, key), key);
+  for (const key of keys) assert.ok([en, CLOUD_WORDS.en, LOCKER_WORDS.en].some((words) => Object.hasOwn(words, key)), key);
+});
+
+test('notes and files have all their texts, and replace nobody else’s', () => {
+  assert.deepEqual(Object.keys(LOCKER_WORDS.ar).sort(), Object.keys(LOCKER_WORDS.en).sort());
+  for (const [key, text] of Object.entries(LOCKER_WORDS.en)) {
+    for (const words of [en, CLOUD_WORDS.en, DESKTOP_WORDS.en, PHONE_WORDS.en]) assert.ok(!Object.hasOwn(words, key), `${key} is there twice`);
+    assert.deepEqual(placeholders(LOCKER_WORDS.ar[key]), placeholders(text), key);
+    assert.doesNotMatch(LOCKER_WORDS.ar[key], /[\u0660-\u0669\u06F0-\u06F9]/, key);
+  }
+  const used = ['ui/locker.js', 'cloud/files.js', 'cloud/locker.js'].map((name) => readFileSync(new URL(`../web/js/${name}`, import.meta.url), 'utf8')).join('');
+  const keys = [...used.matchAll(/'(sync[A-Z]\w+|problem[A-Z]\w+)'|data-i18n="(sync\w+)"/g)].map((match) => match[1] ?? match[2]);
+  for (const [, name] of used.matchAll(/problem\('([\w-]+)'\)/g)) keys.push(`problem${name.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join('')}`);
+  assert.ok(keys.length > 50);
+  for (const key of keys) assert.ok([CLOUD_WORDS.en, LOCKER_WORDS.en].some((words) => Object.hasOwn(words, key)), key);
+  for (const key of Object.keys(LOCKER_WORDS.en)) if (key !== 'syncTitle' && key !== 'syncWaiting') assert.ok(keys.includes(key), `${key} is never used`);
 });

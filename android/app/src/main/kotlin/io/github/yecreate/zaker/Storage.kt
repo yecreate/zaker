@@ -9,7 +9,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
- * What Zaker remembers, in one file on this phone, and the sign-in to an account in another.
+ * What Zaker remembers, in one file on this phone, and the sign-in to an account, with its code for notes, in another.
  * The pages decide what the records mean.
  * The names and texts are the same as on the website and in the desktop app.
  */
@@ -63,5 +63,5 @@ class Storage(folder: File) {
         }
     }
 
-    private companion object { val ACCOUNT = setOf("zaker:login", "zaker:account") }
+    private companion object { val ACCOUNT = setOf("zaker:login", "zaker:account", "zaker:lock", "zaker:synced") }
 }

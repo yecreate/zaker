@@ -1,6 +1,11 @@
 // One device's connection to its account: signing in and out, and which tab does the syncing.
 // Firebase is only loaded when someone has an account or wants one.
+import { createLocker } from './locker.js';
+import { createNoteSync, notePlace } from './notes.js';
+import { unsealText } from './vault.js';
+import { readNote } from '../core/lock.js';
 import { createGroups, createPresence } from './groups.js';
+import { removeFile } from './files.js';
 import { createSync, link, unlink } from './sync.js';
 
 /** Which of Zaker's computer apps this is. */
@@ -17,8 +22,10 @@ export function createConnection({ config, store, platform, deviceName = '', onC
   let cloud;
   let opening;
   let groups;
+  let locker;
   let sync;
   let presence;
+  let notes;
   let syncing = ''; // the device that this tab syncs, or wants to
   let letGo = () => {};
   let linking = false;
@@ -34,8 +41,10 @@ export function createConnection({ config, store, platform, deviceName = '', onC
     syncing = '';
     sync?.stop();
     presence?.stop();
+    notes?.stop();
     sync = undefined;
     presence = undefined;
+    notes = undefined;
     letGo();
     letGo = () => {};
   }
@@ -65,6 +74,9 @@ export function createConnection({ config, store, platform, deviceName = '', onC
       presence = createPresence({ store, cloud, uid: account.uid, offset });
       sync.also(presence.look);
       presence.start(kick);
+      notes = createNoteSync({ store, cloud, uid: account.uid, offset, onChange });
+      sync.also(notes.look);
+      notes.start(kick);
       sync.start();
     };
     if (!navigator.locks) return void run();
@@ -152,11 +164,18 @@ export function createConnection({ config, store, platform, deviceName = '', onC
       stopSync();
       if (device) await cloud.transact([], () => [{ path: `users/${user.uid}/devices/${device}`, remove: true }]).catch(() => {});
       await cloud.signOut();
+      if (platform === 'web') await store.clear('note'); // the website only saves it while it is synced
     } finally {
       linking = false;
     }
     show({ step: 'out', user: null, device: null, news: null });
   }
+
+  /** Rules that are older than synced notes and files don't know these places, so nothing is there. */
+  const readPrivate = (path) => cloud.readAll(path).catch((error) => {
+    if (error?.problem === 'refused') return new Map();
+    throw error;
+  });
 
   store.subscribe(look); // another tab signed in or out
 
@@ -198,17 +217,27 @@ export function createConnection({ config, store, platform, deviceName = '', onC
       return groups.api;
     },
 
+    locker() {
+      if (state.step !== 'in') return undefined;
+      const { user: { uid }, device } = state;
+      if (locker?.device !== device) locker = { device, api: createLocker({ store, cloud, uid, device, mark: firebase, offset: () => sync?.offset() ?? state.offset }) };
+      return locker.api;
+    },
+
     /** Everything the account has, as plain data. */
     async exportData() {
       const { uid, email } = state.user;
       const home = `users/${uid}`;
-      const [devices, records, months, all] = await Promise.all([
+      const lock = await store.get('lock');
+      const [locked, devices, records, months, all] = await Promise.all([
+        readPrivate(`${home}/locked`),
         ...['devices', 'records', 'history'].map((name) => cloud.readAll(`${home}/${name}`)), cloud.readWith('groups', 'who', uid),
       ]);
       return {
         account: { id: uid, email },
         devices: Object.fromEntries(devices),
         records: Object.fromEntries(records),
+        note: lock && locked.has('note') ? readNote(await unsealText(lock.secret, locked.get('note').data, notePlace(lock.id)) ?? '')?.text ?? null : null,
         history: [...months.values()].flatMap(({ entries }) => Object.values(entries)).sort((a, b) => a.endedAt - b.endedAt),
         groups: [...all.values()].map(({ name, members }) => ({ name, me: members[uid] })),
       };
@@ -223,7 +252,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
       const home = `users/${uid}`;
       let begun = false;
       linking = true;
-      await unlink({ store }); // first, so no other tab takes over the syncing
+      await unlink({ store, forget: false }); // first, so no other tab takes over the syncing
       stopSync();
       try {
         const api = createGroups({ store, cloud, uid, mark: firebase });
@@ -231,8 +260,11 @@ export function createConnection({ config, store, platform, deviceName = '', onC
         const removeLists = async (...more) => {
           const lists = await Promise.all(['devices', 'records', 'history'].map(async (name) => (
             [...(await cloud.readAll(`${home}/${name}`)).keys()].map((id) => `${home}/${name}/${id}`))));
+          const files = await readPrivate(`${home}/files`);
+          const locked = [...(await readPrivate(`${home}/locked`)).keys()].map((id) => `${home}/locked/${id}`);
           begun = true;
-          await cloud.removeAll([...more, ...lists.flat()]);
+          for (const [place, file] of files) await removeFile(cloud, uid, place, file);
+          await cloud.removeAll([...more, ...lists.flat(), ...locked]);
         };
         await removeLists(home); // without the first document, other devices can't write anything new
         await removeLists(); // what one of them wrote just before that
@@ -246,7 +278,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
         }
         throw error;
       }
-      await store.clear('account');
+      for (const name of ['account', 'lock', 'synced']) await store.clear(name);
       linking = false;
       show({ step: 'out', user: null, device: null, news: null });
       return 'deleted';

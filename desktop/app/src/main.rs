@@ -50,6 +50,7 @@ fn main() {
         storage::saved,
         storage::save,
         storage::keep_copy,
+        storage::keep_file,
         #[cfg(feature = "measure")]
         measure::answer,
     ])

@@ -132,7 +132,7 @@ In the apps he sits on a strip of paper with the first line of your note. A clic
 - **His window only takes the keyboard while the notepad is open.** Afterwards the window in front gets it back.
 - **On a phone** the notepad opens in the upper half, because the keyboard needs the lower one. Touching the app behind him gives that app the keyboard, and the notepad stays.
 - **Without the strip** he only hangs his paws over the edge of a window, never over nothing. Over an open notepad he keeps them in, so it can be read.
-- **It can be synced later.** A note has an ID and the time it was changed ([`core/note.js`](../web/js/core/note.js)). There is no code yet that sends it.
+- **It can be synced**, if someone turns on “Notes and files”. If two devices wrote at the same time, both texts are kept ([`core/note.js`](../web/js/core/note.js)). [How it is locked](../cloud/README.md#notes-and-files)
 
 ## Storage and privacy
 
@@ -148,7 +148,7 @@ Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
 Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
-- Notes on the website are not saved. In the apps the note under him is saved on the device, and nothing sends it.
+- Notes on the website are not saved. In the apps the note under him is saved on the device. Only “Notes and files” sends it, locked with a code that never leaves the person's own devices, and then the website keeps it too.
 - The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. The one exception is a report about a problem, which goes out through [`js/cloud/report.js`](../web/js/cloud/report.js) when someone presses Send. Tests check all of this.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 

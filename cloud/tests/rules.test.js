@@ -90,6 +90,74 @@ test('only known places can be written', async () => {
   await refused(setDoc(doc(as('joe'), 'users/joe/devices/d'), { ...sample('devices/d'), name: 'x'.repeat(61) }));
 });
 
+const LOCK = '44444444-4444-4444-8444-444444444444';
+const lock = (more) => ({ version: 1, id: LOCK, salt: 'c2FsdA==', proof: 'cHJvb2Y=', created: serverTimestamp(), ...more });
+const file = (more) => ({ id: ID, lock: LOCK, from: 'd', to: 'e', parts: 2, about: 'bG9ja2Vk', ready: false, sent: serverTimestamp(), ...more });
+
+test('synced notes need a lock, and only one that still counts', async () => {
+  await account('joe');
+  const at = (name, uid = 'joe') => doc(as(uid), `users/joe/locked/${name}`);
+  await refused(setDoc(at('note'), { lock: LOCK, data: 'x' }), 'no lock yet');
+  await refused(setDoc(at('lock'), lock({ phrase: 'ABCD' })), 'the code stays on the devices');
+  await refused(setDoc(at('lock'), lock({ created: new Date(0) })));
+  await refused(setDoc(at('lock', 'mona'), lock()));
+  await allowed(setDoc(at('lock'), lock()));
+  await allowed(setDoc(at('note'), { lock: LOCK, data: 'x'.repeat(90_000) }));
+  await refused(setDoc(at('note'), { lock: LOCK, data: 'x'.repeat(90_001) }));
+  await refused(setDoc(at('note'), { lock: LOCK, data: 'x', text: 'open' }));
+  await refused(setDoc(at('note'), { lock: ID, data: 'x' }), 'an older code');
+  await refused(setDoc(at('other'), { lock: LOCK, data: 'x' }));
+  for (const other of [as('mona'), nobody()]) {
+    await refused(getDoc(doc(other, 'users/joe/locked/note')));
+    await refused(getDocs(collection(other, 'users/joe/locked')));
+    await refused(deleteDoc(doc(other, 'users/joe/locked/note')));
+  }
+  await allowed(getDocs(collection(as('joe'), 'users/joe/locked')));
+  await allowed(deleteDoc(at('note')));
+});
+
+test('files have few places, few parts and a size, and are only for their owner', async () => {
+  await account('joe');
+  const at = (path, uid = 'joe') => doc(as(uid), `users/joe/files/${path}`);
+  await refused(setDoc(at('1'), file()), 'no lock yet');
+  await setDoc(doc(as('joe'), 'users/joe/locked/lock'), lock());
+  await refused(setDoc(at('1/parts/0'), { data: 'x' }), 'no file yet');
+  for (const wrong of [{ parts: 11 }, { parts: 0 }, { lock: ID }, { ready: true }, { sent: new Date(0) }, { name: 'cv.pdf' }, { about: 'x'.repeat(2001) }]) {
+    await refused(setDoc(at('1'), file(wrong)), JSON.stringify(wrong));
+  }
+  for (const place of ['0', '4', 'x']) await refused(setDoc(at(place), file()), place);
+  await refused(setDoc(at('1', 'mona'), file()));
+  for (const place of ['1', '2', '3']) await allowed(setDoc(at(place), file()));
+  await refused(setDoc(at('1'), file()), 'this place is taken');
+
+  await allowed(setDoc(at('1/parts/0'), { data: 'x'.repeat(700_000) }));
+  await refused(setDoc(at('1/parts/1'), { data: 'x'.repeat(700_001) }));
+  await refused(setDoc(at('1/parts/1'), { data: 'x', more: 1 }));
+  await refused(setDoc(at('1/parts/2'), { data: 'x' }), 'this file has 2 parts');
+  await refused(setDoc(at('1/parts/10'), { data: 'x' }));
+  await refused(setDoc(at('1/parts/1', 'mona'), { data: 'x' }));
+  await refused(updateDoc(at('1'), { ready: true, parts: 9 }));
+  await allowed(updateDoc(at('1'), { ready: true }));
+  await refused(setDoc(at('1/parts/0'), { data: 'y' }), 'complete');
+  await refused(updateDoc(at('1'), { ready: false }));
+  for (const other of [as('mona'), nobody()]) {
+    for (const path of ['1', '1/parts/0']) {
+      await refused(getDoc(doc(other, `users/joe/files/${path}`)));
+      await refused(deleteDoc(doc(other, `users/joe/files/${path}`)));
+    }
+  }
+  for (const path of ['1/parts/0', '1']) await allowed(deleteDoc(at(path)));
+  await refused(setDoc(at('1/parts/0'), { data: 'x' }), 'the file is gone');
+});
+
+test('after an account is deleted, no note or file comes back', async () => {
+  await account('joe');
+  await setDoc(doc(as('joe'), 'users/joe/locked/lock'), lock());
+  await deleteDoc(doc(as('joe'), 'users/joe'));
+  await refused(setDoc(doc(as('joe'), 'users/joe/locked/lock'), lock()));
+  await refused(setDoc(doc(as('joe'), 'users/joe/files/1'), file()));
+});
+
 test('a group starts with its maker alone, and its own code', async () => {
   await allowed(create('joe'));
   const id = ID.replaceAll('1', '3');

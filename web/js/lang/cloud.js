@@ -9,7 +9,7 @@ const en = {
   /* Signing in */
   accountWhy: 'Optional. With an account, one Start works on all your devices, and you can study with friends.',
   accountPrivacy: 'What is saved, and what never is',
-  accountShort: 'Saved in the account: sessions, settings, your cat and block lists. Never saved: what you type, your photos, or which apps and sites you opened.',
+  accountShort: 'Saved in the account: sessions, settings, your cat and block lists. Never saved: which keys you press, your photos, or which apps and sites you opened.',
   googleWaiting: 'Choose your account in the Google window. Zaker continues by itself.',
   problemGoogle: 'Google sign-in didn’t work here. Try again, or use your email. If you made the account with Google, “I forgot my password” gives you a password.',
   withGoogle: 'Continue with Google',
@@ -129,7 +129,7 @@ const ar = {
 
   accountWhy: 'اختياري. مع الحساب، بداية واحدة بتشتغل على كل الأجهزة، وممكن نذاكر مع أصحابنا.',
   accountPrivacy: 'إيه اللي بيتحفظ، وإيه اللي عمره ما بيتحفظ',
-  accountShort: 'اللي بيتحفظ في الحساب: الجلسات والإعدادات والقط وقوايم القفل. اللي عمره ما بيتحفظ: الكتابة والصور والبرامج والمواقع اللي اتفتحت.',
+  accountShort: 'اللي بيتحفظ في الحساب: الجلسات والإعدادات والقط وقوايم القفل. اللي عمره ما بيتحفظ: الزراير اللي اتداست والصور والبرامج والمواقع اللي اتفتحت.',
   googleWaiting: 'اختيار الحساب في شباك Google، وذاكر هيكمل لوحده.',
   problemGoogle: 'الدخول بـ Google ما نفعش هنا. ممكن نجرّب تاني أو بالإيميل. ولو الحساب معمول بـ Google، «نسيت الباسورد» بتعمله باسورد.',
   withGoogle: 'المتابعة بحساب Google',

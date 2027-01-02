@@ -10,8 +10,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.util.Base64
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -19,12 +23,15 @@ import android.widget.FrameLayout
 import android.window.OnBackInvokedDispatcher
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /** Zaker's own screen: the timer, the cat maker, what is blocked, and setting up the phone. */
 class MainActivity : Activity() {
     private lateinit var page: Page
     private val openedAt = SystemClock.elapsedRealtime()
     private var choosing: ValueCallback<Array<Uri>>? = null
+    private var keeping: ByteArray? = null // a file from another device, until it has a place
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -124,19 +131,61 @@ class MainActivity : Activity() {
         },
         // The Instagram app if there is one, otherwise the browser.
         "open_instagram" to { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/yousseffnoby/"))) },
+        "keep_file" to { about ->
+            val bytes = Base64.decode(about.getString("data"), Base64.DEFAULT)
+            val name = about.getString("name")
+            runOnUiThread { askWhere(name, bytes) }
+        },
         "copy" to { about ->
             runOnUiThread { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Zaker", about.getString("text"))) }
         },
     )
 
-    /** The photo for the cat maker. Only the page sees it. */
+    /** The phone's own window for saving needs no permission, and works the same since Android 8. */
+    private fun askWhere(name: String, bytes: ByteArray) {
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
+        keeping = bytes
+        try {
+            @Suppress("DEPRECATION") // what replaces it needs a library
+            startActivityForResult(
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), KEEP,
+            )
+        } catch (_: ActivityNotFoundException) {
+            kept(null)
+        }
+    }
+
+    /** Tells the page the name it got, or null if it isn't saved. Then it stays in the account. */
+    private fun kept(name: String?) {
+        keeping = null
+        page.say("window.fileSaved?.(${name?.let(JSONObject::quote)})")
+    }
+
+    private fun keep(place: Uri?) {
+        val bytes = keeping
+        if (place == null) return kept(null)
+        thread {
+            val name = try {
+                // The phone can stop Zaker while someone chooses. Then there is nothing left to write.
+                contentResolver.openOutputStream(place)!!.use { it.write(bytes ?: throw IOException("nothing to save")) }
+                contentResolver.query(place, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "✓"
+            } catch (_: Exception) {
+                try { DocumentsContract.deleteDocument(contentResolver, place) } catch (_: Exception) { }
+                null
+            }
+            runOnUiThread { kept(name) }
+        }
+    }
+
+    /** A photo for the cat maker, or a file for another device. Only the page sees it. */
     private inner class Chooser : WebChromeClient() {
         override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             choosing?.onReceiveValue(null)
             choosing = done
+            val type = params.acceptTypes.firstOrNull { '/' in it } ?: "*/*"
             return try {
                 @Suppress("DEPRECATION") // what replaces it needs a library
-                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PHOTO)
+                startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), CHOSEN)
                 true
             } catch (_: ActivityNotFoundException) {
                 choosing = null
@@ -147,13 +196,16 @@ class MainActivity : Activity() {
 
     @Deprecated("What replaces it needs a library")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        if (code != PHOTO) return
-        choosing?.onReceiveValue(data?.data?.takeIf { result == RESULT_OK }?.let { arrayOf(it) })
+        val place = data?.data?.takeIf { result == RESULT_OK }
+        if (code == KEEP) keep(place)
+        if (code != CHOSEN) return
+        choosing?.onReceiveValue(place?.let { arrayOf(it) })
         choosing = null
     }
 
     private companion object {
-        const val PHOTO = 1
+        const val CHOSEN = 1
+        const val KEEP = 2
         const val KEEP_ON = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
     }
 }

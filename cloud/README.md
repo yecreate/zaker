@@ -72,6 +72,20 @@ npm run try      # then open http://127.0.0.1:8090/, also in a private window as
 
 Opening Zaker with an account reads about 20 to 30 documents, and a session a few on each device. The free plan has 50,000 reads and 20,000 writes a day. By that estimate it is enough for hundreds of people a day, not thousands.
 
+## Notes and files
+
+Off until someone turns it on. It keeps the note the same on all devices of one person, and sends files of up to 5 MB from one to another. Everything is locked on the device first, so the database only holds what nobody can read.
+
+- **The code** has 12 random letters and is made by Zaker, because codes that people choose can be guessed. It is saved on each device and shown there, and is never sent. PBKDF2 (SHA-256, 600,000 steps) makes the key from it, and AES-GCM locks with that. [`web/js/cloud/vault.js`](../web/js/cloud/vault.js) is all of it, and uses only the browser's own cryptography.
+- **Each locked text belongs to one place**, so parts of a file can't be exchanged, left out or put in another order without being noticed.
+- **A new code** makes a new lock. The old copy and files on their way are deleted. Devices with the old code stop syncing notes until the new one is typed, and the rules refuse what they send.
+- **Losing the code** on all devices means the locked copy is lost. Notes on a device stay there.
+- **The note** is one document. It is sent 4 seconds after the last change, and at most every 15 seconds, so writing doesn't use up the free plan.
+- **Files** use Firestore, because Cloud Storage [needs a payment method](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024). A file is cut in parts of 512 KiB. The rules allow 3 files of 10 parts for one account, so it never holds more than about 21 MB of the free 1 GB.
+- **Cleaning up:** a file is deleted when the other device saved it. One that nobody saved is deleted when a device of that person with the code connects after 7 days. Firestore can't delete by itself on the free plan, so files of someone who never comes back stay. If the database gets full, look in the console for `files` that are older than a week.
+
+[`web/js/cloud/notes.js`](../web/js/cloud/notes.js) syncs the note, [`files.js`](../web/js/cloud/files.js) sends files, and [`locker.js`](../web/js/cloud/locker.js) is what the window uses.
+
 ## Reports about problems
 
 "Something went wrong?" in the website and the apps adds a document to `reports`, without an account. Nobody can read one through Zaker.

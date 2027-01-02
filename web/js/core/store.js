@@ -3,6 +3,7 @@
 import { readAccount, readLogin } from './account.js';
 import { cleanRules } from './blocker.js';
 import { cleanCat } from './cat-config.js';
+import { readLock, readSynced } from './lock.js';
 import { cleanNote } from './note.js';
 import { readProblems } from './problems.js';
 import { cleanRewards, readEarned } from './rewards.js';
@@ -18,6 +19,8 @@ import { cleanTasks } from './tasks.js';
 export const RECORDS = {
   account: { version: 1, upgrades: {}, read: readAccount }, // which account this device belongs to
   login: { version: 1, upgrades: {}, read: readLogin }, // secret: never export or show it
+  lock: { version: 1, upgrades: {}, read: readLock }, // the code for synced notes and files. Also secret
+  synced: { version: 1, upgrades: {}, read: readSynced }, // the note that this device and the account last agreed on
   session: { version: 1, upgrades: {}, read: readSession },
   history: { version: 1, upgrades: {}, read: readEntry },
   demo: { version: 1, upgrades: {}, read: readEntry }, // demo sessions, kept out of the history

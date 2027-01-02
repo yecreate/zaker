@@ -5,6 +5,9 @@ import { getLanguage, nameInText, t } from './i18n.js';
 import { createSheet, make } from './sheet.js';
 
 const SHORTEST = 8;
+/** The name someone gave a device, or else what kind it is. */
+export const deviceTitle = ({ name, platform }) => cleanName(name) || t(`platform${{ linux: 'Linux', windows: 'Windows', android: 'Android' }[platform] ?? 'Web'}`);
+
 const CONTENT = `
   <section data-slot="out">
     <p data-i18n="accountWhy"></p>
@@ -102,7 +105,7 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
     list.replaceChildren(...sorted.map(([id, { name, platform, joins, seen }]) => {
       const item = make('li');
       const input = make('input', '', { type: 'text', maxlength: 40, dir: 'auto', 'data-do': 'rename', 'data-device': id, 'aria-label': t('deviceName') });
-      input.value = cleanName(name) || t(`platform${{ linux: 'Linux', windows: 'Windows', android: 'Android' }[platform] ?? 'Web'}`);
+      input.value = deviceTitle({ name, platform });
       const check = make('label', '', { class: 'check' });
       const busy = id === mine && focusing();
       const box = make('input', '', { type: 'checkbox', 'data-do': 'joins', 'data-device': id, disabled: busy });

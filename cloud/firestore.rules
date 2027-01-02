@@ -36,6 +36,33 @@ service cloud.firestore {
         allow create, update: if own() && existsAfter(home(uid)) && month.matches('20[2-9][0-9]-(0[1-9]|1[0-2])')
           && request.resource.data.keys().hasOnly(['entries']) && request.resource.data.entries is map;
       }
+
+      // The note, locked with a code that only its owner has, and the lock it belongs to.
+      match /locked/{name} {
+        allow read, delete: if own();
+        allow create, update: if own() && existsAfter(home(uid))
+          && ((name == 'lock' && validLock(request.resource.data))
+            || (name == 'note' && validNote(request.resource.data) && lockOf(uid) == request.resource.data.lock));
+      }
+      // Files on their way to another device of the same person. With 3 places of 10 parts
+      // each, one account never holds more than 21 MB. They can't be changed once complete.
+      match /files/{place} {
+        allow read, delete: if own();
+        allow create: if own() && existsAfter(home(uid)) && place in ['1', '2', '3']
+          && validFile(request.resource.data) && lockOf(uid) == request.resource.data.lock;
+        allow update: if own() && !resource.data.ready && request.resource.data.ready == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready']);
+
+        match /parts/{number} {
+          function file() { return get(/databases/$(database)/documents/users/$(uid)/files/$(place)).data; }
+
+          allow read, delete: if own();
+          allow create, update: if own() && number.matches('[0-9]')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+            && !file().ready && int(number) < file().parts;
+        }
+      }
     }
 
     function validDevice(device) {
@@ -45,6 +72,29 @@ service cloud.firestore {
         && device.joins is bool
         && device.added is timestamp
         && device.seen is timestamp;
+    }
+
+    function lockOf(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)/locked/lock).data.id; }
+    function validLock(lock) {
+      return lock.keys().hasOnly(['version', 'id', 'salt', 'proof', 'created'])
+        && lock.version == 1
+        && lock.id is string && lock.id.matches('[0-9a-f-]{36}')
+        && lock.salt is string && lock.salt.size() <= 64
+        && lock.proof is string && lock.proof.size() <= 200
+        && lock.created == request.time;
+    }
+    function validNote(note) {
+      return note.keys().hasOnly(['lock', 'data']) && note.data is string && note.data.size() <= 90000;
+    }
+    function validFile(file) {
+      return file.keys().hasOnly(['id', 'lock', 'from', 'to', 'parts', 'about', 'ready', 'sent'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.from is string && file.from.size() <= 64
+        && file.to is string && file.to.size() <= 64
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
+        && file.about is string && file.about.size() <= 2000
+        && file.ready == false
+        && file.sent == request.time;
     }
 
     // ---------- Reports about problems ----------

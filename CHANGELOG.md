@@ -13,6 +13,7 @@ Reasons to come back every day.
 - Every 7 days of a streak earn a freeze that saves it on a missed day.
 - Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
 - In the apps: a strip of paper under Tom with the first line of your note. It opens as a notepad, and can be switched off.
+- “Notes and files”: the same note on all your devices, and small files and PDFs from one to another. Off until you turn it on, and locked with a code that only your devices have.
 
 ## v0.5.0 (not released yet)
 

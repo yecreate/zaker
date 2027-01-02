@@ -43,9 +43,9 @@ const KNOWN = {
   'permission-denied': 'refused',
   'not-found': 'refused',
 };
-async function named(work) {
+async function named(work, patience = PATIENCE) {
   let clock;
-  const late = new Promise((_, refuse) => { clock = setTimeout(() => refuse(new CloudProblem('offline')), PATIENCE); });
+  const late = new Promise((_, refuse) => { clock = setTimeout(() => refuse(new CloudProblem('offline')), patience); });
   try {
     return await Promise.race([work, late]);
   } catch (error) {
@@ -179,15 +179,16 @@ export function createCloud(config, store, { whole: complete = false } = {}) {
     /**
      * Read some documents and change others, all or nothing. change() gets what was read
      * and returns a list of { path, set } or { path, update } or { path, remove: true }.
+     * patience: how long it may take, in milliseconds.
      */
-    transact: (paths, change) => named(runTransaction(database, async (step) => {
+    transact: (paths, change, patience) => named(runTransaction(database, async (step) => {
       const found = (await Promise.all(paths.map((path) => step.get(at(path))))).map(dataOf);
       for (const { path, set, update, remove } of change(...found) ?? []) {
         if (set) step.set(at(path), set);
         else if (update) step.update(at(path), update);
         else if (remove) step.delete(at(path));
       }
-    })),
+    }), patience),
     async removeAll(paths) {
       for (let i = 0; i < paths.length; i += 400) {
         const batch = writeBatch(database);

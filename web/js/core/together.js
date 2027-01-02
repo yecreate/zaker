@@ -16,22 +16,26 @@ export const DAILY_MOST = 6 * 60;
 const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const INVITE = 8;
 
-/** A new code. Every character is equally likely. */
-export function newInvite(random = (bytes) => crypto.getRandomValues(bytes)) {
+/** Random letters that don't look alike. Every one is equally likely. */
+export function randomLetters(count, random = (bytes) => crypto.getRandomValues(bytes)) {
   let letters = '';
-  while (letters.length < INVITE) {
+  while (letters.length < count) {
     for (const byte of random(new Uint8Array(16))) {
-      if (byte < LETTERS.length * 8 && letters.length < INVITE) letters += LETTERS[byte % LETTERS.length];
+      if (byte < LETTERS.length * 8 && letters.length < count) letters += LETTERS[byte % LETTERS.length];
     }
   }
   return letters;
 }
+/** What someone typed or pasted, if it is that many of these letters. */
+export function readLetters(text, count) {
+  const letters = String(text).toUpperCase().replace(/[\s\p{Cf}\p{Pd}]/gu, '');
+  return letters.length === count && [...letters].every((letter) => LETTERS.includes(letter)) ? letters : undefined;
+}
+/** A new code for a group. */
+export const newInvite = (random) => randomLetters(INVITE, random);
 export const showInvite = (invite) => `${invite.slice(0, 4)}-${invite.slice(4)}`;
 /** What someone typed or pasted, or undefined if it can't be a code. */
-export function readInvite(text) {
-  const letters = String(text).toUpperCase().replace(/[\s\p{Cf}\p{Pd}]/gu, '');
-  return letters.length === INVITE && [...letters].every((letter) => LETTERS.includes(letter)) ? letters : undefined;
-}
+export const readInvite = (text) => readLetters(text, INVITE);
 
 /** The week starts on Saturday. Returns its first day, such as 2027-01-02. */
 export function weekOf(day) {

@@ -65,8 +65,9 @@ export async function link({ store, cloud, uid, name, platform, now: NOW, replac
   return 'linked';
 }
 
-/** Leave the account on this device. Progress stays here, and still belongs to it. */
-export async function unlink({ store }) {
+/** Leave the account on this device. Progress stays here, and still belongs to it. The code for notes and files doesn't. */
+export async function unlink({ store, forget = true }) {
+  if (forget) for (const name of ['lock', 'synced']) await store.clear(name);
   const account = await store.get('account');
   if (account) await store.set('account', { ...account, device: null, agreed: {} });
 }
