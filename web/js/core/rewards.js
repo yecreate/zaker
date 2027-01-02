@@ -4,22 +4,36 @@ import { bestStreak, mergeHistory } from './streak.js';
 
 const MINUTE = 60_000;
 
-/** One finished minute of focus is 1 XP. After 4 hours in a day there is no more, so nobody overworks for it. */
-export const DAILY_CAP = 240;
+/**
+ * One finished minute of focus is 1 XP. After 4 hours in a day a minute is worth half, and after 8 hours
+ * there is no more until tomorrow, so nobody overworks for it. Only XP slows down: streaks, achievements
+ * and the daily goal never look at this.
+ */
+export const FULL_MINUTES = 240;
+export const MOST_MINUTES = 480;
+/** The XP for all the minutes of one day together. */
+export const dayXp = (minutes) => Math.min(minutes, FULL_MINUTES)
+  + Math.floor(Math.max(0, Math.min(minutes, MOST_MINUTES) - FULL_MINUTES) / 2);
 
 const minutesOf = ({ startedAt, endedAt }) => Math.max(0, Math.floor((endedAt - startedAt) / MINUTE));
 const finished = (history) => mergeHistory(history).filter(({ outcome }) => outcome === 'finished');
 
-/** All XP: { total, days: Map of day → XP, sessions: Map of session ID → XP }. */
+/**
+ * All XP: { total, days: Map of day → XP, sessions: Map of session ID → { gained, pace } }.
+ * The pace is how the day stood at the end of that session: 'full', 'slow' (half XP) or 'rest' (no more today).
+ */
 export function experience(history) {
+  const minutes = new Map();
   const days = new Map();
   const sessions = new Map();
   let total = 0;
   for (const entry of finished(history)) {
-    const before = days.get(entry.day) ?? 0;
-    const gained = Math.min(minutesOf(entry), DAILY_CAP - before);
-    days.set(entry.day, before + gained);
-    sessions.set(entry.id, gained);
+    const before = minutes.get(entry.day) ?? 0;
+    const after = before + minutesOf(entry);
+    const gained = dayXp(after) - dayXp(before);
+    minutes.set(entry.day, after);
+    days.set(entry.day, dayXp(after));
+    sessions.set(entry.id, { gained, pace: after >= MOST_MINUTES ? 'rest' : after > FULL_MINUTES ? 'slow' : 'full' });
     total += gained;
   }
   return { total, days, sessions };

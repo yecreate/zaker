@@ -6,7 +6,7 @@ Reasons to come back every day.
 
 ### New
 
-- XP for finished focus time, up to 240 a day, and levels.
+- XP for finished focus time, and levels. XP slows down after 4 hours in a day and stops after 8, when he suggests a rest.
 - Levels unlock 5 outfits, 4 things to put beside him and 3 rooms. Everything that was free stays free.
 - 12 achievements, and 5 secret ones.
 - A summary of your last 7 days, with how often he had to step in.

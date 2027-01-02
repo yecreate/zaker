@@ -114,7 +114,7 @@ The streak is not stored as a number. It is worked out from the history of sessi
 
 Like the streak, XP and levels are not stored. [`core/rewards.js`](../web/js/core/rewards.js) works them out from the history, so two devices can never disagree or count a session twice.
 
-- **XP:** every finished minute of focus is 1 XP, up to 240 a day. Breaks, demo sessions and sessions that were left early earn nothing. The cap is there so that nobody studies longer than is healthy for points.
+- **XP:** every finished minute of focus is 1 XP for the first 4 hours of a day, and half after that. After 8 hours there is no more until tomorrow. Breaks, demo sessions and sessions that were left early earn nothing. This is there so that nobody studies longer than is healthy for points. It only slows XP down: streaks, achievements and the daily goal never depend on it, and he says it kindly.
 - **Levels:** level 2 takes 50 XP, and each level takes 50 more than the one before. They unlock outfits, things beside him and rooms. The accessories that were free stay free.
 - **Achievements** are saved once earned, because some depend on the time zone at that moment. The secret ones come from touching him, and don't count during focus.
 - **Weekly summary:** total time, the best day, and how often he had to step in. Only that number is kept with a session, never which app it was.

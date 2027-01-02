@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { OPTIONS } from '../web/js/core/cat-config.js';
 import { createReactions } from '../web/js/core/reactions.js';
 import {
-  ACHIEVEMENTS, achieved, cleanRewards, DAILY_CAP, experience, levelFor, levelOf, levelStart, NO_REWARDS, readEarned, SECRETS, UNLOCKS, unlocksOf,
+  ACHIEVEMENTS, achieved, cleanRewards, dayXp, experience, levelFor, levelOf, levelStart, NO_REWARDS, readEarned, SECRETS, UNLOCKS, unlocksOf,
 } from '../web/js/core/rewards.js';
 import { bestStreak, freezes, localDay, streak } from '../web/js/core/streak.js';
 import { week } from '../web/js/core/week.js';
@@ -27,13 +27,21 @@ test('a finished minute is 1 XP, and nothing else is', () => {
   assert.equal(experience([...sessions, ...sessions]).total, 25, 'the same session from two devices counts once');
 });
 
-test('the daily cap holds, whatever the order', () => {
-  const sessions = [entry(0, 180, { at: -5 * HOUR }), entry(0, 90), entry(0, 25, { at: HOUR }), entry(1, 30)];
+test('XP slows down after 4 hours and rests after 8', () => {
+  assert.deepEqual([0, 239, 240, 241, 242, 300, 480, 900].map(dayXp), [0, 239, 240, 240, 241, 270, 360, 360]);
+});
+
+test('a long day gives the same XP, whatever the order', () => {
+  const sessions = [
+    entry(0, 180, { at: -5 * HOUR }), entry(0, 90), entry(0, 25, { at: HOUR }), entry(0, 185, { at: 5 * HOUR }),
+    entry(0, 25, { at: 6 * HOUR }), entry(1, 30),
+  ];
   for (const order of [sessions, [...sessions].reverse()]) {
     const { total, days, sessions: each } = experience(order);
-    assert.equal(total, DAILY_CAP + 30);
-    assert.equal(days.get(localDay(NOON)), DAILY_CAP);
-    assert.deepEqual(sessions.map(({ id }) => each.get(id)), [180, 60, 0, 30]);
+    assert.equal(total, 360 + 30);
+    assert.equal(days.get(localDay(NOON)), 360);
+    assert.deepEqual(sessions.map(({ id }) => each.get(id).gained), [180, 75, 12, 93, 0, 30]);
+    assert.deepEqual(sessions.map(({ id }) => each.get(id).pace), ['full', 'slow', 'slow', 'rest', 'rest', 'full']);
   }
 });
 

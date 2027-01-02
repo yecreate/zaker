@@ -2,7 +2,7 @@
 // and the news after a session. It counts nothing itself, see core/rewards.js.
 import { drawCat } from '../cat/rig.js';
 import {
-  ACHIEVEMENTS, achieved, DAILY_CAP, experience, levelFor, levelOf, NO_REWARDS, SECRETS, UNLOCKS,
+  ACHIEVEMENTS, achieved, experience, levelFor, levelOf, NO_REWARDS, SECRETS, UNLOCKS,
 } from '../core/rewards.js';
 import { localDay } from '../core/streak.js';
 import { week } from '../core/week.js';
@@ -65,7 +65,7 @@ export function createRewards({
     const { level, into, size, today } = state;
     text(field('level'), t('level', { level }));
     text(field('left'), t('levelLeft', { xp: size - into, level: level + 1 }));
-    text(field('today'), t('xpToday', { xp: today, cap: DAILY_CAP }));
+    text(field('today'), t('xpToday', { xp: today }));
     const next = here.find((unlock) => unlock.level > level);
     text(field('next'), next ? t('nextReward', { level: next.level, name: nameOf(next) }) : t('allRewards'));
     const bar = field('bar');
@@ -146,7 +146,7 @@ export function createRewards({
     if (!news) return;
     news.hidden = busy || !fresh;
     if (news.hidden) return;
-    const { gained, capped, level, unlocks, badges } = fresh;
+    const { gained, pace, level, unlocks, badges } = fresh;
     const line = (value, name) => {
       const p = document.createElement('p');
       p.textContent = value;
@@ -158,8 +158,9 @@ export function createRewards({
     close.textContent = t('closeMaker');
     close.addEventListener('click', clear);
     news.replaceChildren(...[
-      gained !== undefined && line(t('gained', { xp: gained }), 'gained'),
-      capped && line(t('capReached')),
+      gained > 0 && line(t('gained', { xp: gained }), 'gained'),
+      pace === 'slow' && line(t('longDay')),
+      pace === 'rest' && line(t('restNow')),
       level && line(t('newLevel', { level }), 'gained'),
       ...unlocks.map((unlock) => {
         const row = line(t('newReward', { name: nameOf(unlock) }), 'new');
@@ -186,7 +187,7 @@ export function createRewards({
     const old = fresh ?? { unlocks: [], badges: [] };
     fresh = {
       gained: more.gained ?? old.gained,
-      capped: more.capped ?? old.capped,
+      pace: more.pace ?? old.pace,
       level: more.level ?? old.level,
       unlocks: [...old.unlocks, ...more.unlocks ?? []],
       badges: [...old.badges, ...more.badges ?? []],
@@ -226,13 +227,12 @@ export function createRewards({
     showCard();
     showWindow();
 
-    const gained = xp.sessions.get(ended);
-    const entry = gained !== undefined && history.find(({ id }) => id === ended);
+    const { gained, pace } = xp.sessions.get(ended) ?? {};
     const levelUp = level.level > saved.seenLevel;
     if (gained === undefined && !levelUp && badges.length === 0) return;
     tell({
       gained,
-      capped: entry ? gained < Math.floor((entry.endedAt - entry.startedAt) / MINUTE) : undefined,
+      pace,
       level: levelUp ? level.level : undefined,
       unlocks: levelUp ? here.filter((unlock) => unlock.level > saved.seenLevel && unlock.level <= level.level) : [],
       badges,
