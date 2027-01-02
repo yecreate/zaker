@@ -16,11 +16,12 @@ object Sessions {
     private const val LOOK_AGAIN = 9 * 60_000L // is the app still alive?
 
     fun running(context: Context, now: Long = System.currentTimeMillis()): Session? =
-        Session.read(context.zaker.storage[Zaker.SESSION])?.followClock(now)?.takeUnless { it.isOver(now) }
+        Session.read(context.zaker.storage[Zaker.SESSION])?.takeIf { context.zaker.storage[it.saved] == null }?.followClock(now)?.takeUnless { it.isOver(now) }
 
     /** Make everything fit what is saved now. */
     fun follow(context: Context) {
         val app = context.zaker
+        forgetEnded(app)
         finishIfOver(app)
         val session = running(app)
         plan(app, session)
@@ -29,6 +30,12 @@ object Sessions {
             if (service == null) GuardService.start(app) else service.follow(session)
         } else service?.follow(null)
         TimerWidget.update(app)
+    }
+
+    /** It may have ended on another device. Then it is in the history, and nothing is blocked any more. */
+    private fun forgetEnded(app: Zaker) {
+        val session = Session.read(app.storage[Zaker.SESSION]) ?: return
+        if (app.storage[session.saved] != null) app.storage.set(Zaker.SESSION, null)
     }
 
     private fun finishIfOver(app: Zaker) {
@@ -42,8 +49,7 @@ object Sessions {
 
     /** What is in the history first counts, like in the pages. */
     private fun end(app: Zaker, session: Session, now: Long) {
-        val name = "zaker:${session.list}:${session.id}"
-        if (session.isFocus && app.storage[name] == null) app.storage.set(name, session.entry(now))
+        if (session.isFocus && app.storage[session.saved] == null) app.storage.set(session.saved, session.entry(now))
         if (Session.read(app.storage[Zaker.SESSION])?.id == session.id) app.storage.set(Zaker.SESSION, null)
     }
 

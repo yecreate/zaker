@@ -36,6 +36,7 @@ class SessionTest {
     @Test fun itReadsWhatItWrites() {
         val session = Session.start("focus", 25, 1_000)
         assertEquals(session, Session.read(session.record(1_000)))
+        assertEquals("zaker:history:${session.id}", session.saved)
         assertTrue(session.isOver(1_501_000) && !session.isOver(1_500_999))
     }
 

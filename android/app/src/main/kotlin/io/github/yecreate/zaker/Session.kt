@@ -18,7 +18,8 @@ data class Session(
     val stepIns: Int = 0,
 ) {
     val isFocus get() = kind == "focus"
-    val list get() = if (demo) "demo" else "history"
+    /** Where it is saved once it has ended. */
+    val saved get() = "zaker:${if (demo) "demo" else "history"}:$id"
 
     /** When the clock was set back, the session moves with it. */
     fun followClock(now: Long): Session {

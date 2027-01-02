@@ -22,12 +22,13 @@ class Zaker : Application() {
         local = getSharedPreferences("phone", MODE_PRIVATE)
         diary = Diary(this)
         storage.listeners += Storage.Listener { name, _, _ ->
-            if (name == SESSION || name == SETTINGS || name == RULES) main.post { Sessions.follow(this) }
+            if (name == SESSION || name == SETTINGS || name == RULES || name.startsWith(HISTORY)) main.post { Sessions.follow(this) }
         }
     }
 
     companion object {
         const val SESSION = "zaker:session"
+        const val HISTORY = "zaker:history:"
         const val SETTINGS = "zaker:settings"
         const val RULES = "zaker:rules"
         const val CAT = "zaker:cat"
