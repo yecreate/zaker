@@ -3,11 +3,13 @@
 import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
+import { keepProblems } from './web/js/core/problems.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createMove } from './move.js';
@@ -19,6 +21,7 @@ const MINUTE = 60_000;
 const find = (selector) => document.querySelector(selector);
 addWords(WORDS);
 const store = createStore(await openStorage());
+keepProblems({ store, page: 'home' });
 const focus = createFocus({ store, saveClockEvery: MINUTE });
 let cat = await store.get('cat') ?? TOM;
 const settings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
@@ -143,6 +146,10 @@ const autostart = find('[data-setting="autostart"]');
 const showAutostart = async (on = null) => { autostart.checked = await invoke('autostart', { on }).catch(() => false); };
 autostart.addEventListener('change', () => showAutostart(autostart.checked));
 showAutostart();
+
+createReport({
+  place: find('.extras'), config: CLOUD, store, platform: navigator.userAgent.includes('Windows') ? 'windows' : 'linux', more: () => invoke('about'),
+});
 
 /* ---------- Keeping time ---------- */
 

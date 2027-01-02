@@ -47,6 +47,23 @@ service cloud.firestore {
         && device.seen is timestamp;
     }
 
+    // ---------- Reports about problems ----------
+
+    // Everyone can add one without an account, and nobody can read them: that takes the
+    // Firebase console. The name is the day and one of 50 places, and a place can't be used
+    // twice, so there are never more than 50 a day.
+    match /reports/{place} {
+      function report() { return request.resource.data; }
+
+      allow create: if place.matches('20[2-9][0-9]-[0-1][0-9]-[0-3][0-9]-[0-4][0-9]')
+        && int(place[0:4]) == request.time.year() && int(place[5:7]) == request.time.month() && int(place[8:10]) == request.time.day()
+        && report().keys().hasOnly(['platform', 'what', 'details', 'time'])
+        && report().platform in ['web', 'linux', 'windows', 'android']
+        && report().what is string && report().what.size() <= 1000
+        && report().details is string && report().details.size() <= 20000
+        && report().time == request.time;
+    }
+
     // ---------- Groups ----------
 
     // Someone who has a code can look it up. Nobody can list the codes.

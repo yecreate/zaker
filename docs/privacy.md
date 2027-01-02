@@ -2,7 +2,7 @@
 
 This is about the Zaker app for Windows and Linux.
 
-**Without an account, the app sends nothing to anyone.** There are no ads and no statistics about you, and everything below
+**Without an account, the app sends nothing to anyone, unless you send a report about a problem.** There are no ads and no statistics about you, and everything below
 stays on your computer. An account is optional. With one, your sessions, settings, rewards, cat and block lists are also saved
 in Firebase, a service by Google, so your devices can share them. Nothing else in this list is sent.
 [What an account and a group save](https://yecreate.github.io/zaker/privacy.html)
@@ -16,6 +16,7 @@ in Firebase, a service by Google, so your devices can share them. Nothing else i
 | Which apps use the microphone. It never listens | To leave calls alone | No |
 | With the browser extension: that a tab has to go and where its button is, never which website | So his paw can reach it | No |
 | Which apps are installed | So you can choose | Only your choice |
+| Errors that Zaker made | For a report, which is only sent when you press the button, and shows you everything first | The last 20 |
 | Your sessions, settings, rewards and cat | To show them again | Yes, in one file on your computer |
 
 - A photo used for the colours of a cat stays in memory until you close the cat maker.
@@ -33,7 +34,7 @@ by JoeLabs
 
 ## الخصوصية
 
-**من غير حساب، البرنامج مش بيبعت حاجة لأي حد.** مفيش إعلانات ولا إحصائيات، وكل حاجة بتفضل على الجهاز. الحساب اختياري، ومعاه الجلسات والإعدادات والمكافآت والقط وقوايم القفل بيتحفظوا كمان في Firebase من Google، علشان الأجهزة تشترك فيهم. [التفاصيل](https://yecreate.github.io/zaker/privacy.html)
+**من غير حساب، البرنامج مش بيبعت حاجة لأي حد، إلا تقرير عن مشكلة بتبعته بنفسك.** مفيش إعلانات ولا إحصائيات، وكل حاجة بتفضل على الجهاز. الحساب اختياري، ومعاه الجلسات والإعدادات والمكافآت والقط وقوايم القفل بيتحفظوا كمان في Firebase من Google، علشان الأجهزة تشترك فيهم. [التفاصيل](https://yecreate.github.io/zaker/privacy.html)
 
 - بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار.
 - بيشوف أنهي شباك قدام ومكانه، عشان توم يقعد عليه.

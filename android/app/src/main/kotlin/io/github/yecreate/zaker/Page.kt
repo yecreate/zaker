@@ -20,7 +20,7 @@ typealias Commands = Map<String, (JSONObject) -> Any?>
 /**
  * One of Zaker's pages. Its files are inside the app, and its own address is only a name, because
  * modules need one. The only places it can reach are the three that accounts need, and the page
- * only does that for someone who signs in.
+ * only does that for someone who signs in or sends a report about a problem.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class Page(context: Context, file: String, private val commands: Commands, private val onGone: () -> Unit) : WebView(context), Storage.Listener {

@@ -1,6 +1,7 @@
 import { CLOUD } from './cloud/config.js';
 import { isBlocked } from './core/blocker.js';
 import { createFocus } from './core/focus.js';
+import { keepProblems } from './core/problems.js';
 import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
 import { TOM } from './core/cat-config.js';
@@ -11,6 +12,7 @@ import { createDesktop } from './ui/desktop.js';
 import { getLanguage, onLanguageChange, preferredLanguage, setCat, setLanguage, t } from './ui/i18n.js';
 import { listen } from './ui/input.js';
 import { createMaker } from './ui/maker.js';
+import { createReport } from './ui/report.js';
 import { createRewards } from './ui/rewards.js';
 import { createSound } from './ui/sound.js';
 import { createTimer } from './ui/timer.js';
@@ -18,6 +20,7 @@ import { createTom } from './ui/tom.js';
 
 const find = (selector) => document.querySelector(selector);
 const store = createStore();
+keepProblems({ store, page: 'page' });
 const focus = createFocus({ store });
 let cat = await store.get('cat') ?? TOM;
 const settings = await store.get('settings') ?? DEFAULT_SETTINGS;
@@ -172,6 +175,8 @@ async function loadCalm() {
   calm.checked = (await store.get('settings') ?? DEFAULT_SETTINGS).calmTom;
   tom.setCalm(calm.checked);
 }
+
+createReport({ place: find('.extras'), config: CLOUD, store, platform: 'web' });
 
 /* ---------- Keeping time ---------- */
 

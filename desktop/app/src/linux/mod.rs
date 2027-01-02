@@ -23,3 +23,11 @@ pub fn early() -> bool {
 pub fn prepare() {
     apps::forget_theme();
 }
+
+/// Which Linux and desktop this is, for a report about a problem.
+pub fn about() -> String {
+    let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+    let name = release.lines().find_map(|line| line.strip_prefix("PRETTY_NAME=")).unwrap_or("Linux").trim_matches('"');
+    let of = |name| std::env::var(name).unwrap_or_else(|_| "unknown".into());
+    format!("{name}, {} on {}", of("XDG_CURRENT_DESKTOP"), of("XDG_SESSION_TYPE"))
+}

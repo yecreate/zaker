@@ -45,6 +45,7 @@ npm run try      # then open http://127.0.0.1:8090/, also in a private window as
 | [`web/js/cloud/groups.js`](../web/js/cloud/groups.js) | Groups, and telling them when you focus |
 | [`web/js/cloud/connection.js`](../web/js/cloud/connection.js) | Signing in and out, and which tab does the syncing |
 | [`web/js/cloud/firebase.js`](../web/js/cloud/firebase.js) | The only file that uses Firebase |
+| [`web/js/cloud/report.js`](../web/js/cloud/report.js) | Sending a report about a problem, without an account |
 | [`firestore.rules`](firestore.rules) | Who can read and write what, checked on Google's side |
 
 - **A session** is shared as its start and end time. Every device counts down by itself, so it unlocks on time without internet. The times follow the server's clock, so a laptop with a wrong clock ends with the others.
@@ -57,6 +58,14 @@ npm run try      # then open http://127.0.0.1:8090/, also in a private window as
 ### Costs
 
 Opening Zaker with an account reads about 20 to 30 documents, and a session a few on each device. The free plan has 50,000 reads and 20,000 writes a day. By that estimate it is enough for hundreds of people a day, not thousands.
+
+## Reports about problems
+
+"Something went wrong?" in the website and the apps adds a document to `reports`, without an account. Nobody can read one through Zaker.
+
+- **Read them:** [Firebase console](https://console.firebase.google.com) > Firestore Database > `reports`. The name is the day (in UTC) and a random place on it, so the newest day is at the bottom. Delete one from its menu when you are done with it.
+- **Spam:** a day has 50 places, and one can't be used twice. Someone could fill a day, but never the database or the free plan. After that, people are told to copy the report.
+- **Sending:** [`web/js/cloud/report.js`](../web/js/cloud/report.js).
 
 ## Updating Firebase
 

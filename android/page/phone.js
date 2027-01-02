@@ -67,10 +67,6 @@ export function createPhone({ invoke }) {
   for (const radio of document.querySelectorAll('[name="size"]')) {
     radio.addEventListener('change', () => invoke('size', { size: Number(radio.value) }));
   }
-  part('copy').addEventListener('click', async () => {
-    await invoke('copy', { text: await invoke('report') });
-    part('copied').textContent = t('copied');
-  });
   onLanguageChange(show);
   return { load };
 }

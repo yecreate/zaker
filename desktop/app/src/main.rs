@@ -41,6 +41,7 @@ fn main() {
         guard::installed_apps,
         tray::menu,
         home::notify,
+        home::about,
         start::autostart,
         storage::saved,
         storage::save,

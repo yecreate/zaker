@@ -40,3 +40,12 @@ pub fn prepare() {
 fn show(address: PCWSTR) {
     unsafe { ShellExecuteW(None, w!("open"), address, None, None, SW_SHOWNORMAL) };
 }
+
+/// Which Windows this is, for a report about a problem. Windows 11 starts at build 22000.
+pub fn about() -> String {
+    let Ok(key) = windows_registry::LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion") else {
+        return "Windows".into();
+    };
+    let of = |name| key.get_string(name).unwrap_or_default();
+    format!("Windows {} build {}", of("DisplayVersion"), of("CurrentBuild"))
+}

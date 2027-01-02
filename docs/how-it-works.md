@@ -124,7 +124,7 @@ Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
 - Notes are not saved.
-- The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. Tests check both.
+- The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. The one exception is a report about a problem, which goes out through [`js/cloud/report.js`](../web/js/cloud/report.js) when someone presses Send. Tests check all of this.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 
 **Cost:** without an account, data lives in one browser, and clearing site data deletes it. Also, someone who knows the developer tools can edit it. Zaker is a tool for keeping a promise to yourself, not a lock against yourself.

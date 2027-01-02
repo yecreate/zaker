@@ -269,4 +269,17 @@ export default {
   ambienceRain: 'Rain',
   ambienceWaves: 'Waves',
   ambienceHum: 'Soft hum',
+
+  reportTitle: 'Something went wrong?',
+  reportWhy: 'Send a report to the maker of Zaker. It doesn’t say which apps or websites you opened, and you don’t need an account.',
+  reportWhat: 'What happened?',
+  reportHint: 'For example: {cat} stopped moving. Want an answer? Write how to reach you.',
+  reportShown: 'This is sent with it:',
+  reportSend: 'Send the report',
+  reportSending: 'Sending…',
+  reportSent: 'Sent. Thank you!',
+  reportFull: 'No more reports fit in today. Copy it, or try again tomorrow.',
+  reportOffline: 'It could not be sent. Check your internet and try again, or copy it.',
+  reportByHand: 'The report is selected. Copy it yourself.',
+  copyReport: 'Copy the report',
 };

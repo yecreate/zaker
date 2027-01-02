@@ -204,3 +204,34 @@ test('the owner removes and blocks, and the old code stops working', async () =>
   await refused(change('joe', { goal: 99999 }));
   await refused(change('joe', { blocked: [] }));
 });
+
+const today = () => new Date().toISOString().slice(0, 10);
+const report = (more) => ({ platform: 'android', what: 'Tom is gone', details: 'Zaker', time: serverTimestamp(), ...more });
+const send = (place, more, store = nobody()) => setDoc(doc(store, 'reports', place), report(more));
+
+test('everyone can send a report, and nobody can read, change or delete one', async () => {
+  const place = `${today()}-07`;
+  await allowed(send(place));
+  await allowed(send(`${today()}-49`, {}, as('joe')));
+  for (const store of [nobody(), as('joe')]) {
+    await refused(getDoc(doc(store, 'reports', place)));
+    await refused(getDocs(collection(store, 'reports')));
+    await refused(send(place, { what: 'other' }, store));
+    await refused(updateDoc(doc(store, 'reports', place), { what: 'other' }));
+    await refused(deleteDoc(doc(store, 'reports', place)));
+  }
+});
+
+test('a day has 50 places for reports, and other days have none', async () => {
+  const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  for (const place of [`${today()}-50`, `${today()}-7`, `${today()}-007`, today(), 'x', `${day(1)}-07`, `${day(-1)}-07`, `${day(365)}-07`]) await refused(send(place));
+});
+
+test('a report has a size, and nothing else in it', async () => {
+  const place = `${today()}-01`;
+  for (const more of [
+    { what: 'x'.repeat(1001) }, { details: 'x'.repeat(20_001) }, { platform: 'toaster' }, { what: 5 }, { details: { a: 1 } },
+    { time: new Date(0) }, { more: 'x' },
+  ]) await refused(send(place, more));
+  await allowed(send(place, { what: 'ع'.repeat(1000), details: 'ع'.repeat(20_000) }));
+});

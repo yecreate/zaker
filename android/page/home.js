@@ -3,6 +3,7 @@
 import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
+import { keepProblems } from './web/js/core/problems.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { sameCat } from './web/js/core/draft.js';
@@ -10,6 +11,7 @@ import { days } from './web/js/core/week.js';
 import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
+import { createReport } from './web/js/ui/report.js';
 import { createRewards } from './web/js/ui/rewards.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
@@ -25,6 +27,7 @@ const find = (selector) => document.querySelector(selector);
 addWords(DESKTOP_WORDS);
 addWords(WORDS);
 const store = createStore(await openStorage());
+keepProblems({ store, page: 'home' });
 const focus = createFocus({ store, saveClockEvery: MINUTE });
 let cat = await store.get('cat') ?? TOM;
 const settings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
@@ -165,6 +168,10 @@ const calm = find('[data-setting="calmTom"]');
 calm.addEventListener('change', () => {
   tom.setCalm(calm.checked);
   change({ calmTom: calm.checked });
+});
+
+createReport({
+  place: find('.extras'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),
 });
 
 /* ---------- Keeping time ---------- */

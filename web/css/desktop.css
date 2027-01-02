@@ -161,6 +161,14 @@ input[type="checkbox"], input[type="radio"] {
 .note { color: var(--ink-soft); font-size: 0.875rem; }
 .note.refused { color: #8c2f28; }
 
+.report summary { cursor: pointer; font-weight: 600; padding-block: 10px; }
+.report > :not(summary) { margin-top: 8px; }
+.report label { display: grid; gap: 4px; }
+.report textarea { width: 100%; padding: 8px 12px; border: 1px solid #8d987c; border-radius: 9px; background: #fff; font: inherit; resize: vertical; }
+.report pre { max-height: 180px; margin-bottom: 0; padding: 8px 12px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.report .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.stage .report button:disabled { color: var(--ink-soft); cursor: default; border-color: var(--line); }
+
 .showcase h2 { font-size: 1rem; font-weight: 600; }
 .showcase div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .stage .showcase button { min-height: 40px; padding: 6px 12px; font-size: 0.9375rem; }

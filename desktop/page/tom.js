@@ -4,6 +4,7 @@ import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
+import { keepProblems } from './web/js/core/problems.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
@@ -24,6 +25,7 @@ const measure = options.has('measure') ? await import('./measure.js') : undefine
 addWords(WORDS);
 
 const store = createStore(await openStorage());
+keepProblems({ store, page: 'tom' });
 const focus = createFocus({ store, saveClockEvery: MINUTE });
 let settings = DEFAULT_SETTINGS;
 let cat = await store.get('cat') ?? TOM;

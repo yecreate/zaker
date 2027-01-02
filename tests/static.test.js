@@ -26,6 +26,7 @@ const previewTags = [
 const services = ['identitytoolkit', 'securetoken', 'firestore'].map((name) => `https://${name}.googleapis.com`);
 const allowed = {
   'index.html': [...previewTags, `connect-src ${services.join(' ')};`],
+  [join('js', 'cloud', 'report.js')]: ["'https://firestore.googleapis.com'", '`http://${config.emulator'],
   [join('js', 'cloud', 'google.js')]: ["'https://accounts.google.com/o/oauth2/v2/auth'"],
 };
 const withoutAllowed = ({ name, text }) => (allowed[name] ?? []).reduce((rest, part) => rest.replace(part, ''), text);
@@ -68,7 +69,8 @@ test('only store.js touches browser storage', () => {
 
 test('only the cloud folder uses the network, through Firebase', () => {
   for (const { name, text } of files) {
-    assert.doesNotMatch(text, /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, name);
+    // A report needs no account, so it goes out without loading Firebase.
+    if (name !== join('js', 'cloud', 'report.js')) assert.doesNotMatch(text, /\bfetch\b|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, name);
     if (name !== join('js', 'cloud', 'firebase.js')) assert.doesNotMatch(text, /from '[^']*(?:vendor|firebase)|import\([^)]*vendor/, name);
     if (name !== join('js', 'cloud', 'config.js')) assert.doesNotMatch(text, /AIza[\w-]{10}/, name);
   }

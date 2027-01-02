@@ -22,7 +22,7 @@ A focus timer with a cartoon cat called Tom. He sits on your window, taps along 
 
 ## Privacy
 
-- No ads or analytics. An account is optional: it syncs your devices and lets you focus with friends. Without one, the page connects to nothing else.
+- No ads or analytics. An account is optional: it syncs your devices and lets you focus with friends. Without one, the page connects to nothing else, unless you send a report about a problem.
 - Your sessions, settings and cat are saved only in this browser.
 - Tom knows that a key was pressed, never which one. Notes aren't saved.
 - A photo used for colours stays in memory until you close the cat maker.
@@ -73,7 +73,7 @@ by JoeLabs
 
 ### الخصوصية
 
-- من غير إعلانات ولا تتبّع. الحساب اختياري: بيربط أجهزتك ببعض ويخلّيك تركّز مع أصحابك. ومن غيره الصفحة مش بتتصل بأي موقع تاني.
+- من غير إعلانات ولا تتبّع. الحساب اختياري: بيربط أجهزتك ببعض ويخلّيك تركّز مع أصحابك. ومن غيره الصفحة مش بتتصل بأي موقع تاني، إلا لو بعتّ تقرير عن مشكلة.
 - الجلسات والإعدادات والقط بيتحفظوا في المتصفح ده بس.
 - توم بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار. والملاحظات مش بتتحفظ.
 - صورة الألوان بتفضل في الذاكرة لحد قفل صفحة تصميم القط.

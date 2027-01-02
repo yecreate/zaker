@@ -20,7 +20,6 @@ body { -webkit-tap-highlight-color: transparent; }
 .sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .sizes > span { flex-basis: 100%; }
 .sizes label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-.check-phone button { margin-block: 8px; }
 
 /* Everything that can be tapped is large enough for a thumb. */
 .home .check { min-height: 44px; }

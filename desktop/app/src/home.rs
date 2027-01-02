@@ -3,7 +3,7 @@
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
-use crate::{frame, message};
+use crate::{frame, message, system};
 
 const HOME: &str = "home";
 
@@ -27,6 +27,13 @@ pub fn open(app: &AppHandle) {
         }
         Err(error) => eprintln!("the window could not open: {error}"),
     }
+}
+
+/// The versions of Zaker and of the computer, for a report about a problem.
+#[tauri::command]
+pub fn about(app: AppHandle) -> String {
+    let engine = tauri::webview_version().unwrap_or_default();
+    format!("Zaker {}\n{}\nBrowser engine {engine}", app.package_info().version, system::about())
 }
 
 /// A message from the desktop itself, such as when a session is done.
