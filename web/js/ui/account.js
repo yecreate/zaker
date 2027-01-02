@@ -10,7 +10,6 @@ const CONTENT = `
     <p data-i18n="accountWhy"></p>
     <p class="small" data-i18n="accountShort"></p>
     <p data-website><a href="privacy.html" target="_blank" rel="noopener" data-i18n="accountPrivacy"></a></p>
-    <p class="small" data-app data-i18n="googleInApps"></p>
     <div data-slot="google"><button type="button" class="wide" data-do="google" data-i18n="withGoogle"></button><p class="or" data-i18n="orEmail"></p></div>
     <form data-do="signIn">
       <label><span data-i18n="email"></span><input type="email" name="email" autocomplete="email" dir="ltr" required maxlength="200"></label>

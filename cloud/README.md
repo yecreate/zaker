@@ -19,7 +19,18 @@ These values are public in every Firebase website, and are meant to be. What pro
 1. Authentication > Sign-in method > turn on **Google**, and copy the **Web client ID** there into `google` in `config.js`.
 2. Open [console.cloud.google.com/auth/clients](https://console.cloud.google.com/auth/clients), choose the same project, then the web client. Add `https://yecreate.github.io/zaker/` under **Authorised redirect URIs**, exactly like that, and save.
 
-Without `google` in `config.js` the button is not shown. The apps never show it, because Google doesn't allow its sign-in page inside apps. People who started with Google press "I forgot my password" once to get a password.
+3. **Windows and Linux apps:** in the same client, also add these three under **Authorised redirect URIs**. The apps open Google in the normal browser, which answers to the app on the same computer. Three, in case another program uses one.
+   - `http://127.0.0.1:47113/`
+   - `http://127.0.0.1:47114/`
+   - `http://127.0.0.1:47115/`
+4. **Android app:** on the clients page, press **Create client**, choose **Android**, and fill in:
+   - Package name: `io.github.yecreate.zaker`
+   - SHA-1: `9F:D1:D0:9F:92:3C:88:C7:B5:F9:EF:52:C6:FF:6A:FE:00:BB:F7:F1`, which belongs to the key that signs the releases. A copy signed with another key can't use Google.
+
+   Nothing from this client goes into the code.
+5. On the **Audience** page, the publishing status has to be **In production**. In testing, only people on a list can sign in.
+
+Without `google` in `config.js` the button is not shown.
 
 ### Good to do
 

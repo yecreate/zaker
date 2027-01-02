@@ -42,7 +42,7 @@ What each system does in its own way is in `linux/` and `windows/`, in files wit
   never saves or sends that. Where windows are is all it looks at the rest of the time.
 - **Microphone:** which apps use it, so a call is never interrupted. It never listens.
 - **Websites:** nothing. The browser extension only says that a tab has to go and where its button is, never which website.
-- The program has no code for the network. The pages only connect to the three Google services of an [account](../cloud/README.md), and only with one, or when someone sends a report about a problem.
+- The program itself never connects to the internet. To sign in with Google it opens the normal browser, and waits for the answer on a port that only this computer can reach. The pages only connect to the three Google services of an [account](../cloud/README.md), and only with one, or when someone sends a report about a problem.
 
 For people who use it: [Windows](../docs/windows.md) and [privacy](../docs/privacy.md).
 

@@ -195,5 +195,6 @@ if (CLOUD) {
   const { addCloud, computer } = await import('./web/js/ui/cloud.js');
   await addCloud({
     config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: computer(), syncs: false, website: false,
+    askOutside: (about) => invoke('google', about),
   });
 }

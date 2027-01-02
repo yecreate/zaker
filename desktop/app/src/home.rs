@@ -39,7 +39,7 @@ pub fn about(app: AppHandle) -> String {
 /// The page where someone can write about a problem, in the normal browser. Always this one.
 #[tauri::command]
 pub fn open_instagram() -> Result<(), String> {
-    system::open_instagram()
+    system::open_page("https://www.instagram.com/yousseffnoby/")
 }
 
 /// A message from the desktop itself, such as when a session is done.

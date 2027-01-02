@@ -86,6 +86,7 @@ class MainActivity : Activity() {
         if (quickly) finish() else recreate()
     }
 
+    private val google by lazy { Google(this, zaker.diary) }
     private val commands: Commands = mapOf(
         "installed_apps" to { about -> Apps.installed(this, about.optBoolean("pictures")) },
         "open_apps" to { JSONArray() }, // a phone shows one app, and that is Zaker while someone chooses
@@ -114,6 +115,13 @@ class MainActivity : Activity() {
             runOnUiThread { if (about.getBoolean("on")) window.addFlags(KEEP_ON) else window.clearFlags(KEEP_ON) }
         },
         "report" to { zaker.diary.report() },
+        "google" to { about ->
+            runOnUiThread {
+                google.ask(about.getString("client"), about.getString("nonce")) { token, problem ->
+                    page.say("window.googleAnswered?.(...${JSONArray().put(token ?: JSONObject.NULL).put(problem ?: JSONObject.NULL)})")
+                }
+            }
+        },
         // The Instagram app if there is one, otherwise the browser.
         "open_instagram" to { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/yousseffnoby/"))) },
         "copy" to { about ->

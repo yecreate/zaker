@@ -4,7 +4,7 @@ Zaker for phones and tablets, from Android 8. It isn't released yet.
 
 - `page/`: the pages. `tom.html` is Tom over the other apps, `home.html` is Zaker's own screen. They use Tom, the timer
   and the cat maker from `../web/`, and the app list from `../desktop/page/`.
-- `app/`: the small Kotlin program around them, without any library. It does what a page can't.
+- `app/`: the small Kotlin program around them, without any library except Google's, for signing in with Google. It does what a page can't.
 
 In `app/src/main/kotlin/`:
 
@@ -17,6 +17,7 @@ In `app/src/main/kotlin/`:
 | `Sessions.kt`, `Session.kt`, `Receivers.kt` | Keeping the session going without the pages: alarms, restarts, the emergency exit |
 | `Permissions.kt` | What the phone has to allow, and the extra switches on Xiaomi phones |
 | `Page.kt`, `MainActivity.kt` | Showing the pages |
+| `Google.kt` | Signing in with Google, through the phone's list of accounts |
 | `Storage.kt` | What is remembered, in one file |
 | `Diary.kt` | What the phone did to the app, for finding problems |
 

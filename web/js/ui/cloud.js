@@ -1,6 +1,6 @@
 // Adds accounts and groups to a page. Only loaded when there is a project in cloud/config.js.
 import { createConnection } from '../cloud/connection.js';
-import { goToGoogle, isBack, readAnswer } from '../cloud/google.js';
+import { askGoogle, goToGoogle, isBack, readAnswer } from '../cloud/google.js';
 import { CLOUD_WORDS } from '../lang/cloud.js';
 import { createAccount } from './account.js';
 import { createGroupsSheet } from './groups.js';
@@ -19,15 +19,41 @@ function deviceName() {
 
 /**
  * place: where the two buttons go. onChange: something saved has changed, so show it.
- * website: false in the apps. Google refuses to sign people in there, so they use their email,
- * and downloads and the privacy page are on the website.
+ * website: false in the apps, because downloads and the privacy page are on the website.
+ * askOutside: how an app asks Google who this is, because Google refuses its page inside apps.
  */
-export async function addCloud({ config, store, focus, place, onChange, platform = 'web', syncs = true, website = true }) {
+export async function addCloud({ config, store, focus, place, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
   addWords(CLOUD_WORDS);
   const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs });
   const focusing = () => focus.state().session?.kind === 'focus';
+  let question = 0;
+  /** The dialog stays usable meanwhile, because nobody tells us when someone closes Google's page. */
+  async function waitForGoogle() {
+    question += 1;
+    const mine = question;
+    const waiting = () => mine === question && connection.state().step === 'out';
+    try {
+      const answer = await askGoogle({ client: config.google, ask: askOutside });
+      if (!waiting()) return;
+      await connection.signInWithGoogle(answer);
+      account.say();
+    } catch (error) {
+      if (!waiting()) return;
+      const reason = error?.problem ?? error?.message ?? error;
+      if (reason === 'cancelled' || reason === 'late') account.say();
+      else account.say(reason === 'offline' ? 'problemOffline' : 'problemGoogle', {}, true);
+    }
+  }
   const account = createAccount({
-    connection, config: website ? config : { ...config, google: undefined }, website, focusing, goToGoogle: () => goToGoogle({ store, client: config.google }),
+    connection,
+    config: website || askOutside ? config : { ...config, google: undefined },
+    website,
+    focusing,
+    goToGoogle() {
+      if (!askOutside) return goToGoogle({ store, client: config.google });
+      waitForGoogle();
+      return ['googleWaiting'];
+    },
   });
   const groups = createGroupsSheet({ connection, store, focus, openAccount: () => account.open() });
 

@@ -94,6 +94,6 @@ test('a message fits in Instagram and keeps the newest lines', () => {
 
 test('the apps open the same page as the website', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-  const files = ['web/js/ui/report.js', 'desktop/app/src/linux/mod.rs', 'desktop/app/src/windows/mod.rs', 'android/app/src/main/kotlin/io/github/yecreate/zaker/MainActivity.kt'];
+  const files = ['web/js/ui/report.js', 'desktop/app/src/home.rs', 'android/app/src/main/kotlin/io/github/yecreate/zaker/MainActivity.kt'];
   for (const file of files) assert.deepEqual(read(file).match(/https:\/\/www\.instagram[^'"]*/g), ['https://www.instagram.com/yousseffnoby/'], file);
 });

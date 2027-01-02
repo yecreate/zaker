@@ -58,6 +58,10 @@ android {
 tasks.named("preBuild") { dependsOn(pages) }
 
 dependencies {
+    // Only for signing in with Google: the phone's own list of accounts.
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }

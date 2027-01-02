@@ -9,7 +9,7 @@ pub mod message;
 mod pipe;
 pub mod start;
 
-use windows::core::{w, PCWSTR};
+use windows::core::{w, HSTRING, PCWSTR};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONINFORMATION, MB_YESNO, SW_SHOWNORMAL};
 
@@ -42,8 +42,10 @@ fn show(address: PCWSTR) -> bool {
     done.0 as usize > 32 // what Windows calls success
 }
 
-pub fn open_instagram() -> Result<(), String> {
-    if show(w!("https://www.instagram.com/yousseffnoby/")) { Ok(()) } else { Err("no browser".into()) }
+/// Open a page in the normal browser.
+pub fn open_page(address: &str) -> Result<(), String> {
+    let address = HSTRING::from(address);
+    if show(PCWSTR(address.as_ptr())) { Ok(()) } else { Err("no browser".into()) }
 }
 
 /// Which Windows this is, for a report about a problem. Windows 11 starts at build 22000.

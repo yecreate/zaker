@@ -4,6 +4,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod browser;
+mod google;
 mod guard;
 mod home;
 #[cfg(feature = "measure")]
@@ -44,6 +45,7 @@ fn main() {
         home::notify,
         home::about,
         home::open_instagram,
+        google::google,
         start::autostart,
         storage::saved,
         storage::save,

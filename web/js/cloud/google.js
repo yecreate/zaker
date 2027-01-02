@@ -22,6 +22,15 @@ export async function goToGoogle({ store, client, go = (address) => location.ass
   })}`);
 }
 
+/**
+ * The same in an app, where Google refuses its page. ask() opens Google outside the page, in the
+ * normal browser or the phone's own list of accounts, and returns its token.
+ */
+export async function askGoogle({ client, ask }) {
+  const [state, rawNonce] = [random(), random()];
+  return { idToken: await ask({ client, state, nonce: await hash(rawNonce) }), rawNonce };
+}
+
 /** Whether this page was opened by Google's answer. */
 export const isBack = () => /[#&](?:id_token|error)=/.test(location.hash) && /[#&]state=/.test(location.hash);
 

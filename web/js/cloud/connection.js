@@ -15,6 +15,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
   let state = { step: 'out', user: null, device: null, offset: 0, news: null };
   let firebase;
   let cloud;
+  let opening;
   let groups;
   let sync;
   let presence;
@@ -90,11 +91,25 @@ export function createConnection({ config, store, platform, deviceName = '', onC
     }
   }
 
+  /** Once, however often it is asked. Until Firebase knows who is signed in, nobody can use it: nobody would look like signed out. */
   async function open() {
-    if (cloud) return cloud;
-    firebase = await load();
-    cloud = firebase.createCloud(config, store, { whole: platform === 'linux' });
-    await new Promise((resolve) => { cloud.onUser(() => { resolve(); look(); }); });
+    opening ??= (async () => {
+      firebase = await load();
+      const made = firebase.createCloud(config, store, { whole: platform === 'linux' });
+      await new Promise((resolve) => {
+        made.onUser(() => {
+          cloud = made;
+          resolve();
+          look();
+        });
+      });
+    })();
+    try {
+      await opening;
+    } catch (error) {
+      opening = undefined; // the next time may work
+      throw error;
+    }
     return cloud;
   }
 
@@ -154,7 +169,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
     /** Connect if this device belongs to an account. Otherwise nothing is loaded. */
     async start() {
       if ((await store.get('account'))?.device) await open();
-      else store.subscribe(async () => { if (!cloud && (await store.get('account'))?.device) open(); });
+      else store.subscribe(async () => { if (!cloud && (await store.get('account'))?.device) open().catch(() => {}); });
     },
     open,
     forgetNews: () => show({ news: null }),

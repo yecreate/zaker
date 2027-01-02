@@ -32,7 +32,8 @@ pub fn about() -> String {
     format!("{name}, {} on {}", of("XDG_CURRENT_DESKTOP"), of("XDG_SESSION_TYPE"))
 }
 
-pub fn open_instagram() -> Result<(), String> {
+/// Open a page in the normal browser. Only on the main thread.
+pub fn open_page(address: &str) -> Result<(), String> {
     use gtk::gio::{AppInfo, AppLaunchContext};
-    AppInfo::launch_default_for_uri("https://www.instagram.com/yousseffnoby/", None::<&AppLaunchContext>).map_err(|error| error.to_string())
+    AppInfo::launch_default_for_uri(address, None::<&AppLaunchContext>).map_err(|error| error.to_string())
 }

@@ -232,5 +232,12 @@ document.documentElement.dataset.ready = '';
 // Tom's page syncs too while this one is closed. Only one of them does it at a time.
 if (CLOUD) {
   const { addCloud } = await import('./web/js/ui/cloud.js');
-  await addCloud({ config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: 'android', website: false });
+  /** The phone's own list of accounts. The answer comes later, so the app can go on saving. */
+  const askOutside = (about) => new Promise((done, failed) => {
+    window.googleAnswered = (token, problem) => (token ? done(token) : failed(new Error(problem)));
+    invoke('google', about).catch(failed);
+  });
+  await addCloud({
+    config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: 'android', website: false, askOutside,
+  });
 }
