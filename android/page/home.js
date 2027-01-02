@@ -15,6 +15,7 @@ import { createMaker } from './web/js/ui/maker.js';
 import { toText } from './web/js/cloud/vault.js';
 import { createNotesPlace } from './web/js/ui/notes-place.js';
 import { createProgress } from './web/js/ui/progress.js';
+import { createReminders } from './web/js/ui/reminders.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards, wearing } from './web/js/ui/rewards.js';
 import { setSaver } from './web/js/ui/save-file.js';
@@ -214,12 +215,16 @@ report = createReport({
   openPage: () => invoke('open_instagram'),
 });
 
+// The phone itself keeps the alarms, see Reminders.kt.
+const reminders = createReminders({ place: find('[data-section="reminders"]'), store, where: 'phone', onChange: () => shell.refresh() });
+
 let saved = DEFAULT_SETTINGS;
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(picker.mode)}`),
   look: () => themeName(saved.theme),
+  reminders: () => reminders.about(),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
   phone: () => t(phone.ready ? 'setupReady' : 'setupOpen'),
 });
@@ -249,7 +254,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // The app calls these.
-window.cameBack = () => phone.load();
+window.cameBack = () => {
+  phone.load();
+  readInvitation();
+};
+/** An invite link that opened the app. It waits until accounts are ready. */
+async function readInvitation() {
+  if (!cloud) return;
+  const link = await invoke('invited');
+  if (link) cloud.openInvite(link);
+}
 /** The back button: first out of an open window, then back to the timer. Says whether there was somewhere to go. */
 window.goBack = () => {
   const open = [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -264,7 +278,7 @@ async function load() {
   themes.show(saved.theme);
   paint(saved.theme);
   tom.setCalm(calm.checked);
-  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), progress.load(), rewards.refresh()]);
+  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), reminders.load(), progress.load(), rewards.refresh()]);
   await notes.load();
   shell.refresh();
 }
@@ -275,6 +289,7 @@ shell.start();
 // Blocking has to work before anyone opens the list.
 if (!await store.get('rules')) await store.set('rules', startingRules(await invoke('installed_apps', { pictures: false })));
 await load();
+reminders.open();
 keepTime();
 document.documentElement.dataset.ready = '';
 
@@ -296,6 +311,7 @@ if (CLOUD) {
     account: find('[data-section="account"]'),
     cat: () => cat,
     onChange: load,
-    platform: 'android', website: false, askOutside,
+    platform: 'android', website: false, askOutside, share: (text, address) => invoke('share', { text: `${text}\n${address}` }),
   });
+  readInvitation();
 }

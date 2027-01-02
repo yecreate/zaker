@@ -3,14 +3,17 @@
 import { readAccount, readLogin } from './account.js';
 import { cleanRules } from './blocker.js';
 import { cleanCat } from './cat-config.js';
+import { cleanChats } from './chat.js';
 import { readLock, readSynced } from './lock.js';
 import { cleanNote } from './note.js';
 import { readProblems } from './problems.js';
+import { cleanPlanned, cleanReminders } from './reminders.js';
 import { cleanRewards, readEarned } from './rewards.js';
 import { readSession } from './session.js';
 import { cleanSettings } from './settings.js';
 import { readEntry } from './streak.js';
 import { cleanTasks } from './tasks.js';
+import { readInvited } from './together.js';
 
 /**
  * Each record has a format version, upgrades[n] to turn version n into n + 1,
@@ -31,6 +34,10 @@ export const RECORDS = {
   rewards: { version: 1, upgrades: {}, read: cleanRewards },
   problems: { version: 1, upgrades: {}, read: readProblems }, // errors, for a report that someone sends
   tasks: { version: 1, upgrades: {}, read: cleanTasks }, // what is studied
+  reminders: { version: 1, upgrades: {}, read: cleanReminders }, // my own
+  planned: { version: 1, upgrades: {}, read: cleanPlanned }, // my groups and their reminders. The phone app reads this too
+  chats: { version: 1, upgrades: {}, read: cleanChats }, // how far I read each chat, on this device
+  invited: { version: 1, upgrades: {}, read: readInvited }, // from a link, while someone signs in first
   note: { version: 1, upgrades: {}, read: cleanNote }, // in the place for notes, and under the cat in the apps
 };
 

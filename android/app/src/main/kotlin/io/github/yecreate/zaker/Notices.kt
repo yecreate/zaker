@@ -15,6 +15,7 @@ import java.util.Locale
 object Notices {
     const val SESSION = 1
     private const val ENDED = 2
+    private const val REMINDER = 20
     private const val SOON = 60_000L
 
     /** The texts in the language that was chosen in Zaker. */
@@ -77,6 +78,18 @@ object Notices {
             session.demo -> R.string.demo_over
             else -> R.string.focus_over
         })
+    }
+
+    /** Each reminder has a place of its own, so two at the same time both stay. */
+    fun reminder(context: Context, about: Reminder) {
+        val words = words(context)
+        manager(context).notify(
+            about.id, REMINDER,
+            Notification.Builder(context, channel(context, "reminders", R.string.channel_reminders, NotificationManager.IMPORTANCE_HIGH))
+                .setSmallIcon(R.drawable.cat).setColor(context.getColor(R.color.olive))
+                .setContentTitle(if (about.group.isEmpty()) words.getString(R.string.time_to_study) else words.getString(R.string.time_to_study_with, about.group))
+                .setContentText(about.text).setContentIntent(open(context)).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER).build(),
+        )
     }
 
     fun breakEnding(context: Context) = say(context, R.string.break_ending, SOON)

@@ -5,12 +5,14 @@ import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
 import { keepProblems } from './web/js/core/problems.js';
+import { createReminding } from './web/js/core/reminders.js';
 import { breakFor, isLong, warnsAt } from './web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
 import { createNotesBox } from './web/js/ui/notes-box.js';
+import { reminderText } from './web/js/ui/reminders.js';
 import { clock } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { createBrowser } from './browser.js';
@@ -165,6 +167,10 @@ async function ended(session) {
   if (session.kind === 'focus' && rest?.kind === 'break') text = t(isLong(rest) ? 'setDone' : 'roundDone', { round: rest.round, rounds: rest.rounds });
   invoke('notify', { text });
 }
+
+createReminding({
+  store, onDue: (reminder) => invoke('notify', { text: reminderText(reminder) }), busy: () => focus.state().session?.kind === 'focus',
+});
 
 let beat = 0;
 /** Every second while a session runs. Otherwise nothing has to happen. */

@@ -1,6 +1,7 @@
 // Adds accounts and groups to a page. Only loaded when there is a project in cloud/config.js.
 import { createConnection } from '../cloud/connection.js';
 import { askGoogle, goToGoogle, isBack, readAnswer } from '../cloud/google.js';
+import { inviteIn, readInvite } from '../core/together.js';
 import { CLOUD_WORDS } from '../lang/cloud.js';
 import { LOCKER_WORDS } from '../lang/locker.js';
 import { createAccount, createSignIn } from './account.js';
@@ -9,6 +10,9 @@ import { addWords } from './i18n.js';
 import { createLocker } from './locker.js';
 
 export { computer } from '../cloud/connection.js';
+
+/** Where invite links go, also from the apps. */
+const SITE = 'https://yecreate.github.io/zaker/';
 
 /** A first name for this device, such as iPhone. People can change it. */
 function deviceName() {
@@ -22,9 +26,10 @@ function deviceName() {
  * shell is the frame from shell.js, friends the place for the groups, notes the one for notes and files, and account the part of the settings
  * about the account. cat() is the cat of this device. onChange: something saved has changed, so show it.
  * website: false in the apps, because downloads and the privacy page are on the website.
+ * share(text, address): an app's own way to send something to someone.
  * askOutside: how an app asks Google who this is, because Google refuses its page inside apps.
  */
-export async function addCloud({ config, store, focus, shell, friends, notes, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
+export async function addCloud({ config, store, focus, shell, friends, notes, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside, share }) {
   addWords(CLOUD_WORDS);
   addWords(LOCKER_WORDS);
   const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs });
@@ -58,7 +63,7 @@ export async function addCloud({ config, store, focus, shell, friends, notes, ac
       return ['googleWaiting'];
     },
     /** A new account has an email to confirm, and a cat that moved leaves a code. */
-    onIn(isNew) { if (isNew || connection.state().news?.cat) shell.go('settings', 'account'); },
+    onIn(isNew) { if (groups.invited) shell.go('friends'); else if (isNew || connection.state().news?.cat) shell.go('settings', 'account'); },
   });
   /** To the page about the account, or to the window for signing in. */
   async function openAccount() {
@@ -68,7 +73,24 @@ export async function addCloud({ config, store, focus, shell, friends, notes, ac
   }
   const account = createAccount({ place: accountPlace, connection, website, focusing, signIn: openAccount });
   shell.setCat(cat()); // his face is beside the address too
-  const groups = createGroupsPlace({ place: friends, connection, store, focus, openAccount });
+  const ownShare = website && navigator.share && matchMedia('(pointer: coarse)').matches ? (text, url) => navigator.share({ text, url }) : undefined;
+  const groups = createGroupsPlace({
+    place: friends, connection, store, focus, openAccount, site: website ? `${location.origin}${location.pathname}` : SITE, share: share ?? ownShare, onUnread: shell.setTalk,
+  });
+  /** An invite link was opened. During focus it waits under Friends. */
+  async function openInvite(text) {
+    const invite = readInvite(text);
+    if (!invite) return;
+    await groups.invite(invite);
+    if (!focusing()) shell.go('friends');
+  }
+  async function readAddress() {
+    const invite = website && inviteIn(location.hash);
+    if (!invite) return;
+    history.replaceState(null, '', `${location.origin}${location.pathname}`); // so it isn't opened again with the page
+    await openInvite(invite);
+  }
+  if (website) addEventListener('hashchange', readAddress);
   const locker = createLocker({ place: notes, connection, store, openAccount, onCount: shell.setWaiting });
 
   /* ---------- In the frame ---------- */
@@ -96,6 +118,8 @@ export async function addCloud({ config, store, focus, shell, friends, notes, ac
       signIn.say(state.news.gone === 'deleted' ? 'goneDeleted' : 'goneRemoved', {}, true);
     }
   });
+  await groups.loadInvite();
+  await readAddress();
   if (isBack()) {
     const answer = await readAnswer({ store });
     signIn.open();
@@ -105,6 +129,7 @@ export async function addCloud({ config, store, focus, shell, friends, notes, ac
   await connection.start().catch(() => {});
   if ((await store.get('account'))?.device && connection.state().step !== 'in') addEventListener('online', () => connection.start().catch(() => {}));
   else showAccount(connection.state());
+  if (groups.invited && connection.state().step === 'in' && !focusing()) shell.go('friends');
   look(shell.place, shell.section);
-  return { connection, look };
+  return { connection, look, openInvite };
 }

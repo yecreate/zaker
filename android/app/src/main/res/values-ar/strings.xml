@@ -18,4 +18,7 @@
     <string name="break_ending">فاضل دقيقة في الراحة.</string>
     <string name="break_over">الراحة خلصت. الجولة الجاية لما نكون جاهزين.</string>
     <string name="demo_over">جلسة التجربة خلصت.</string>
+    <string name="channel_reminders">تذكير بالمذاكرة</string>
+    <string name="time_to_study">وقت المذاكرة</string>
+    <string name="time_to_study_with">%1$s: وقت المذاكرة</string>
 </resources>

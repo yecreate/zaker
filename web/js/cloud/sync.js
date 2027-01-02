@@ -3,7 +3,7 @@
 //
 //   users/{uid}                  says that the account exists
 //   users/{uid}/devices/{id}     name, platform, joins (sessions), seen
-//   users/{uid}/records/{name}   session, cat, settings, tasks, and block lists for each platform
+//   users/{uid}/records/{name}   session, cat, settings, tasks, reminders, and block lists for each platform
 //   users/{uid}/history/{month}  the sessions of one month in one document, so few are read
 //
 // Nothing here knows about Firebase: cloud is the API in cloud/firebase.js.
@@ -18,6 +18,8 @@ import { mergeTasks } from '../core/tasks.js';
 const HOUR = 60 * 60 * 1000;
 const RETRY = [5000, 15_000, 60_000, 5 * 60_000];
 const PAUSE = 10 * 60_000;
+/** Records that the first published rules didn't know. */
+const LATER = ['tasks', 'reminders'];
 /** Clocks that are almost right are left alone. */
 const CLOCK_SLACK = 2000;
 
@@ -67,7 +69,7 @@ export async function link({ store, cloud, uid, name, platform, now: NOW, replac
 
 /** Leave the account on this device. Progress stays here, and still belongs to it. The code for notes and files doesn't. */
 export async function unlink({ store, forget = true }) {
-  if (forget) for (const name of ['lock', 'synced']) await store.clear(name);
+  if (forget) for (const name of ['lock', 'synced', 'planned', 'chats', 'invited']) await store.clear(name);
   const account = await store.get('account');
   if (account) await store.set('account', { ...account, device: null, agreed: {} });
 }
@@ -84,7 +86,7 @@ export function createSync({
   const path = (collection, id) => `${home}/${collection}/${id}`;
   const rulesName = `rules-${platform}`;
   // Some versions of Zaker have more records than others.
-  const SYNCED = Object.fromEntries(Object.entries({ cat: 'cat', settings: 'settings', rewards: 'rewards', rules: rulesName, tasks: 'tasks' })
+  const SYNCED = Object.fromEntries(Object.entries({ cat: 'cat', settings: 'settings', rewards: 'rewards', rules: rulesName, tasks: 'tasks', reminders: 'reminders' })
     .filter(([name]) => RECORDS[name]));
 
   const agreed = { ...account.agreed };
@@ -324,15 +326,17 @@ export function createSync({
     let changed = await syncHistory();
     if (stopped) return;
     changed = await syncSession() || changed;
-    for (const name of Object.keys(SYNCED).filter((one) => one !== 'tasks')) {
+    for (const name of Object.keys(SYNCED).filter((one) => !LATER.includes(one))) {
       if (stopped) return;
       changed = await syncRecord(name) || changed;
     }
     changed = await syncEarned() || changed;
-    try {
-      if (SYNCED.tasks) changed = await syncRecord('tasks') || changed;
-    } catch (error) {
-      if (error?.problem !== 'refused') throw error; // an account whose rules are older goes on without them
+    for (const name of LATER.filter((one) => SYNCED[one])) {
+      try {
+        changed = await syncRecord(name) || changed;
+      } catch (error) {
+        if (error?.problem !== 'refused') throw error; // an account whose rules are older goes on without them
+      }
     }
     if (changed) onChange();
     for (const watcher of watchers) await watcher();

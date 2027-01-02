@@ -4,14 +4,22 @@ import { READY_MADE } from '../core/ready-made.js';
 import { shareCat } from '../core/cat-share.js';
 import { createSession } from '../core/session.js';
 import { DEFAULT_SETTINGS } from '../core/settings.js';
-import { MOST_GOAL, MOST_MEMBERS, MOST_MINUTES, readInvite, showInvite } from '../core/together.js';
+import { MOST_PLANS } from '../core/reminders.js';
+import { inviteLink, MOST_GOAL, MOST_MEMBERS, MOST_MINUTES, readInvite, showInvite, stillInvited } from '../core/together.js';
 import { drawRoom } from './around.js';
 import { ICONS } from './art.js';
 import { nameInText, t } from './i18n.js';
+import { fillReminderForm, readReminderForm, REMINDER_FORM, reminderRow, whenText } from './reminders.js';
 import { createSheet, make } from './sheet.js';
+import { createTalk, TALK } from './talk.js';
 import { clock } from './timer.js';
 
 const MINUTE = 60_000;
+const AWAY = 2 * MINUTE; // after this long out of sight, a page stops listening
+/** Only phones with Android have Zaker's own address. Without the app, its browser stays where it is. */
+const APP = /Android/.test(globalThis.navigator?.userAgent ?? '');
+const appLink = (invite) => `intent://join/${showInvite(invite)}#Intent;scheme=zaker;package=io.github.yecreate.zaker;S.browser_fallback_url=${encodeURIComponent(inviteLink(`${location.origin}${location.pathname}`, invite))};end`;
+const openApp = APP ? '<a class="soft" data-app hidden data-i18n="openInApp"></a>' : '';
 const share = (id) => `
   <p class="quiet" data-i18n="othersSee"></p>
   <label class="row"><span data-i18n="shareNow"></span><input type="checkbox" role="switch" name="shareNow" ${id} checked></label>
@@ -21,13 +29,13 @@ const yourName = '<label><span data-i18n="yourName"></span><input type="text" na
 const ROOM = '<div class="wall" data-slot="wall"></div>';
 const CONTENT = `
   <section data-slot="out"><div class="club">${ROOM}<ul data-slot="example" aria-hidden="true"></ul></div>
-    <div class="card invite-in"><h2 data-i18n="together"></h2><p data-i18n="needAccount"></p><button type="button" class="main" data-do="account" data-i18n="openAccount"></button></div></section>
+    <div class="card invite-in"><h2 data-slot="outTitle"></h2><p data-slot="outText"></p><button type="button" class="main" data-do="account" data-i18n="openAccount"></button>${openApp}</div></section>
   <section data-slot="start">
-    <div class="page-top"><div><h2 data-i18n="together"></h2><p class="quiet" data-slot="why"></p></div><button type="button" class="soft" data-do="stop" data-slot="stop" data-i18n="cancel"></button></div>
-    <form class="card" data-do="join"><h3 data-i18n="joinTitle"></h3>
-      <label><span data-i18n="inviteCode"></span><input type="text" name="invite" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required></label>
-      ${yourName}${share('')}<button type="submit" class="main" data-i18n="joinGroup"></button></form>
-    <form class="card" data-do="create"><h3 data-i18n="newGroup"></h3>
+    <div class="page-top"><div><h2 data-slot="startTitle"></h2><p class="quiet" data-slot="why"></p></div><button type="button" class="soft" data-do="stop" data-slot="stop" data-i18n="cancel"></button></div>
+    <form class="card" data-do="join" data-slot="join"><h3 data-i18n="joinTitle"></h3>
+      <label data-slot="typed"><span data-i18n="inviteCode"></span><input type="text" name="invite" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="300" required></label>
+      ${yourName}${share('')}<button type="submit" class="main" data-i18n="joinGroup"></button><p class="quiet" data-slot="inApp" data-i18n="invitedApp"></p>${openApp}</form>
+    <form class="card" data-do="create" data-slot="create"><h3 data-i18n="newGroup"></h3>
       <label><span data-i18n="groupName"></span><input type="text" name="group" maxlength="40" dir="auto" autocomplete="off" required></label>
       ${yourName}${share('')}<button type="submit" class="main" data-i18n="createGroup"></button></form>
   </section>
@@ -35,11 +43,18 @@ const CONTENT = `
     <div class="page-top"><h2><bdi data-slot="name"></bdi></h2><nav class="tabs" data-slot="tabs"></nav><button type="button" class="soft" data-do="tab" data-group="new" data-i18n="addGroup"></button></div>
     <div class="club">${ROOM}<ul data-slot="room" data-i18n-label="room"></ul></div>
     <div class="card join"><div><p class="clock num" data-slot="time" role="timer"></p><p class="quiet" data-slot="session"></p></div><button type="button" class="main" data-slot="go" data-do="go"></button></div>
+    ${TALK}
+    <div class="card code"><h3 data-i18n="invite"></h3><p class="quiet" data-slot="room-left"></p>
+      <button type="button" class="main" data-slot="share" data-do="shareLink">${ICONS.link}<span data-i18n="shareLink"></span></button>
+      <button type="button" data-slot="copy" data-do="copyLink">${ICONS.copy}<span data-i18n="copyLink"></span></button>
+      <output class="address" dir="ltr" data-slot="address"></output>
+      <p class="quiet"><span data-i18n="orCode"></span> <output class="num" data-slot="invite"></output></p>
+      <button type="button" class="link" data-slot="renew" data-do="renew" data-i18n="newLink"></button></div>
+    <div class="card"><h3 data-i18n="planTitle"></h3><p class="quiet" data-slot="noPlans" data-i18n="planNone"></p><ul class="reminders" data-slot="plans"></ul>
+      <details data-slot="newPlan"><summary data-i18n="planNew"></summary>${REMINDER_FORM}</details></div>
     <div class="card"><h3 data-i18n="goalTitle"></h3>
       <p class="figure" data-slot="goalText"></p><div class="meter" role="progressbar" aria-valuemin="0" data-slot="goal" data-i18n-label="goalTitle"><b></b></div>
       <form data-do="setGoal" data-slot="setGoal"><label><span data-i18n="goalHours"></span><input type="number" class="num" name="hours" min="0" max="${MOST_GOAL / 60}"></label><button type="submit" class="soft" data-i18n="saveGoal"></button></form></div>
-    <div class="card code"><h3 data-i18n="invite"></h3>
-      <output class="num" data-slot="invite"></output><button type="button" class="soft" data-do="copy">${ICONS.copy}<span data-i18n="copyInvite"></span></button></div>
     <details class="card" data-slot="more"><summary data-i18n="members"></summary><ul class="members" data-slot="members"></ul></details>
     <details class="card"><summary data-i18n="youShare"></summary>${share('data-do="share"')}</details>
     <div class="leaving"><div data-slot="leaving"><button type="button" class="link danger" data-do="askLeave" data-i18n="leaveGroup"></button></div>
@@ -47,9 +62,14 @@ const CONTENT = `
   </section>`;
 const EXAMPLE = [['tom', 'sitting'], ['calico', 'typing'], ['orange', 'sleeping']];
 
-/** place is the empty place for friends. openAccount() is for who isn't signed in. */
-export function createGroupsPlace({ place, connection, store, focus, openAccount }) {
+/**
+ * place is the empty place for friends. openAccount() is for who isn't signed in. site is the address
+ * of the website, for links. share(text, address) opens the device's own list of ways to send
+ * something, if it has one. onUnread(count) hears about messages.
+ */
+export function createGroupsPlace({ place, connection, store, focus, openAccount, site, share: sendOut, onUnread = () => {} }) {
   let all = [];
+  let invited; // the code from a link that was opened
   let chosen = null; // a group's ID, or 'new'
   let expected = null; // a group I just made or joined, until it arrives
   let watching = null;
@@ -59,6 +79,14 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
   const done = new Set(); // shared sessions that ended for me
   const current = () => all.find(({ id }) => id === chosen);
   const api = () => connection.groups();
+  const focusing = () => focus.state().session?.kind === 'focus';
+  /** Tells the phones of the others, once there is a way to. */
+  const wake = (group, what) => { Promise.resolve(connection.wake?.({ group, what })).catch(() => {}); };
+  const forgetInvite = async () => {
+    invited = undefined;
+    sheet.part('join').elements.invite.value = '';
+    await store.clear('invited');
+  };
 
   /** Take part in the group's session, with the same ID, so it counts once on all my devices. */
   async function enter(session) {
@@ -73,7 +101,10 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
 
   const actions = {
     account: () => openAccount(),
-    stop() { chosen = null; },
+    async stop() {
+      chosen = null;
+      await forgetInvite();
+    },
     tab({ dataset }) {
       chosen = dataset.group;
       asking = null;
@@ -95,9 +126,12 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
         if (error?.problem !== 'refused') throw error;
         return ['cantJoin', {}, true];
       }
-      if (!id) return ['noInvite', {}, true];
+      if (!id) {
+        if (invited) await forgetInvite();
+        return ['noInvite', {}, true];
+      }
       expected = id;
-      elements.invite.value = '';
+      await forgetInvite();
       return undefined;
     },
     async go() {
@@ -111,15 +145,41 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     async setGoal({ elements }) {
       await api().setGoal(chosen, Number(elements.hours.value) * 60);
     },
-    async copy() {
-      const output = sheet.part('invite');
+    async shareLink() {
+      const { name, invite } = current();
+      try {
+        await sendOut(t('inviteText', { name }), inviteLink(site, invite));
+      } catch (error) {
+        if (error?.name !== 'AbortError') return actions.copyLink(); // nobody has to send it
+      }
+      return undefined;
+    },
+    async renew() {
+      await api().renew(chosen);
+      return ['newLinkDone'];
+    },
+    async addReminder(form) {
+      const { problem, ...reminder } = readReminderForm(form, Date.now());
+      if (problem) return [problem, {}, true];
+      if (!await api().addPlan(chosen, reminder)) return ['reminderMany', { count: MOST_PLANS }, true];
+      form.elements.what.value = '';
+      sheet.part('newPlan').open = false;
+      wake(chosen, 'reminder');
+      return ['reminderAdded'];
+    },
+    async removePlan({ dataset }) {
+      await api().removePlan(chosen, dataset.reminder);
+      wake(chosen, 'reminder');
+    },
+    async copyLink() {
+      const output = sheet.part('address');
       try {
         await navigator.clipboard.writeText(output.textContent);
       } catch {
         getSelection().selectAllChildren(output);
         if (!document.execCommand('copy')) return undefined;
       }
-      return ['copied'];
+      return ['linkCopied'];
     },
     share: ({ name, checked }) => api().setMe(chosen, { [name]: checked }),
     askLeave() {
@@ -217,6 +277,12 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     setGoal.hidden = !group.mine;
     if (document.activeElement !== setGoal.elements.hours) setGoal.elements.hours.value = Math.round(group.goal / 60);
     sheet.part('invite').textContent = showInvite(group.invite);
+    sheet.part('address').textContent = inviteLink(site, group.invite);
+    const left = MOST_MEMBERS - group.members.length;
+    sheet.part('room-left').textContent = left ? t('inviteWhy', { count: left }) : t('inviteFull', { count: MOST_MEMBERS });
+    sheet.part('share').hidden = !sendOut;
+    sheet.part('copy').className = sendOut ? 'soft' : 'main';
+    sheet.part('renew').hidden = !group.mine;
     sheet.part('members').replaceChildren(...group.members.map((member) => {
       const item = make('li');
       item.append(make('bdi', nameOf(member)));
@@ -230,6 +296,15 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
       return item;
     }));
     const me = group.members.find((member) => member.me);
+    const now = Date.now() + offsetOf();
+    sheet.part('noPlans').hidden = group.plans.length > 0;
+    sheet.part('plans').hidden = group.plans.length === 0;
+    sheet.part('plans').replaceChildren(...group.plans.map((plan) => reminderRow(
+      plan, t('planBy', { when: whenText(plan, plan.next, now), name: nameInText(group.members.find(({ uid }) => uid === plan.by)?.name) }),
+      plan.mine && { 'data-do': 'removePlan', 'data-reminder': plan.id },
+    )));
+    fillReminderForm(sheet.find('[data-slot="newPlan"] form'));
+    talk.show();
     for (const box of sheet.dialog.querySelectorAll('input[data-do="share"]')) box.checked = me?.[box.name] === true;
     sheet.part('sure').hidden = !asking;
     sheet.part('leaving').hidden = Boolean(asking);
@@ -244,8 +319,10 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     watching = null;
     watchedUser = null;
     clearInterval(ticking);
+    talk.stop();
   }
-  function update() {
+  /** Listen to the groups while this page is in sight, so a message shows a dot wherever someone is. */
+  function follow() {
     const { step, user } = connection.state();
     const inside = step === 'in';
     if (inside && watchedUser !== user.uid) {
@@ -254,13 +331,40 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
       watching = api().watch(async (found) => {
         all = found;
         for (const { session } of found) if (session && await store.has('history', session.id)) done.add(session.id);
+        talk.follow(focusing() ? [] : all);
         if (sheet.shown) update();
-      }, () => sheet.say('problemUnknown', {}, true));
-      ticking = setInterval(showTimer, 1000);
+      }, () => {
+        if (sheet.shown) sheet.say('problemUnknown', {}, true);
+      });
+      ticking = setInterval(() => { if (sheet.shown) showTimer(); }, 1000);
     } else if (!inside && watching) {
       stopWatching();
       all = [];
+      onUnread(0);
     }
+  }
+  function showInvited(inside) {
+    sheet.part('outTitle').textContent = t(invited ? 'invitedTitle' : 'together');
+    sheet.part('outText').textContent = t(invited ? 'invitedSignIn' : 'needAccount');
+    sheet.part('startTitle').textContent = t(invited ? 'invitedTitle' : 'together');
+    sheet.part('why').textContent = invited ? t('invitedText') : t('groupWhy', { count: MOST_MEMBERS });
+    sheet.part('create').hidden = Boolean(invited);
+    sheet.part('typed').hidden = Boolean(invited);
+    sheet.part('inApp').hidden = !invited || APP;
+    for (const link of sheet.dialog.querySelectorAll('[data-app]')) {
+      link.hidden = !invited || !site.startsWith(location.origin);
+      if (invited) link.href = appLink(invited);
+    }
+    if (invited && inside) sheet.part('join').elements.invite.value = showInvite(invited);
+  }
+  function update() {
+    follow();
+    const inside = connection.state().step === 'in';
+    const there = invited && all.find(({ invite }) => invite === invited);
+    if (there) { // the link of a group I'm in
+      chosen = there.id;
+      forgetInvite();
+    } else if (invited) chosen = 'new';
     if (all.some(({ id }) => id === expected)) {
       chosen = expected;
       expected = null;
@@ -269,12 +373,12 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     sheet.part('out').hidden = inside;
     sheet.part('start').hidden = !inside || chosen !== 'new';
     sheet.part('group').hidden = !inside || chosen === 'new';
-    sheet.part('stop').hidden = !all.length;
+    sheet.part('stop').hidden = !all.length && !invited;
+    showInvited(inside);
     const tabs = sheet.part('tabs');
     tabs.hidden = all.length < 2;
     tabs.replaceChildren(...all.map(({ id, name }) => (
       make('button', name, { type: 'button', 'data-do': 'tab', 'data-group': id, 'aria-pressed': String(id === chosen), dir: 'auto' }))));
-    sheet.part('why').textContent = t('groupWhy', { count: MOST_MEMBERS });
     const group = current();
     if (inside && group) showGroup(group);
   }
@@ -286,14 +390,27 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     actions,
     update,
     async onOpen() {
+      clearTimeout(away);
+      talk.retry();
+      if (connection.state().step === 'in') api().chat.tidy().catch(() => {}); // files nobody can save any more
+      talk.follow(focusing() ? [] : all);
       ({ focusMinutes: minutes } = await store.get('settings') ?? DEFAULT_SETTINGS);
       showTimer();
     },
-    onClose() {
-      asking = null;
-      stopWatching();
-    },
+    onClose() { asking = null; },
   });
+  const talk = createTalk({
+    sheet: () => sheet,
+    api,
+    store,
+    group: current,
+    nameOf: (uid) => current()?.members.find((member) => member.uid === uid)?.name ?? '',
+    resting: focusing,
+    wake,
+    onUnread,
+  });
+  Object.assign(actions, talk.actions);
+  talk.load();
   for (const wall of place.querySelectorAll('[data-slot="wall"]')) wall.append(drawRoom('study'));
   for (const [look, pose] of EXAMPLE) {
     const item = make('li');
@@ -301,12 +418,40 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     item.firstChild.append(drawCat(pose, { look: READY_MADE[look] }));
     sheet.part('example').append(item);
   }
-  connection.onState(() => { if (sheet.shown) update(); });
+  const news = () => {
+    if (sheet.shown) update();
+    else if (!document.hidden) follow();
+  };
+  connection.onState(news);
+  store.subscribe(talk.load); // read in another tab
+  let away = 0;
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(away);
+    if (document.hidden) away = setTimeout(stopWatching, AWAY);
+    else news();
+  });
   let before = null;
   focus.onChange(({ session }) => {
     if (before && before.id !== session?.id) done.add(before.id);
-    if (before?.id !== session?.id && sheet.shown) showTimer();
+    const other = before?.id !== session?.id;
     before = session;
+    if (!other) return;
+    if (watching) talk.follow(focusing() ? [] : all); // nobody is called away from their work
+    if (sheet.shown) update();
   });
-  return sheet;
+  return {
+    ...sheet,
+    get shown() { return sheet.shown; },
+    /** Someone opened an invite link. It waits here until they signed in and chose a name. */
+    async invite(next) {
+      invited = next;
+      await store.set('invited', { invite: next, at: Date.now() });
+      if (sheet.shown) update();
+    },
+    async loadInvite() {
+      invited ??= stillInvited(await store.get('invited'), Date.now());
+      return Boolean(invited);
+    },
+    get invited() { return Boolean(invited); },
+  };
 }

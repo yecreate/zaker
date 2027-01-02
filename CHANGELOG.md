@@ -15,6 +15,9 @@ Reasons to come back every day.
 - 6 themes: Garden, Sea, Bougainvillea, Pyramids sunset, Paper, and Night on the Nile, which is dark. All are free, and your other devices follow.
 - In the apps: a strip of paper under Tom with the first line of your note. It opens as a notepad, and can be switched off.
 - A place called Notes in the website and the apps. Your note is always there, also without a session.
+- Invite friends to a group with a link. The code still works too.
+- A chat in every group, which rests while you focus. Files up to 5 MB can be shared there for 7 days.
+- Study reminders, for yourself and for a group: once, every day or every week.
 - “Notes and files”: the same note on all your devices, and small files and PDFs from one to another. Off until you turn it on, and locked with a code that only your devices have.
 
 ## v0.5.0 (not released yet)

@@ -5,6 +5,7 @@ import { createNoteSync, notePlace } from './notes.js';
 import { unsealText } from './vault.js';
 import { readNote } from '../core/lock.js';
 import { createGroups, createPresence } from './groups.js';
+import { logOf, tidyShared } from './chat.js';
 import { removeFile } from './files.js';
 import { createSync, link, unlink } from './sync.js';
 
@@ -240,7 +241,12 @@ export function createConnection({ config, store, platform, deviceName = '', onC
         records: Object.fromEntries(records),
         note: lock && locked.has('note') ? readNote(await unsealText(lock.secret, locked.get('note').data, notePlace(lock.id)) ?? '')?.text ?? null : null,
         history: [...months.values()].flatMap(({ entries }) => Object.values(entries)).sort((a, b) => a.endedAt - b.endedAt),
-        groups: [...all.values()].map(({ name, members }) => ({ name, me: members[uid] })),
+        groups: await Promise.all([...all].map(async ([id, { name, members, plans }]) => ({
+          name,
+          me: members[uid],
+          reminders: plans?.[uid] ?? [],
+          messages: (await readPrivate(logOf(id).slice(0, -'/log'.length))).get('log')?.lists?.[uid] ?? [],
+        }))),
       };
     },
 
@@ -264,6 +270,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
           const files = await readPrivate(`${home}/files`);
           const locked = [...(await readPrivate(`${home}/locked`)).keys()].map((id) => `${home}/locked/${id}`);
           begun = true;
+          await tidyShared({ cloud, uid, now: Date.now(), which: () => true });
           for (const [place, file] of files) await removeFile(cloud, uid, place, file);
           await cloud.removeAll([...more, ...lists.flat(), ...locked]);
         };
@@ -279,7 +286,7 @@ export function createConnection({ config, store, platform, deviceName = '', onC
         }
         throw error;
       }
-      for (const name of ['account', 'lock', 'synced']) await store.clear(name);
+      for (const name of ['account', 'lock', 'synced', 'planned', 'chats']) await store.clear(name);
       linking = false;
       show({ step: 'out', user: null, device: null, news: null });
       return 'deleted';

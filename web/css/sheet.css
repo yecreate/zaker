@@ -137,3 +137,65 @@
 }
 /* With a keyboard on the screen there is little room, and the form matters most. */
 @media (max-width: 760px) and (max-height: 520px) { .sheet.signin[open] { grid-template-rows: 110px auto 1fr auto; } .signin .sheet-close { top: -76px; } .picture-cat { --tom: 84px; } }
+
+/* ---------- Chat, invite links and reminders ---------- */
+
+.friends .talk { grid-column: 2 / -1; grid-row: 3 / span 2; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: stretch; gap: 8px; }
+.talk-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.talk ol { display: grid; align-content: start; gap: 6px; height: 340px; margin-inline: -8px; padding: 4px 8px; overflow: hidden auto; overscroll-behavior: contain; }
+.talk li { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.talk li.own { justify-items: end; }
+.talk .day { justify-self: center; margin-block: 8px 4px; color: var(--ink-soft); font-size: 0.8125rem; }
+.talk .from { margin-top: 6px; padding-inline: 4px; font-size: 0.875rem; font-weight: 650; }
+.bubble { display: grid; gap: 6px; max-width: min(86%, 460px); padding: 8px 14px; border-radius: 16px; background: var(--sunk); }
+.own .bubble { background: var(--hover, #dbe5c9); }
+.bubble p { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.file-in { display: flex; align-items: center; gap: 10px; }
+.file-in span { flex: 1; display: grid; min-width: 0; }
+.file-in bdi { font-weight: 600; overflow-wrap: anywhere; }
+.file-in .soft { background: var(--surface); }
+.under { display: flex; align-items: center; gap: 10px; padding-inline: 4px; }
+.under small { font-size: 0.75rem; }
+.under button { position: relative; color: var(--ink-soft); font-size: 0.75rem; text-decoration: underline; }
+.under button::before { content: ""; position: absolute; inset: -12px -8px; } /* a place for a finger */
+.friends .talk form { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+.talk form label.attach { position: relative; display: grid; place-items: center; height: 48px; border-radius: 14px; background: var(--sunk); cursor: pointer; }
+.attach input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.attach:focus-within { outline: 3px solid var(--olive); outline-offset: 2px; }
+.send { display: grid; place-items: center; height: 48px; border-radius: 14px; background: var(--olive); color: var(--on-olive, #fff); }
+[dir="rtl"] .send .icon { transform: scaleX(-1); }
+.attached { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 8px 14px; border-radius: 14px; background: var(--sunk); }
+.attached bdi { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.attached small { flex-basis: 100%; }
+.code .icon { width: 20px; height: 20px; }
+.friends .code .main { align-self: start; }
+.code .quiet output { font-size: 1.0625rem; }
+.code .address { overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.875rem; font-weight: 400; letter-spacing: 0; user-select: all; -webkit-user-select: all; }
+.code .link { justify-self: start; padding: 0; }
+.invite-in .soft, [data-slot="join"] .soft { text-decoration: none; }
+.friends [data-slot="join"]:only-child, .friends [data-slot="join"]:has(+ [hidden]) { grid-column: 1 / -1; width: 100%; max-width: 560px; justify-self: center; }
+
+.reminders li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 8px; border-top: 1px solid var(--line); }
+.reminders li > div { display: grid; min-width: 0; }
+.reminders bdi { font-weight: 600; overflow-wrap: anywhere; }
+.when { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 0.8fr); gap: 8px; }
+.when select { padding-inline: 8px; }
+.reminder .soft { justify-self: start; }
+.friends .card .reminder { padding-top: 8px; }
+.due { position: fixed; z-index: 60; inset: auto 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 8px 12px; width: min(560px, 100% - 32px); margin-inline: auto; padding: 14px 18px; border-radius: 20px; background: var(--warm, #fbefd2); color: var(--warm-ink, #232919); box-shadow: 0 10px 34px rgb(28 34 16 / 34%); }
+.due p { flex: 1 1 240px; font-weight: 600; overflow-wrap: anywhere; }
+.due .main { width: auto; min-height: 46px; }
+
+.places .has-news { position: relative; }
+.places .has-news::after { content: ""; position: absolute; top: 6px; inset-inline-end: 8px; width: 11px; height: 11px; border-radius: 50%; background: #b8404a; }
+
+@media (max-width: 999px) {
+  .friends .talk { grid-column: auto; grid-row: auto; }
+  .talk ol { height: auto; max-height: 52dvh; }
+  .due { bottom: 96px; }
+  .places .has-news::after { inset-inline-end: calc(50% - 20px); }
+}
+
+/* What just happened stays in sight on a long page. */
+.friends .sheet-note:not(:empty) { position: sticky; z-index: 25; bottom: 16px; justify-self: center; width: fit-content; max-width: 100%; margin: 12px auto 0; padding: 10px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 6px 22px rgb(28 34 16 / 26%); }
+@media (max-width: 999px) { .friends .sheet-note:not(:empty) { bottom: 96px; } }

@@ -3,6 +3,7 @@
 import { isSessionId } from './account.js';
 import { cleanName, TOM } from './cat-config.js';
 import { readShared, shareCat } from './cat-share.js';
+import { readPlans } from './reminders.js';
 import { localDay } from './streak.js';
 
 const MINUTE = 60_000;
@@ -34,8 +35,21 @@ export function readLetters(text, count) {
 /** A new code for a group. */
 export const newInvite = (random) => randomLetters(INVITE, random);
 export const showInvite = (invite) => `${invite.slice(0, 4)}-${invite.slice(4)}`;
-/** What someone typed or pasted, or undefined if it can't be a code. */
-export const readInvite = (text) => readLetters(text, INVITE);
+const LINK = /[#&?]join=([^&\s]*)/;
+/** What someone typed or pasted, a code or a whole link. Undefined if it can't be one. */
+export const readInvite = (text) => readLetters(LINK.exec(text)?.[1] ?? text, INVITE);
+/** The code is behind #, a part of the address that browsers never send to a server. */
+export const inviteLink = (site, invite) => `${site}#join=${showInvite(invite)}`;
+/** The code in this page's own address, or undefined. */
+export const inviteIn = (address) => (LINK.test(address) ? readInvite(address) : undefined);
+
+const INVITED_FOR = 60 * 60_000;
+/** An invitation that waits until someone has signed in. */
+export function readInvited(data) {
+  const invite = readInvite(data?.invite ?? '');
+  return invite && Number.isFinite(data.at) ? { invite, at: data.at } : undefined;
+}
+export const stillInvited = (data, now) => (data && Math.abs(now - data.at) < INVITED_FOR ? data.invite : undefined);
 
 /** The week starts on Saturday. Returns its first day, such as 2027-01-02. */
 export function weekOf(day) {
@@ -111,6 +125,7 @@ export function readGroup(id, data, { uid, now }) {
     members,
     session,
     goal: whole(data?.goal, MOST_GOAL),
+    plans: readPlans(data?.plans, { who: members.map(({ uid: member }) => member), uid, now }),
     done,
   };
 }

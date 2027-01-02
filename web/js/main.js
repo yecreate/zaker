@@ -2,6 +2,7 @@ import { CLOUD } from './cloud/config.js';
 import { isBlocked } from './core/blocker.js';
 import { createFocus } from './core/focus.js';
 import { keepProblems } from './core/problems.js';
+import { createReminding } from './core/reminders.js';
 import { breakFor } from './core/rounds.js';
 import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
@@ -16,6 +17,7 @@ import { createMaker } from './ui/maker.js';
 import { createWebNote } from './ui/note-field.js';
 import { createNotesPlace } from './ui/notes-place.js';
 import { createProgress } from './ui/progress.js';
+import { createReminderBar, createReminders } from './ui/reminders.js';
 import { createReport } from './ui/report.js';
 import { createRewards, wearing } from './ui/rewards.js';
 import { createShell } from './ui/shell.js';
@@ -236,12 +238,15 @@ async function loadSettings() {
   tom.setCalm(calm.checked);
   shell.refresh();
 }
+const reminders = createReminders({ place: find('[data-section="reminders"]'), store, where: 'browser', onChange: () => shell.refresh() });
+createReminding({ store, onDue: createReminderBar({ onStart: () => shell.go('focus') }), busy: () => focus.state().session?.kind === 'focus' });
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(blocking.rules().mode)}`),
   look: () => themeName(saved.theme),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
+  reminders: () => reminders.about(),
   sounds: () => t(`ambience${capital(saved.ambience)}`),
 });
 
@@ -265,7 +270,7 @@ function keepTime() {
 find('[data-timer="hold"]').addEventListener('pointerdown', keepTime);
 find('[data-timer="hold"]').addEventListener('keydown', keepTime);
 
-const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadSettings(), note.load(), notes.load(), progress.load(), loadCat().then(() => rewards.refresh())]);
+const reload = () => Promise.all([check(), timer.load(), subjects.load(), blocking.load(), loadSettings(), note.load(), notes.load(), reminders.load(), progress.load(), loadCat().then(() => rewards.refresh())]);
 store.subscribe(reload);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 
@@ -282,6 +287,7 @@ setLanguage(settings.language ?? preferredLanguage(navigator.languages));
 shell.setCat(cat);
 shell.start();
 await reload();
+reminders.open();
 keepTime();
 document.documentElement.dataset.ready = '';
 

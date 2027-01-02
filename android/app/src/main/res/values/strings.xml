@@ -18,4 +18,7 @@
     <string name="break_ending">One minute left in the break.</string>
     <string name="break_over">Break over. Start the next round when you’re ready.</string>
     <string name="demo_over">Demo session done.</string>
+    <string name="channel_reminders">Study reminders</string>
+    <string name="time_to_study">Time to study</string>
+    <string name="time_to_study_with">%1$s: time to study</string>
 </resources>

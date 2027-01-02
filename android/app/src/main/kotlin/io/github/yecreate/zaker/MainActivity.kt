@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var room: FrameLayout
     private val openedAt = SystemClock.elapsedRealtime()
     private var choosing: ValueCallback<Array<Uri>>? = null
+    @Volatile private var invitation: String? = null // the code from an invite link, until the page asks for it
     private var keeping: ByteArray? = null // a file from another device, until it has a place
 
     override fun onCreate(state: Bundle?) {
@@ -58,6 +59,18 @@ class MainActivity : Activity() {
         paint()
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::back)
         zaker.local.edit().putBoolean("hidden", false).apply()
+        if (state == null) invited(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        invited(intent)
+        page.say("window.cameBack?.()")
+    }
+
+    /** The page checks the code, and someone still has to press Join. */
+    private fun invited(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) invitation = intent.data?.takeIf { it.scheme == "zaker" }?.lastPathSegment?.take(40)
     }
 
     /** The theme's own colour behind the page and the bars of the phone. The page says which one. */
@@ -155,6 +168,12 @@ class MainActivity : Activity() {
             val bytes = Base64.decode(about.getString("data"), Base64.DEFAULT)
             val name = about.getString("name")
             runOnUiThread { askWhere(name, bytes) }
+        },
+        "invited" to { invitation.also { invitation = null } },
+        // The phone's own list of apps to send a text with.
+        "share" to { about ->
+            val text = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, about.getString("text"))
+            runOnUiThread { startActivity(Intent.createChooser(text, null)) }
         },
         "copy" to { about ->
             runOnUiThread { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Zaker", about.getString("text"))) }

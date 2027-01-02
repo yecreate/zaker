@@ -86,6 +86,20 @@ Off until someone turns it on. It keeps the note the same on all devices of one 
 
 [`web/js/cloud/notes.js`](../web/js/cloud/notes.js) syncs the note, [`files.js`](../web/js/cloud/files.js) sends files, and [`locker.js`](../web/js/cloud/locker.js) is what the window uses.
 
+## Groups
+
+A group is one document with at most 8 people. The rules decide what each member can change, and [`cloud/tests/rules.test.js`](tests/rules.test.js) checks them.
+
+- **The invite link** is the website's address with the code after `#join=`. Browsers never send that part to a server. Whoever makes the group can make a new link, which ends the old one. Removing someone does that too.
+- **The chat** is one document, so opening it is one read, and a message is one write and one read for each member who has Zaker in sight. Everyone keeps their last 40 messages, shown for 30 days. During focus nobody listens to it.
+- **The chat isn't locked with a code** like notes are. Only members can read it through Zaker, and whoever runs the project can open it in the console.
+- **Files in a group** belong to the account of whoever shares them: 2 at a time of up to 5 MB, for 7 days. So making many groups doesn't make more room, and one account never holds more than about 14 MB of them. Only kinds that can't run are allowed. The rules can't look inside a file, so each device checks its name again.
+- **What runs out first** is the traffic. The free plan sends [10 GiB a month](https://firebase.google.com/docs/firestore/pricing). A 5 MB file is about 7 MB on its way, so when 7 friends save it that is about 49 MB, or roughly 200 such files a month for everyone who uses Zaker together. After that the accounts stop until the limit starts again, and timers go on.
+- **Cleaning up:** old files go when the one who shared them opens Friends or shares another one. Files of someone who never comes back stay, like the files between devices. Look in the console for `shared`.
+- **Reminders** are times, 3 for each person in a group. Every device keeps a copy and tells by itself, so they need no server.
+
+[`web/js/cloud/chat.js`](../web/js/cloud/chat.js) has the chat and the files, [`web/js/core/reminders.js`](../web/js/core/reminders.js) the times.
+
 ## Reports about problems
 
 "Something went wrong?" in the website and the apps adds a document to `reports`, without an account. Nobody can read one through Zaker.

@@ -12,6 +12,7 @@ import { createMaker } from './web/js/ui/maker.js';
 import { toText } from './web/js/cloud/vault.js';
 import { createNotesPlace } from './web/js/ui/notes-place.js';
 import { createProgress } from './web/js/ui/progress.js';
+import { createReminders } from './web/js/ui/reminders.js';
 import { createReport } from './web/js/ui/report.js';
 import { createRewards, wearing } from './web/js/ui/rewards.js';
 import { setSaver } from './web/js/ui/save-file.js';
@@ -173,12 +174,15 @@ report = createReport({
   openPage: () => invoke('open_instagram'),
 });
 
+const reminders = createReminders({ place: find('[data-section="reminders"]'), store, where: 'computer', onChange: () => shell.refresh() });
+
 let saved = DEFAULT_SETTINGS;
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(picker.mode)}`),
   look: () => themeName(saved.theme),
+  reminders: () => reminders.about(),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
 });
 
@@ -208,7 +212,7 @@ async function load() {
   saved = await settings();
   ({ calmTom: calm.checked, notesBox: notesBox.checked } = saved);
   themes.show(saved.theme);
-  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), progress.load(), rewards.refresh()]);
+  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), reminders.load(), progress.load(), rewards.refresh()]);
   await notes.load();
   shell.refresh();
 }
@@ -217,6 +221,7 @@ setLanguage((await settings()).language ?? preferredLanguage(navigator.languages
 shell.setCat(cat);
 shell.start();
 await load();
+reminders.open();
 keepTime();
 document.documentElement.dataset.ready = '';
 

@@ -29,7 +29,7 @@ service cloud.firestore {
       match /records/{name} {
         allow read, delete: if own();
         allow create, update: if own() && existsAfter(home(uid))
-          && name in ['session', 'cat', 'settings', 'earned', 'rewards', 'tasks', 'rules-web', 'rules-linux', 'rules-windows', 'rules-android'];
+          && name in ['session', 'cat', 'settings', 'earned', 'rewards', 'tasks', 'reminders', 'rules-web', 'rules-linux', 'rules-windows', 'rules-android'];
       }
       match /history/{month} {
         allow read, delete: if own();
@@ -63,6 +63,34 @@ service cloud.firestore {
             && !file().ready && int(number) < file().parts;
         }
       }
+      // Files for a group. They count for whoever sends them, so however many groups there are,
+      // one account never holds more than 14 MB of them. Only who is in the group now can open them.
+      match /shared/{place} {
+        function inGroup(file) {
+          return signedIn() && file.ready
+            && get(groupAt(file.group)).data.who.hasAll([me(), uid]);
+        }
+        function ownsGroup(file) { return signedIn() && get(groupAt(file.group)).data.owner == me(); }
+
+        allow read: if own() || inGroup(resource.data);
+        allow delete: if own() || ownsGroup(resource.data);
+        allow create: if own() && existsAfter(home(uid)) && place in ['1', '2']
+          && validShared(request.resource.data)
+          && me() in get(groupAt(request.resource.data.group)).data.who;
+        allow update: if own() && !resource.data.ready && request.resource.data.ready == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready']);
+
+        match /parts/{number} {
+          function shared() { return get(/databases/$(database)/documents/users/$(uid)/shared/$(place)).data; }
+
+          allow read: if own() || inGroup(shared());
+          allow delete: if own() || ownsGroup(shared());
+          allow create, update: if own() && number.matches('[0-9]')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+            && !shared().ready && int(number) < shared().parts;
+        }
+      }
     }
 
     function validDevice(device) {
@@ -93,6 +121,14 @@ service cloud.firestore {
         && file.to is string && file.to.size() <= 64
         && file.parts is int && file.parts >= 1 && file.parts <= 10
         && file.about is string && file.about.size() <= 2000
+        && file.ready == false
+        && file.sent == request.time;
+    }
+    function validShared(file) {
+      return file.keys().hasOnly(['id', 'group', 'parts', 'ready', 'sent'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.group is string && file.group.matches('[0-9a-f-]{36}')
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
         && file.ready == false
         && file.sent == request.time;
     }
@@ -134,6 +170,9 @@ service cloud.firestore {
       function changed() { return new().diff(old()).affectedKeys(); }
       function cards() { return new().members.diff(old().members); }
       function isMember() { return signedIn() && me() in old().who; }
+      // Reminders for everyone, kept under whoever made them.
+      function plans(group) { return group.get('plans', {}); }
+      function changedPlans() { return plans(new()).diff(plans(old())); }
       function onlyMyCard() { return cards().affectedKeys().hasOnly([me()]); }
 
       allow read: if isMember();
@@ -146,7 +185,7 @@ service cloud.firestore {
         && new().created == request.time && new().blocked == [] && new().session == null && new().goal == 0
         && validName(new().name) && ownInvite(id, new().invite);
 
-      allow update: if signedIn() && (joining() || changingMyCard() || startingSession() || leaving() || owning());
+      allow update: if signedIn() && (joining() || changingMyCard() || startingSession() || planning() || leaving() || owning());
 
       // The last one out. The code goes with it.
       allow delete: if isMember() && old().owner == me() && old().who.size() == 1 && !existsAfter(inviteAt(old().invite));
@@ -168,16 +207,23 @@ service cloud.firestore {
           && (old().session == null || old().session.endsAt <= request.time.toMillis())
           && validSession(new().session);
       }
+      function planning() {
+        return isMember() && changed().hasOnly(['plans'])
+          && changedPlans().affectedKeys().hasOnly([me()])
+          && (!(me() in plans(new())) || validPlans(plans(new())[me()]));
+      }
       function leaving() {
         return isMember() && old().owner != me()
-          && changed().hasOnly(['who', 'members'])
+          && changed().hasOnly(['who', 'members', 'plans'])
+          && changedPlans().affectedKeys().hasOnly([me()]) && !(me() in plans(new()))
           && new().who == old().who.removeAll([me()])
           && onlyMyCard() && !(me() in new().members);
       }
       // The owner names the group, sets the goal, removes people and passes the group on.
       function owning() {
         return isMember() && old().owner == me()
-          && changed().hasOnly(['name', 'goal', 'invite', 'blocked', 'who', 'members', 'owner'])
+          && changed().hasOnly(['name', 'goal', 'invite', 'blocked', 'who', 'members', 'owner', 'plans'])
+          && changedPlans().addedKeys().size() == 0 && changedPlans().changedKeys().size() == 0
           && cards().addedKeys().size() == 0 && cards().changedKeys().size() == 0
           && old().who.hasAll(new().who)
           && new().who.hasOnly(new().members.keys()) && new().members.keys().hasOnly(new().who)
@@ -187,6 +233,64 @@ service cloud.firestore {
           && new().blocked is list && new().blocked.size() <= 200 && new().blocked.hasAll(old().blocked)
           && (new().invite == old().invite || ownInvite(id, new().invite));
       }
+
+      // The chat is one document, so opening it is one read. Everyone has a list of their own in
+      // it, and can only add to the end of that or take their own messages away.
+      match /chat/log {
+        function group() { return get(groupAt(id)).data; }
+        function inIt() { return signedIn() && me() in group().who; }
+        function lists() { return request.resource.data.lists; }
+        function before() { return resource.data.lists; }
+        function touched() { return lists().diff(before()); }
+
+        allow read: if inIt();
+        allow create: if inIt() && request.resource.data.keys().hasOnly(['lists'])
+          && lists().keys().hasOnly([me()]) && lists()[me()].size() == 1 && validMessage(lists()[me()][0]);
+        allow update: if inIt() && request.resource.data.keys().hasOnly(['lists']) && (
+          (touched().affectedKeys().hasOnly([me()])
+            && (!(me() in lists()) || added(before().get(me(), []), lists()[me()]) || taken(before().get(me(), []), lists()[me()])))
+          // The owner can take away all messages of someone, for example with the person.
+          || (group().owner == me() && touched().addedKeys().size() == 0 && touched().changedKeys().size() == 0));
+        // Together with the group.
+        allow delete: if inIt() && group().owner == me() && group().who.size() == 1 && !existsAfter(groupAt(id));
+      }
+    }
+
+    // One new message at the end. Old ones may fall off at the start.
+    function added(was, now) {
+      return now is list && now.size() >= 1 && now.size() <= 40 && now.size() <= was.size() + 1
+        && validMessage(now[now.size() - 1])
+        && (now.size() == 1 || now[0:now.size() - 1] == was[was.size() + 1 - now.size():was.size()]);
+    }
+    function taken(was, now) {
+      return now is list && now.size() < was.size() && now == was.removeAll(was.removeAll(now));
+    }
+    function validMessage(message) {
+      return message.keys().hasOnly(['id', 'at', 'text', 'file'])
+        && message.id is string && message.id.matches('[0-9a-f-]{36}')
+        && message.at is int
+        && message.at > request.time.toMillis() - 120000 && message.at < request.time.toMillis() + 120000
+        && message.text is string && message.text.size() <= 500
+        && ('file' in message ? validAttached(message.file) : message.text.size() > 0);
+    }
+    function validAttached(file) {
+      return file.keys().hasOnly(['id', 'place', 'parts', 'name', 'size'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.place in ['1', '2']
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
+        && file.name is string && file.name.size() <= 120
+        && file.size is int && file.size >= 1 && file.size <= 5242880;
+    }
+    function validPlans(mine) {
+      return mine is list && mine.size() >= 1 && mine.size() <= 3
+        && validPlan(mine[0]) && (mine.size() < 2 || validPlan(mine[1])) && (mine.size() < 3 || validPlan(mine[2]));
+    }
+    function validPlan(plan) {
+      return plan.keys().hasOnly(['id', 'text', 'at', 'every'])
+        && plan.id is string && plan.id.matches('[0-9a-f-]{36}')
+        && plan.text is string && plan.text.size() >= 1 && plan.text.size() <= 200
+        && plan.at is int && plan.at > 0
+        && plan.every in ['once', 'day', 'week'];
     }
 
     function ownInvite(id, code) {

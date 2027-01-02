@@ -23,6 +23,7 @@ class SystemReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED -> Unit
             else -> return
         }
+        Reminders.follow(app)
         Sessions.follow(app)
     }
 }

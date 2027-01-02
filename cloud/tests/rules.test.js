@@ -303,3 +303,137 @@ test('a report has a size, and nothing else in it', async () => {
   ]) await refused(send(place, more));
   await allowed(send(place, { what: 'ع'.repeat(1000), details: 'ع'.repeat(20_000) }));
 });
+
+/* ---------- Chat, reminders and files in a group ---------- */
+
+const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+const message = (n, more) => ({ id: id(n), at: Date.now(), text: `message ${n}`, ...more });
+const log = (uid) => doc(as(uid), 'groups', ID, 'chat', 'log');
+async function friends() {
+  for (const uid of ['joe', 'mona', 'omar']) await account(uid);
+  await create('joe');
+  await join('mona');
+  await join('omar');
+}
+
+test('only members read and write the chat', async () => {
+  await friends();
+  await refused(getDoc(log('layla')));
+  await refused(setDoc(log('layla'), { lists: { layla: [message(1)] } }));
+  await refused(setDoc(log('mona'), { lists: { joe: [message(1)] } }), 'in the name of someone else');
+  await refused(setDoc(log('mona'), { lists: { mona: [message(1), message(2)] } }));
+  await allowed(setDoc(log('mona'), { lists: { mona: [message(1)] } }));
+  await allowed(getDoc(log('joe')));
+  await refused(getDoc(doc(nobody(), 'groups', ID, 'chat', 'log')));
+  await refused(setDoc(doc(as('joe'), 'groups', ID, 'chat', 'other'), { lists: { joe: [message(1)] } }));
+  await allowed(updateDoc(log('joe'), { 'lists.joe': [message(2)] }));
+  await allowed(change('omar', { who: arrayRemove('omar'), 'members.omar': deleteField() }));
+  await refused(getDoc(log('omar')), 'after leaving');
+});
+
+test('a message goes at the end of your own list, and has a size', async () => {
+  await friends();
+  const first = message(1);
+  await setDoc(log('mona'), { lists: { mona: [first] } });
+  await refused(updateDoc(log('joe'), { 'lists.mona': [first, message(2)] }));
+  await refused(updateDoc(log('mona'), { 'lists.mona': [{ ...first, text: 'changed' }, message(2)] }));
+  await refused(updateDoc(log('mona'), { 'lists.mona': [message(2), first] }));
+  for (const wrong of [{ text: '' }, { text: 'x'.repeat(501) }, { text: 5 }, { at: Date.now() + 600_000 }, { at: 1 }, { more: 1 }, { file: { name: 'x' } }]) {
+    await refused(updateDoc(log('mona'), { 'lists.mona': [first, message(2, wrong)] }), JSON.stringify(wrong));
+  }
+  const file = { id: id(9), place: '1', parts: 1, name: 'notes.pdf', size: 10 };
+  await refused(updateDoc(log('mona'), { 'lists.mona': [first, message(2, { file: { ...file, size: 9e6 } })] }));
+  const second = message(2, { text: '', file });
+  await allowed(updateDoc(log('mona'), { 'lists.mona': [first, second] }));
+  const third = message(3);
+  await allowed(updateDoc(log('mona'), { 'lists.mona': [second, third] }), 'an old one fell off');
+  await allowed(updateDoc(log('mona'), { 'lists.mona': [third] }), 'taken back');
+  await allowed(updateDoc(log('mona'), { 'lists.mona': deleteField() }));
+});
+
+test('a list in the chat has at most 40 messages', async () => {
+  await friends();
+  const full = Array.from({ length: 40 }, (_, n) => message(n));
+  await behind((store) => setDoc(doc(store, 'groups', ID, 'chat', 'log'), { lists: { mona: full } }));
+  await refused(updateDoc(log('mona'), { 'lists.mona': [...full, message(41)] }));
+  await allowed(updateDoc(log('mona'), { 'lists.mona': [...full.slice(1), message(41)] }));
+});
+
+test('the owner can clear someone’s messages, nobody else can, and the chat goes with the group', async () => {
+  await friends();
+  await setDoc(log('mona'), { lists: { mona: [message(1)] } });
+  await updateDoc(log('omar'), { 'lists.omar': [message(2), message(3)].slice(0, 1) });
+  await refused(updateDoc(log('omar'), { 'lists.mona': deleteField() }));
+  await allowed(updateDoc(log('joe'), { 'lists.mona': deleteField() }));
+  await refused(deleteDoc(log('joe')), 'the group is still there');
+  for (const uid of ['mona', 'omar']) await change(uid, { who: arrayRemove(uid), [`members.${uid}`]: deleteField() });
+  const store = as('joe');
+  const batch = writeBatch(store);
+  batch.delete(doc(store, 'groups', ID, 'chat', 'log'));
+  batch.delete(doc(store, 'invites', CODE));
+  batch.delete(doc(store, 'groups', ID));
+  await allowed(batch.commit());
+});
+
+test('leaving takes your messages and reminders along', async () => {
+  await friends();
+  await setDoc(log('mona'), { lists: { mona: [message(1)] } });
+  await change('mona', { 'plans.mona': [{ id: id(1), text: 'Math', at: 5, every: 'day' }] });
+  const store = as('mona');
+  const batch = writeBatch(store);
+  batch.update(doc(store, 'groups', ID, 'chat', 'log'), { 'lists.mona': deleteField() });
+  batch.update(doc(store, 'groups', ID), { who: arrayRemove('mona'), 'members.mona': deleteField(), 'plans.mona': deleteField() });
+  await allowed(batch.commit());
+});
+
+test('everyone has up to 3 reminders in a group, and only the owner can remove another’s', async () => {
+  await friends();
+  const plan = (n, more) => ({ id: id(n), text: 'Math', at: Date.now(), every: 'week', ...more });
+  await refused(change('layla', { 'plans.layla': [plan(1)] }));
+  await refused(change('mona', { 'plans.joe': [plan(1)] }));
+  await refused(change('mona', { 'plans.mona': [1, 2, 3, 4].map((n) => plan(n)) }));
+  for (const wrong of [{ every: 'hour' }, { text: '' }, { text: 'x'.repeat(201) }, { at: 'soon' }, { more: 1 }]) {
+    await refused(change('mona', { 'plans.mona': [plan(1), plan(2, wrong)] }), JSON.stringify(wrong));
+  }
+  await allowed(change('mona', { 'plans.mona': [1, 2, 3].map((n) => plan(n)) }));
+  await allowed(change('omar', { 'plans.omar': [plan(4)] }));
+  await refused(change('omar', { 'plans.mona': deleteField() }));
+  await refused(change('joe', { 'plans.mona': [plan(1)] }), 'the owner can remove, not write');
+  await allowed(change('joe', { 'plans.mona': deleteField() }));
+  await allowed(change('omar', { 'plans.omar': deleteField() }));
+});
+
+test('a file for the group opens for members only, while both are in it', async () => {
+  await friends();
+  const at = (path, uid = 'mona') => doc(as(uid), `users/mona/shared/${path}`);
+  const shared = (more) => ({ id: id(7), group: ID, parts: 2, ready: false, sent: serverTimestamp(), ...more });
+  for (const wrong of [{ parts: 11 }, { ready: true }, { group: id(5) }, { name: 'x' }, { sent: new Date(0) }]) await refused(setDoc(at('1'), shared(wrong)), JSON.stringify(wrong));
+  await refused(setDoc(at('3'), shared()));
+  await refused(setDoc(at('1', 'joe'), shared()));
+  await refused(setDoc(doc(as('layla'), 'users/layla/shared/1'), shared()), 'not in the group');
+  await allowed(setDoc(at('1'), shared()));
+  await refused(setDoc(at('1'), shared()), 'this place is taken');
+  await allowed(setDoc(at('1/parts/0'), { data: 'x'.repeat(700_000) }));
+  await refused(setDoc(at('1/parts/2'), { data: 'x' }));
+  await refused(setDoc(at('1/parts/1', 'joe'), { data: 'x' }));
+  await refused(getDoc(at('1/parts/0', 'joe')), 'not complete yet');
+  await allowed(updateDoc(at('1'), { ready: true }));
+  await refused(setDoc(at('1/parts/0'), { data: 'y' }));
+  for (const path of ['1', '1/parts/0']) {
+    await allowed(getDoc(at(path, 'joe')));
+    await refused(getDoc(at(path, 'layla')));
+    await refused(getDoc(doc(nobody(), `users/mona/shared/${path}`)));
+    await refused(deleteDoc(at(path, 'omar')));
+  }
+  await refused(getDocs(collection(as('joe'), 'users/mona/shared')), 'nobody lists the files of others');
+  await allowed(getDocs(collection(as('mona'), 'users/mona/shared')));
+  for (const path of ['1/parts/0', '1']) await allowed(deleteDoc(at(path, 'joe')), 'the owner');
+
+  await setDoc(at('1'), shared());
+  await updateDoc(at('1'), { ready: true });
+  await change('omar', { who: arrayRemove('omar'), 'members.omar': deleteField() });
+  await refused(getDoc(at('1', 'omar')));
+  await change('mona', { who: arrayRemove('mona'), 'members.mona': deleteField() });
+  await refused(getDoc(at('1', 'joe')), 'the sender left');
+  await allowed(deleteDoc(at('1')));
+});

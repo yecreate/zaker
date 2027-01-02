@@ -48,6 +48,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
   let streak = 0;
   let account = null; // { email } once it is known, with email undefined while signed out
   let waiting = 0; // files
+  let talk = 0; // messages from friends
   let abouts = {};
   let handlers = {};
 
@@ -132,6 +133,14 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     }
   }
 
+  function showTalk() {
+    const button = nav.querySelector('[data-go="friends"]');
+    if (!button) return;
+    button.classList.toggle('has-news', talk > 0);
+    if (talk) button.setAttribute('aria-label', `${t('navFriends')}. ${t('messagesWaiting', { count: talk })}`);
+    else button.removeAttribute('aria-label');
+  }
+
   function showProfile() {
     const email = account?.email;
     text(profile.querySelector('h2'), t(email ? 'accountOf' : 'catName'));
@@ -154,6 +163,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
   function show() {
     showPlace();
     showCorner();
+    showTalk();
     showProfile();
     showAbouts();
     for (const button of document.querySelectorAll('[data-lang]')) button.setAttribute('aria-pressed', String(button.dataset.lang === getLanguage()));
@@ -261,6 +271,12 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
       waiting = count;
       showCorner();
       showProfile();
+    },
+    /** A dot on Friends, for messages that weren't read yet. */
+    setTalk(count) {
+      if (count === talk) return;
+      talk = count;
+      showTalk();
     },
     start() {
       translate(document);

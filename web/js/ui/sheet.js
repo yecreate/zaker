@@ -92,6 +92,7 @@ export function createSheet({ name, title, content, aside = '', place, fades = f
       update();
     },
     close,
+    refresh: update,
     get shown() { return isOpen(); },
     /** Another title, for a dialog with two faces. */
     title(key) {

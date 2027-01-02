@@ -23,7 +23,7 @@ export function createServer(clock) {
     for (const [name, value] of Object.entries(changes)) {
       const parts = name.split('.');
       const last = parts.pop();
-      const place = parts.reduce((inside, part) => inside[part], data);
+      const place = parts.reduce((inside, part) => (inside[part] ??= {}), data);
       if (value?.mark === 'gone') delete place[last];
       else if (value?.mark === 'plus') place[last] = [...new Set([...place[last], value.value])];
       else if (value?.mark === 'minus') place[last] = place[last].filter((one) => one !== value.value);
@@ -67,6 +67,8 @@ export function createServer(clock) {
         const all = new Map([...inside(path)].filter(([, data]) => data[field]?.includes(value)));
         return [JSON.stringify([...all]), () => onData(all)];
       }),
+      readAll: async (path) => inside(path),
+      async removeAll(paths) { await connection.transact([], () => paths.map((path) => ({ path, remove: true }))); },
       async transact(paths, change) {
         await null;
         if (!connection.online) throw new Error('offline');
