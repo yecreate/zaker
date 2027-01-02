@@ -178,7 +178,9 @@ export function createSync({
     const there = readCloudSession(records.get('session'));
     const saved = await store.get('session');
     const ended = async (id) => (await store.list('history')).find((entry) => entry.id === id);
-    const mine = saved && !saved.demo && saved.endsAt > now() && !await ended(saved.id) ? saved : undefined;
+    const left = saved && !saved.demo && await ended(saved.id);
+    if (left) await store.remove('session', saved.id); // the apps would go on blocking
+    const mine = saved && !saved.demo && saved.endsAt > now() && !left ? saved : undefined;
     const following = there && agreed.session === there.id;
 
     if (there?.over) {

@@ -98,6 +98,17 @@ test('quitting on one device ends it everywhere, and counts once', async () => {
   assert.deepEqual(await laptop.history(), await phone.history());
 });
 
+test('a session whose end arrived through the history is not left behind, or the apps would go on blocking', async () => {
+  const { device, clock } = world();
+  const phone = await device('android');
+  const { id, startedAt } = await phone.focus.start('focus', 25 * MINUTE);
+  await settle();
+  await phone.store.put('history', { id, startedAt, endedAt: clock.time, outcome: 'emergency', day: '2027-01-02' });
+  phone.sync.kick();
+  await settle();
+  assert.equal(await phone.store.get('session'), undefined);
+});
+
 test('the emergency exit works everywhere, and keeps the streak once', async () => {
   const { device, pass } = world();
   const [laptop, phone] = [await device('linux'), await device('android')];
