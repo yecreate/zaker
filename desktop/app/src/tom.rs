@@ -4,9 +4,9 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::desktop::Desktop;
+use crate::desktop::{self, Desktop};
 use crate::frame;
-use crate::places::{self, Memory, Rect, Spot, SIZE};
+use crate::places::{self, Memory, Notes, Rect, Spot, SIZE};
 use crate::storage::{self, Storage};
 
 /// The label of his window.
@@ -58,6 +58,8 @@ pub struct Place {
     fixed: bool,
     memory: Memory,
     at: Spot,
+    /// What lies under him.
+    notes: Notes,
     /// He is being carried: where he was picked up.
     carried: Option<(i32, i32)>,
     paused: bool,
@@ -78,7 +80,7 @@ pub fn open(app: &AppHandle, options: &Options) -> tauri::Result<WebviewWindow> 
     app.manage(Touch(!options.alone));
     let memory: Memory = app.state::<Storage>().get(PLACES)
         .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
-    let mut at = places::spot(None, &frame::areas(), &memory);
+    let mut at = places::spot(None, &frame::areas(), &memory, Notes::Off);
     if let Some((x, y)) = options.at {
         (at.rect.x, at.rect.y) = (x, y);
     }
@@ -124,7 +126,17 @@ pub fn edge_name(soft: bool) -> &'static str {
 /// His page crashed, and starts again. What it was doing is over.
 pub fn stopped(app: &AppHandle) {
     eprintln!("Tom's page stopped, starting it again");
-    app.state::<Mutex<Place>>().lock().unwrap().carried = None;
+    {
+        let place = app.state::<Mutex<Place>>();
+        let mut place = place.lock().unwrap();
+        place.carried = None;
+        if place.notes == Notes::Open {
+            place.notes = Notes::Strip;
+            if let Some(window) = app.get_webview_window(TOM) {
+                frame::write(&window, false);
+            }
+        }
+    }
     reach(app.clone(), None, false);
 }
 
@@ -141,11 +153,11 @@ pub fn touchable(window: WebviewWindow, touch: tauri::State<'_, Touch>, rows: Ve
 #[tauri::command]
 pub fn ready(window: WebviewWindow, place: tauri::State<'_, Mutex<Place>>) {
     // He may have been sent away before his page could hear it.
-    let (shown, paused) = {
+    let (shown, paused, seated) = {
         let place = place.lock().unwrap();
-        (place.shown, place.paused)
+        (place.shown, place.paused, place.at.seated)
     };
-    let _ = window.eval(format!("setShown({shown}); chosen('pause', {paused})"));
+    let _ = window.eval(format!("setSeated({seated}); setShown({shown}); chosen('pause', {paused})"));
     #[cfg(feature = "measure")]
     crate::measure::ready();
 }
@@ -179,9 +191,12 @@ pub fn settle(app: &AppHandle) {
     let place = app.state::<Mutex<Place>>();
     let mut place = place.lock().unwrap();
     let shown = place.busy || (!place.paused && !seat.is_some_and(|seat| seat.fullscreen));
-    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &frame::areas(), &place.memory);
+    let at = places::spot(seat.map(|seat| seat.rect).as_ref(), &frame::areas(), &place.memory, place.notes);
     if shown && place.carried.is_none() && place.grown.is_none() && !place.fixed && at != place.at {
-        let same_size = place.at.scale == at.scale;
+        let same_size = place.at.scale == at.scale && (place.at.rect.width, place.at.rect.height) == (at.rect.width, at.rect.height);
+        if place.at.seated != at.seated {
+            let _ = window.eval(format!("window.setSeated?.({})", at.seated));
+        }
         place.at = at;
         (if same_size { frame::put } else { frame::resize })(&window, &at.rect, at.scale);
     }
@@ -236,12 +251,29 @@ pub fn carry(window: WebviewWindow, x: i32, y: i32, dropped: bool) {
         }
         place.carried = None;
         let seat = app.state::<Desktop>().0.lock().unwrap().map(|seat| seat.rect);
-        place.memory = places::dropped(&place.at, seat.as_ref(), &frame::areas(), &place.memory);
+        place.memory = places::dropped(&place.at, seat.as_ref(), &frame::areas(), &place.memory, place.notes);
         let memory = serde_json::to_string(&place.memory).ok();
         drop(place);
         storage::change(&app, None, PLACES, memory);
         settle(&app);
     });
+}
+
+/// What lies under him now. While the notepad is open, his window takes the keyboard.
+#[tauri::command]
+pub fn notes(window: WebviewWindow, app: AppHandle, shown: bool, open: bool) {
+    let next = if open { Notes::Open } else if shown { Notes::Strip } else { Notes::Off };
+    let before = std::mem::replace(&mut app.state::<Mutex<Place>>().lock().unwrap().notes, next);
+    if next == before {
+        return;
+    }
+    settle(&app);
+    if (next == Notes::Open) != (before == Notes::Open) {
+        frame::write(&window, open);
+        if !open {
+            desktop::give_back(&app);
+        }
+    }
 }
 
 /// Where things are inside his window: its size, his own corner and the button.
@@ -267,7 +299,7 @@ pub fn reach(app: AppHandle, button: Option<(i32, i32)>, only_look: bool) -> Opt
     }
     let state = app.state::<Mutex<Place>>();
     let mut place = state.lock().unwrap();
-    let Spot { rect: at, scale } = place.at;
+    let Spot { rect: at, scale, .. } = place.at;
     let room = button.map(|button| places::reaching(&place.at, button, &frame::areas()));
     if !only_look && room != place.grown {
         place.grown = room;

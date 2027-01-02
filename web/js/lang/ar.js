@@ -109,6 +109,10 @@ export default {
 
   dock: 'التطبيقات',
   notes: 'ملاحظات',
+  notesBox: 'ورقة ملاحظات تحت {cat}',
+  quickNote: 'ملاحظة سريعة…',
+  openNotes: 'فتح الملاحظات',
+  closeNotes: 'تصغير الملاحظات',
   notesHint: 'الكتابة هنا. مفيش حاجة بتتحفظ.',
   closeWindow: 'قفل {app}',
   phone: 'التليفون',

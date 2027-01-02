@@ -40,6 +40,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   let finger = false; // whether he was last touched by one
   let session = false;
   let calm = false; // the setting for focus
+  let ledge = true; // whether there is something under him to hang over
   let wantsToType; // when a key was pressed while he was being petted
   let distraction = null; // { button, onTap }
   let demo = null;
@@ -84,8 +85,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   function currentMood(time) {
     if (staysSitting) return 'sitting';
     const name = mood(signals, time);
-    if (demo && time < demo.until && CALM.includes(name)) return demo.name;
-    return name;
+    const chosen = demo && time < demo.until && CALM.includes(name) ? demo.name : name;
+    return chosen === 'hanging' && !ledge ? 'sitting' : chosen;
   }
 
   /** Reactions don't use up the time of what he was doing, so he goes back to it. */
@@ -307,6 +308,12 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     },
     /** Whether he hardly reacts to touch during focus. */
     setCalm(value) { calm = value; },
+    /** Whether he sits on an edge. Without one he keeps his paws in, so they never hang over nothing. */
+    setLedge(value) {
+      if (value === ledge) return;
+      ledge = value;
+      wake();
+    },
     /**
      * A break makes him stare at the tap: time to drink some water. Then he stretches now and
      * then, or naps if it is a long one. about is what breakFor() in core/rounds.js says.

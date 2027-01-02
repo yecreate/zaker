@@ -17,6 +17,7 @@ in Firebase, a service by Google, so your devices can share them. Nothing else i
 | With the browser extension: that a tab has to go and where its button is, never which website | So his paw can reach it | No |
 | Which apps are installed | So you can choose | Only your choice |
 | Errors that Zaker made | For a report, which is only sent when you press the button, and shows you everything first | The last 20 |
+| The note under Tom | To show it again | Yes, in the same file. It is never sent, also not with an account |
 | Your sessions, the subjects you write, settings, rewards and cat | To show them again | Yes, in one file on your computer |
 
 - A photo used for the colours of a cat stays in memory until you close the cat maker.
@@ -40,6 +41,7 @@ by JoeLabs
 - بيشوف أنهي شباك قدام ومكانه، عشان توم يقعد عليه.
 - وقت التركيز بيشوف البرامج المفتوحة عشان يصغّر اللي اخترته، وبيشوف مين بيستخدم المايك عشان ما يقطعش مكالمة. ومش بيسمع حاجة.
 - الجلسات والمواد اللي بتكتبها والإعدادات والقط بيتحفظوا في ملف واحد على الجهاز.
+- الملاحظة اللي تحت توم بتتحفظ على الجهاز بس، ومش بتتبعت لأي مكان حتى مع الحساب.
 - على ويندوز، صفحات البرنامج بيرسمها Microsoft Edge WebView2، وده جزء من ويندوز وليه سياسة خصوصية من مايكروسوفت.
 
 </div>

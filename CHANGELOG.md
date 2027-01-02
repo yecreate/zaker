@@ -12,8 +12,7 @@ Reasons to come back every day.
 - A summary of your last 7 days, with how often he had to step in.
 - Every 7 days of a streak earn a freeze that saves it on a missed day.
 - Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
-
-
+- In the apps: a strip of paper under Tom with the first line of your note. It opens as a notepad, and can be switched off.
 
 ## v0.5.0 (not released yet)
 

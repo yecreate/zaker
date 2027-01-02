@@ -34,6 +34,7 @@ fn main() {
         tom::ready,
         tom::touchable,
         tom::carry,
+        tom::notes,
         tom::reach,
         browser::tell_browser,
         guard::open_apps,

@@ -98,6 +98,16 @@ pub fn watch(app: AppHandle) {
     });
 }
 
+/// Nobody writes a note any more, so the window in front gets the keyboard back.
+pub fn give_back(app: &AppHandle) {
+    let Some(seat) = *app.state::<Desktop>().0.lock().unwrap() else { return };
+    std::thread::spawn(move || {
+        if let Err(error) = Reader::connect().and_then(|reader| reader.activate(seat.window)) {
+            eprintln!("the window in front didn't get the keyboard back: {error}");
+        }
+    });
+}
+
 /// Where a browser's button is on the screen. Here both count in the same pixels.
 pub const fn from_browser(button: (i32, i32)) -> (i32, i32) {
     button
@@ -209,6 +219,19 @@ impl Reader {
     pub fn minimise(&self, window: Window) -> Result<(), Box<dyn Error>> {
         const ICONIC: u32 = 3;
         let about = ClientMessageEvent::new(32, window, self.atoms.WM_CHANGE_STATE, [ICONIC, 0, 0, 0, 0]);
+        let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        self.x.send_event(false, self.root, to, about)?.check()?;
+        Ok(())
+    }
+
+    /// Only if Tom still has the keyboard. Otherwise someone chose another window.
+    fn activate(&self, window: Window) -> Result<(), Box<dyn Error>> {
+        const LIKE_A_PANEL: u32 = 2;
+        let active = self.number(self.root, self.atoms._NET_ACTIVE_WINDOW).unwrap_or(0);
+        if active != 0 && self.number(active, self.atoms._NET_WM_PID) != Some(std::process::id()) {
+            return Ok(());
+        }
+        let about = ClientMessageEvent::new(32, window, self.atoms._NET_ACTIVE_WINDOW, [LIKE_A_PANEL, 0, 0, 0, 0]);
         let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
         self.x.send_event(false, self.root, to, about)?.check()?;
         Ok(())

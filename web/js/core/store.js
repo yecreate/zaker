@@ -3,6 +3,7 @@
 import { readAccount, readLogin } from './account.js';
 import { cleanRules } from './blocker.js';
 import { cleanCat } from './cat-config.js';
+import { cleanNote } from './note.js';
 import { readProblems } from './problems.js';
 import { cleanRewards, readEarned } from './rewards.js';
 import { readSession } from './session.js';
@@ -27,6 +28,7 @@ export const RECORDS = {
   rewards: { version: 1, upgrades: {}, read: cleanRewards },
   problems: { version: 1, upgrades: {}, read: readProblems }, // errors, for a report that someone sends
   tasks: { version: 1, upgrades: {}, read: cleanTasks }, // what is studied
+  note: { version: 1, upgrades: {}, read: cleanNote }, // on the paper under the cat, only in the apps
 };
 
 const PREFIX = 'zaker:';

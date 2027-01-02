@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
+import { createNotesBox } from './web/js/ui/notes-box.js';
 import { clock } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { createBrowser } from './browser.js';
@@ -53,14 +54,36 @@ setCat(cat);
 
 // The program calls these. Tom rests completely while nobody can see him.
 window.setEdge = (name) => { edge = name; };
-window.setShown = (shown) => tom.rest(!shown);
+window.setShown = (shown) => {
+  tom.rest(!shown);
+  if (!shown) notes.close();
+};
+// Whether he sits on the edge of a window. His paws only hang over that or over the notes.
+let seated = true;
+const showLedge = () => tom.setLedge(!notes.open && (seated || notes.ledge));
+window.setSeated = (value) => {
+  seated = value;
+  showLedge();
+};
 // A key was pressed somewhere, or the mouse is nearby. Which key is not known, not even to the program.
 window.typed = () => tom.typed();
 window.mouseAt = (x, y) => tom.watch(x, y);
 
+const notes = createNotesBox({
+  place,
+  store,
+  async onSize({ shown, open }) {
+    await invoke('notes', { shown, open });
+    requestAnimationFrame(() => {
+      showLedge();
+      touched();
+    });
+  },
+});
+
 listen({ tom, area, head, typing: false });
-carryAlong({ tom, area, onCarry: (x, y, dropped) => invoke('carry', { x, y, dropped }) });
-watchOutline({ tom, place, onChange: (rows) => invoke('touchable', { rows }) });
+carryAlong({ tom, area, handle: notes.strip, onCarry: (x, y, dropped) => invoke('carry', { x, y, dropped }) });
+const touched = watchOutline({ tom, place, more: notes.rows, onChange: (rows) => invoke('touchable', { rows }) });
 
 const browser = createBrowser({
   invoke,
@@ -72,7 +95,7 @@ const browser = createBrowser({
   },
 });
 const guard = createGuard({
-  tom, place, invoke, store, session: () => focus.state().session, tabs: browser.open, onStepIn: () => focus.stepIn(),
+  tom, place, invoke, store, session: () => focus.state().session, tabs: browser.open, onStepIn: () => focus.stepIn(), beforeReach: notes.close,
 });
 
 /* ---------- The menu in the panel ---------- */
@@ -160,6 +183,8 @@ async function load() {
   setCat(cat);
   setLanguage(settings.language ?? preferredLanguage(navigator.languages));
   tom.setCalm(settings.calmTom);
+  await notes.load();
+  await notes.show(settings.notesBox);
   await guard.load();
   await keepTime();
 }

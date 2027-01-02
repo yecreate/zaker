@@ -2,6 +2,7 @@
 
 use gtk::cairo::{RectangleInt, Region};
 use gtk::gdk;
+use gtk::glib::translate::ToGlibPtr;
 use gtk::glib::Propagation;
 use gtk::prelude::*;
 use tauri::{AppHandle, WebviewWindow};
@@ -11,6 +12,11 @@ use crate::places::{Area, Rect};
 use crate::{desktop, tom, tray};
 
 use super::edge;
+
+#[link(name = "gdk-3")]
+extern "C" {
+    fn gdk_x11_get_server_time(window: *mut gdk::ffi::GdkWindow) -> u32;
+}
 
 /// Whether see-through windows are switched on.
 pub fn soft() -> bool {
@@ -120,6 +126,19 @@ pub fn set_touchable(window: &WebviewWindow, rows: &[[i32; 4]]) {
         let _ = region.union_rectangle(&RectangleInt::new(x, y, width, height));
     }
     own.input_shape_combine_region(Some(&region));
+}
+
+/// Let his window take the keyboard, or never again.
+pub fn write(window: &WebviewWindow, on: bool) {
+    let Ok(own) = window.gtk_window() else { return };
+    own.set_accept_focus(on);
+    if !on {
+        return;
+    }
+    // Without the time of the click, the window manager may think nobody asked for it.
+    let time = own.window().map_or(0, |own| unsafe { gdk_x11_get_server_time(own.to_glib_none().0) });
+    own.present_with_time(time);
+    let _ = window.with_webview(|view| view.inner().grab_focus());
 }
 
 /// Move his window.

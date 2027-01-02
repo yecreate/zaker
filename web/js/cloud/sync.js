@@ -59,7 +59,8 @@ export async function link({ store, cloud, uid, name, platform, now: NOW, replac
     ...(account ? [] : [{ path: home, set: { version: 1, created: NOW } }]),
     { path: `${home}/devices/${device}`, set: { name, platform, joins: true, added: NOW, seen: NOW } },
   ]);
-  if (other) for (const record of Object.keys(RECORDS)) if (!['account', 'login'].includes(record)) await store.clear(record);
+  // The note was never part of an account, so it stays with the device.
+  if (other) for (const record of Object.keys(RECORDS)) if (!['account', 'login', 'note'].includes(record)) await store.clear(record);
   await store.set('account', { uid, device, agreed: {} });
   return 'linked';
 }

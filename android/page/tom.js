@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { addWords, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
 import { listen } from './web/js/ui/input.js';
+import { createNotesBox } from './web/js/ui/notes-box.js';
 import { clock } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
 import { invoke, openStorage } from './program.js';
@@ -40,6 +41,22 @@ const tom = createTom({ place, head, look: cat, restful: {}, reducedMotion: matc
 setCat(cat);
 listen({ tom, area, head, typing: false });
 
+/* ---------- The notes under him ---------- */
+
+const notes = createNotesBox({
+  place,
+  store,
+  async onSize({ shown, open }) {
+    await invoke('notes', { shown, open });
+    tom.setLedge(shown && !open); // without the strip his paws would hang over nothing, and over an open note they are in the way
+  },
+  onWrite: tom.typed,
+});
+tom.setLedge(false);
+window.closeNotes = () => notes.close();
+// His window got the keyboard, which can take a moment.
+window.writeNotes = () => notes.write();
+
 /* ---------- Blocked apps ---------- */
 
 const blocked = find('.blocked');
@@ -66,6 +83,8 @@ async function follow() {
   try {
     while (Boolean(covering) !== large) {
       if (covering) {
+        await notes.close();
+        if (!covering) continue;
         const { name, icon } = covering;
         blocked.querySelector('strong').textContent = name;
         blocked.querySelector('img').src = icon;
@@ -114,6 +133,7 @@ async function keepTime() {
 window.setShown = (value) => {
   shown = value;
   tom.rest(!shown);
+  if (!shown) notes.close();
   keepTime();
 };
 
@@ -131,6 +151,8 @@ async function load() {
   setCat(cat);
   setLanguage(settings.language ?? preferredLanguage(navigator.languages));
   tom.setCalm(settings.calmTom);
+  await notes.load();
+  await notes.show(settings.notesBox);
   await keepTime();
 }
 store.subscribe(load);

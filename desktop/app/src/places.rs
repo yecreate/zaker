@@ -38,6 +38,43 @@ const ABOVE: i32 = 16;
 const BELOW: i32 = 54;
 /// How far his floor is above the bottom of his drawing.
 const FLOOR: i32 = 15;
+/// What lies under him. The heights are also in page/tom.css.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Notes {
+    #[default]
+    Off,
+    /// The strip he sits on.
+    Strip,
+    /// The strip with the notepad below it.
+    Open,
+}
+
+impl Notes {
+    const STRIP: i32 = 32;
+    const PAD: i32 = 212;
+    /// Below the notepad, for its edge.
+    const MARGIN: i32 = 5;
+
+    /// How much higher he sits. The notepad opens downwards, so he stays where he is.
+    const fn lift(self) -> i32 {
+        match self {
+            Self::Off => 0,
+            Self::Strip | Self::Open => Self::STRIP,
+        }
+    }
+    /// How far what belongs to him goes below his drawing.
+    fn below(self) -> i32 {
+        (self.lift() - FLOOR).max(0)
+    }
+    /// The height of his window.
+    const fn height(self) -> i32 {
+        match self {
+            Self::Open => ABOVE + TOM.1 - FLOOR + Self::PAD + Self::MARGIN,
+            Self::Off | Self::Strip => SIZE.1,
+        }
+    }
+}
+
 /// His window.
 pub const SIZE: (i32, i32) = (TOM.0 + LEFT + RIGHT, TOM.1 + ABOVE + BELOW);
 /// How close to an edge he has to be dropped to sit on it.
@@ -67,11 +104,13 @@ const fn big(pixels: i32, scale: f64) -> i32 {
 pub struct Spot {
     pub rect: Rect,
     pub scale: f64,
+    /// He sits on the edge of a window.
+    pub seated: bool,
 }
 
 impl Spot {
     fn new((x, y): (i32, i32), area: &Area) -> Self {
-        Self { rect: Rect::new(x, y, area.big(SIZE.0), area.big(SIZE.1)), scale: area.scale }
+        Self { rect: Rect::new(x, y, area.big(SIZE.0), area.big(SIZE.1)), scale: area.scale, seated: false }
     }
 
     /// The middle of Tom himself.
@@ -113,44 +152,59 @@ fn area_at(areas: &Areas, x: i32, y: i32) -> Area {
 }
 
 /// Keep all of him on this screen. The room around him may stick out.
-fn inside(area: &Area, (x, y): (i32, i32)) -> Spot {
+fn inside(area: &Area, (x, y): (i32, i32), notes: Notes) -> Spot {
     let free = &area.free;
     let most_left = free.right() - area.big(SIZE.0 - RIGHT);
-    let most_down = free.bottom() - area.big(SIZE.1 - BELOW);
+    let most_down = free.bottom() - area.big(SIZE.1 - BELOW + notes.below());
     Spot::new((x.min(most_left).max(free.x - area.big(LEFT)), y.min(most_down).max(free.y - area.big(ABOVE))), area)
 }
 
 /// A place that was chosen by hand, on the screen it is on.
-fn kept(areas: &Areas, (x, y): (i32, i32)) -> Spot {
-    inside(&area_at(areas, x + LEFT + TOM.0 / 2, y + ABOVE + TOM.1 / 2), (x, y))
+fn kept(areas: &Areas, (x, y): (i32, i32), notes: Notes) -> Spot {
+    inside(&area_at(areas, x + LEFT + TOM.0 / 2, y + ABOVE + TOM.1 / 2), (x, y), notes)
 }
 
 /// On the top edge of this window, or nothing when there is no room above it.
-fn on(seat: &Rect, areas: &Areas, along: f64) -> Option<Spot> {
+fn on(seat: &Rect, areas: &Areas, along: f64, notes: Notes) -> Option<Spot> {
     let area = area_at(areas, seat.x + seat.width / 2, seat.y + 5);
     let free = &area.free;
-    let top = seat.y - area.big(SIZE.1 - BELOW - FLOOR);
+    let top = seat.y - area.big(SIZE.1 - BELOW - FLOOR + notes.lift());
     if top < free.y - area.big(ABOVE) {
         return None;
     }
     let left = seat.x + (f64::from(seat.width) * along) as i32 - area.big(LEFT + TOM.0 / 2);
-    Some(Spot::new((left.min(free.right() - area.big(SIZE.0 - RIGHT)).max(free.x - area.big(LEFT)), top), &area))
+    let place = (left.min(free.right() - area.big(SIZE.0 - RIGHT)).max(free.x - area.big(LEFT)), top);
+    Some(Spot { seated: true, ..Spot::new(place, &area) })
 }
 
 /// Where his window goes. seat is the window he belongs to, if there is one.
-pub fn spot(seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> Spot {
-    if let Some(own) = memory.own {
-        return kept(areas, own);
+pub fn spot(seat: Option<&Rect>, areas: &Areas, memory: &Memory, notes: Notes) -> Spot {
+    let mut spot = closed(seat, areas, memory, notes);
+    if notes == Notes::Open {
+        let (x, y) = spot.middle();
+        let free = area_at(areas, x, y).free;
+        let most_left = free.right() - spot.rect.width;
+        spot.rect.height = big(notes.height(), spot.scale);
+        spot.rect.y = spot.rect.y.min(free.bottom() - spot.rect.height).max(free.y - big(ABOVE, spot.scale));
+        spot.rect.x = spot.rect.x.min(most_left).max(free.x);
     }
-    if let Some(place) = seat.and_then(|seat| on(seat, areas, memory.along)) {
+    spot
+}
+
+/// The same while the notepad is closed.
+fn closed(seat: Option<&Rect>, areas: &Areas, memory: &Memory, notes: Notes) -> Spot {
+    if let Some(own) = memory.own {
+        return kept(areas, own, notes);
+    }
+    if let Some(place) = seat.and_then(|seat| on(seat, areas, memory.along, notes)) {
         return place;
     }
     if let Some(corner) = memory.corner {
-        return kept(areas, corner);
+        return kept(areas, corner, notes);
     }
     let area = seat.map_or_else(|| areas.first().copied().unwrap_or(Area::SOME),
         |seat| area_at(areas, seat.x + seat.width / 2, seat.y + seat.height / 2));
-    Spot::new((area.free.right() - area.big(SIZE.0 - RIGHT / 2), area.free.bottom() - area.big(SIZE.1 - BELOW)), &area)
+    Spot::new((area.free.right() - area.big(SIZE.0 - RIGHT / 2), area.free.bottom() - area.big(SIZE.1 - BELOW + notes.below())), &area)
 }
 
 /// Room around the button for his paw.
@@ -167,14 +221,14 @@ pub fn reaching(at: &Spot, (x, y): (i32, i32), areas: &Areas) -> Rect {
 }
 
 /// He was dropped here. On an edge he sits down on it, anywhere else he stays.
-pub fn dropped(at: &Spot, seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> Memory {
+pub fn dropped(at: &Spot, seat: Option<&Rect>, areas: &Areas, memory: &Memory, notes: Notes) -> Memory {
     let (middle, height) = at.middle();
     let stay = || {
-        let Rect { x, y, .. } = inside(&area_at(areas, middle, height), (at.rect.x, at.rect.y)).rect;
+        let Rect { x, y, .. } = inside(&area_at(areas, middle, height), (at.rect.x, at.rect.y), notes).rect;
         Some((x, y))
     };
     if let Some(seat) = seat {
-        if let Some(Spot { rect, scale }) = on(seat, areas, memory.along) {
+        if let Some(Spot { rect, scale, .. }) = on(seat, areas, memory.along, notes) {
             if (at.rect.y - rect.y).abs() <= big(CATCH, scale) && middle >= seat.x && middle <= seat.right() {
                 let along = f64::from(middle - seat.x) / f64::from(seat.width.max(1));
                 return Memory { along, own: None, ..*memory };
@@ -197,8 +251,11 @@ mod tests {
 
     /// Where his window goes, without its size.
     fn spot(seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> (i32, i32) {
-        let Rect { x, y, .. } = super::spot(seat, areas, memory).rect;
+        let Rect { x, y, .. } = super::spot(seat, areas, memory, Notes::Off).rect;
         (x, y)
+    }
+    fn dropped(at: &Spot, seat: Option<&Rect>, areas: &Areas, memory: &Memory) -> Memory {
+        super::dropped(at, seat, areas, memory, Notes::Off)
     }
     fn at(x: i32, y: i32) -> Spot {
         Spot::new((x, y), &SCREENS[1])
@@ -274,13 +331,48 @@ mod tests {
     fn on_a_finer_screen_everything_grows_with_him() {
         let screens = [SCREENS[1], Area { free: Rect::new(1366, 0, 2880, 1740), scale: 1.5 }];
         let window = Rect::new(1600, 900, 1200, 600);
-        let Spot { rect, scale } = super::spot(Some(&window), &screens, &Memory::default());
+        let Spot { rect, scale, .. } = super::spot(Some(&window), &screens, &Memory::default(), Notes::Off);
         assert_eq!((rect.width, rect.height, scale), (big(SIZE.0, 1.5), big(SIZE.1, 1.5), 1.5));
         assert!((rect.y + big(SIZE.1 - BELOW - FLOOR, 1.5) - window.y).abs() <= 1);
         // Pulled over from the other screen he still has his old size.
         let memory = dropped(&at(3000, 300), None, &screens, &Memory::default());
-        assert_eq!(super::spot(None, &screens, &memory).scale, 1.5);
-        let corner = super::spot(Some(&screens[1].free), &screens, &Memory::default()).rect;
+        assert_eq!(super::spot(None, &screens, &memory, Notes::Off).scale, 1.5);
+        let corner = super::spot(Some(&screens[1].free), &screens, &Memory::default(), Notes::Off).rect;
         assert_eq!(corner.y + big(SIZE.1 - BELOW, 1.5), 1740);
+    }
+
+    /// Where the strip starts and ends, from top to bottom.
+    fn strip(rect: &Rect) -> (i32, i32) {
+        let top = rect.y + ABOVE + TOM.1 - FLOOR;
+        (top, top + Notes::STRIP)
+    }
+
+    #[test]
+    fn the_strip_lies_between_him_and_the_window() {
+        let window = Rect::new(100, 400, 800, 300);
+        let spot = super::spot(Some(&window), &SCREENS, &Memory::default(), Notes::Strip);
+        assert!(spot.seated);
+        assert_eq!(strip(&spot.rect).1, window.y, "so it covers nothing of the window");
+        let corner = super::spot(Some(&SCREENS[1].free), &SCREENS, &Memory::default(), Notes::Strip);
+        assert!(!corner.seated);
+        assert_eq!(strip(&corner.rect).1, SCREENS[1].free.bottom(), "and never leaves the screen");
+        // Dropped on the edge he sits on it again, strip and all.
+        let moved = Spot { rect: Rect { x: spot.rect.x - 90, y: spot.rect.y + 20, ..spot.rect }, ..spot };
+        let memory = super::dropped(&moved, Some(&window), &SCREENS, &Memory::default(), Notes::Strip);
+        assert_eq!(super::spot(Some(&window), &SCREENS, &memory, Notes::Strip).rect.y, spot.rect.y);
+    }
+
+    #[test]
+    fn the_notepad_opens_where_he_sits() {
+        let high = Rect::new(100, 300, 800, 300);
+        let at = |notes| super::spot(Some(&high), &SCREENS, &Memory::default(), notes).rect;
+        assert_eq!((at(Notes::Open).x, at(Notes::Open).y), (at(Notes::Strip).x, at(Notes::Strip).y), "he doesn't move");
+        for memory in [Memory::default(), Memory { own: Some((1100, 600)), ..Memory::default() }, Memory { own: Some((-40, -16)), ..Memory::default() }] {
+            for window in [high, Rect::new(900, 700, 400, 60), SCREENS[1].free] {
+                let open = super::spot(Some(&window), &SCREENS, &memory, Notes::Open).rect;
+                let free = SCREENS[1].free;
+                assert!(open.x >= free.x && open.right() <= free.right() && open.bottom() <= free.bottom() && open.y >= -ABOVE, "{open:?}");
+            }
+        }
     }
 }

@@ -124,6 +124,16 @@ Like the streak, XP and levels are not stored. [`core/rewards.js`](../web/js/cor
 
 **Sounds** ([`ui/sound.js`](../web/js/ui/sound.js)) are off until someone turns them on, and made by code while they play. The bell is planned when a session starts, because browsers slow down the timers of pages in the background. With several tabs open, one of them plays.
 
+## Notes under him
+
+In the apps he sits on a strip of paper with the first line of your note. A click opens it as a notepad ([`ui/notes-box.js`](../web/js/ui/notes-box.js)). The website has a notes window of its own, so it doesn't need one.
+
+- **On a computer** the strip lies between him and the edge he sits on, so it covers nothing of the window below. The notepad opens downwards and goes over it.
+- **His window only takes the keyboard while the notepad is open.** Afterwards the window in front gets it back.
+- **On a phone** the notepad opens in the upper half, because the keyboard needs the lower one. Touching the app behind him gives that app the keyboard, and the notepad stays.
+- **Without the strip** he only hangs his paws over the edge of a window, never over nothing. Over an open notepad he keeps them in, so it can be read.
+- **It can be synced later.** A note has an ID and the time it was changed ([`core/note.js`](../web/js/core/note.js)). There is no code yet that sends it.
+
 ## Storage and privacy
 
 Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
@@ -138,7 +148,7 @@ Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
 Privacy rules:
 
 - Zaker knows that a key was pressed, never which one ([`ui/input.js`](../web/js/ui/input.js)). A test looks for code that reads it, and fails if it finds any.
-- Notes are not saved.
+- Notes on the website are not saved. In the apps the note under him is saved on the device, and nothing sends it.
 - The page's security policy only allows connections to the three Google services that accounts need, and loads nothing from other sites. Only [`js/cloud/firebase.js`](../web/js/cloud/firebase.js) uses them, and only for people with an account. The one exception is a report about a problem, which goes out through [`js/cloud/report.js`](../web/js/cloud/report.js) when someone presses Send. Tests check all of this.
 - Sharing codes for cats come from strangers, so every value is checked before it is used ([`core/cat-share.js`](../web/js/core/cat-share.js)).
 

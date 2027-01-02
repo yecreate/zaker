@@ -106,6 +106,14 @@ fn rect_of(rect: RECT) -> Rect {
     Rect::new(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
 }
 
+/// Nobody writes a note any more, so the window in front gets the keyboard back.
+pub fn give_back(app: &AppHandle) {
+    let seat = *app.state::<Desktop>().0.lock().unwrap();
+    if let Some(seat) = seat.filter(|_| number(unsafe { GetForegroundWindow() }) == frame::own()) {
+        let _ = unsafe { SetForegroundWindow(handle(seat.window)) };
+    }
+}
+
 /// Where a browser's button is on the screen. Browsers count in larger pixels when the screen is fine, and only know
 /// roughly where their tabs are. The browser is the window in front, so that says the rest.
 pub fn from_browser((x, _): (i32, i32)) -> (i32, i32) {
@@ -340,7 +348,7 @@ impl Watcher {
     /// The window in front. While a menu, a dialog or the taskbar is in front, he stays where he is.
     fn find_seat(&mut self) {
         let active = number(unsafe { GetForegroundWindow() });
-        if active != 0 && active == frame::own() && !frame::menu_open() {
+        if active != 0 && active == frame::own() && !frame::menu_open() && !frame::writing() {
             // Touching him never takes the keyboard away from what someone is writing.
             if let Some(seat) = self.seat {
                 let _ = unsafe { SetForegroundWindow(handle(seat.window)) };

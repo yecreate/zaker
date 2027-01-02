@@ -2,7 +2,17 @@
 html, body { margin: 0; min-height: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
 .scene { position: fixed; inset: 0; }
 
-/* The room around him is also in FloatingTom.kt. */
+/* The room around him, his floor, the strip and the notepad are also in FloatingTom.kt. */
+:root {
+  --floor: calc(var(--tom) * 0.079);
+  --strip: 34px;
+  --strip-out: calc(var(--tom) * 0.06);
+  --pad: 216px;
+  --pad-left: calc(var(--tom) * -0.115 + 5px);
+  --pad-width: calc(100vw - 10px);
+}
+/* Smaller letters make the phone zoom in on what is written. */
+.notes-box { font-size: 16px; }
 .tom { position: absolute; width: calc(var(--tom) * 1.07); height: var(--tom); }
 .pet { position: absolute; top: 0; left: 0; width: 44%; height: 42%; padding: 0; border: 0; background: none; outline: none; }
 

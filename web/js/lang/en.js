@@ -108,6 +108,10 @@ export default {
 
   dock: 'Apps',
   notes: 'Notes',
+  notesBox: 'Notes box under {cat}',
+  quickNote: 'Quick note…',
+  openNotes: 'Open the notes',
+  closeNotes: 'Make the notes small',
   notesHint: 'Type here. Nothing you write is saved.',
   closeWindow: 'Close {app}',
   phone: 'Phone',

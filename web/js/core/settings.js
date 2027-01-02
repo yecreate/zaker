@@ -8,7 +8,7 @@ export const PRESETS = {
 export const LIMITS = { focusMinutes: 180, breakMinutes: 60, longMinutes: 60, rounds: 12, goal: 24 };
 /** preset can also be 'own', and own remembers those numbers while another one is in use. goal is rounds a day. */
 export const DEFAULT_SETTINGS = {
-  ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, calmTom: false, purr: false, bell: false, ambience: 'none',
+  ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, calmTom: false, notesBox: true, purr: false, bell: false, ambience: 'none',
 };
 /** Every sound is off until someone turns it on. */
 export const AMBIENCES = ['none', 'rain', 'waves', 'hum'];
@@ -34,6 +34,7 @@ export function cleanSettings(data) {
     goal: number(data, 'goal'),
     language: ['en', 'ar'].includes(data.language) ? data.language : null,
     calmTom: data.calmTom === true,
+    notesBox: data.notesBox !== false, // the paper under him, in the apps
     purr: data.purr === true,
     bell: data.bell === true,
     ambience: AMBIENCES.includes(data.ambience) ? data.ambience : DEFAULT_SETTINGS.ambience,

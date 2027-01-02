@@ -145,6 +145,8 @@ const timer = createTimer({
 
 const calm = find('[data-setting="calmTom"]');
 calm.addEventListener('change', () => change({ calmTom: calm.checked }));
+const notesBox = find('[data-setting="notesBox"]');
+notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
 
 const autostart = find('[data-setting="autostart"]');
 const showAutostart = async (on = null) => { autostart.checked = await invoke('autostart', { on }).catch(() => false); };
@@ -179,7 +181,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function load() {
   await loadCat();
-  calm.checked = (await settings()).calmTom;
+  ({ calmTom: calm.checked, notesBox: notesBox.checked } = await settings());
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), showStatistics(), rewards.refresh()]);
 }
 store.subscribe(load);

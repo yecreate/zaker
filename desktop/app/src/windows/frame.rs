@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Controller, ICoreWebView2Controller3, ICoreWebView2_11,
-    COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+    COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
     COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
 };
 use webview2_com::{ContextMenuRequestedEventHandler, ProcessFailedEventHandler};
@@ -38,6 +38,7 @@ pub const ENGINE: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenPr
 
 static OWN: AtomicIsize = AtomicIsize::new(0);
 static MENU_OPEN: AtomicBool = AtomicBool::new(false);
+static WRITING: AtomicBool = AtomicBool::new(false);
 /// Where he can be touched, in his own pixels.
 static ROWS: Mutex<Vec<[i32; 4]>> = Mutex::new(Vec::new());
 /// How large his page is drawn now.
@@ -52,6 +53,29 @@ pub fn own() -> Window {
 
 pub fn menu_open() -> bool {
     MENU_OPEN.load(Ordering::Relaxed)
+}
+
+/// Whether the notepad is open, so his window may have the keyboard.
+pub fn writing() -> bool {
+    WRITING.load(Ordering::Relaxed)
+}
+
+/// Let his window take the keyboard, or never again.
+pub fn write(window: &WebviewWindow, on: bool) {
+    WRITING.store(on, Ordering::Relaxed);
+    let own = handle(own());
+    let never = WS_EX_NOACTIVATE.0 as isize;
+    unsafe {
+        let now = GetWindowLongPtrW(own, GWL_EXSTYLE);
+        SetWindowLongPtrW(own, GWL_EXSTYLE, if on { now & !never } else { now | never });
+        if !on {
+            return;
+        }
+        let _ = SetForegroundWindow(own);
+    }
+    let _ = window.with_webview(|view| {
+        let _ = unsafe { view.controller().MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC) };
+    });
 }
 
 /// See-through windows can't be switched off in Windows 10 and 11.
@@ -171,7 +195,7 @@ fn popup(app: &AppHandle) {
 /// What Windows tells his window, before Tauri hears it.
 unsafe extern "system" fn answer(window: HWND, message: u32, more: WPARAM, about: LPARAM, _: usize, app: usize) -> LRESULT {
     match message {
-        WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+        WM_MOUSEACTIVATE if !writing() => LRESULT(MA_NOACTIVATE as isize),
         // Tauri would change his size by itself.
         WM_DPICHANGED => LRESULT(0),
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {

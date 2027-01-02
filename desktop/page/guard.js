@@ -14,7 +14,7 @@ const HOLE = 28; // the size of the button his paw aims at
 const wait = (time) => new Promise((done) => { setTimeout(done, time); });
 
 /** tabs lists the browser tabs that have to go, see browser.js. */
-export function createGuard({ tom, place, invoke, store, session, tabs, onStepIn }) {
+export function createGuard({ tom, place, invoke, store, session, tabs, onStepIn, beforeReach }) {
   const button = document.createElement('i');
   Object.assign(button.style, { position: 'fixed', width: `${HOLE}px`, height: `${HOLE}px`, visibility: 'hidden' });
   document.body.append(button);
@@ -38,8 +38,8 @@ export function createGuard({ tom, place, invoke, store, session, tabs, onStepIn
   });
 
   /** Put him, and the button, where they are in his window now. */
-  function arrange({ height, tom: [left, top], button: [x, y] }) {
-    Object.assign(place.style, { left: `${left + 40}px`, bottom: `${height - top - 260 + 54}px` }); // as in tom.css
+  function arrange({ tom: [left, top], button: [x, y] }) {
+    Object.assign(place.style, { left: `${left + 40}px`, top: `${top + 16}px` }); // as in tom.css
     Object.assign(button.style, { left: `${x - HOLE / 2}px`, top: `${y - HOLE / 2}px` });
   }
   /** His window changes its size. When that moves him inside it, he is out of sight for a moment. */
@@ -52,12 +52,13 @@ export function createGuard({ tom, place, invoke, store, session, tabs, onStepIn
     }
     const now = await invoke('reach', { button: about, onlyLook: false });
     if (now) arrange(now);
-    else Object.assign(place.style, { left: '', bottom: '' });
+    else Object.assign(place.style, { left: '', top: '' });
     if (moves) await wait(70);
     place.style.opacity = '';
   }
 
   async function deal(app) {
+    await beforeReach();
     await room(app.button);
     let check;
     let late;

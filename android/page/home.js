@@ -174,6 +174,8 @@ calm.addEventListener('change', () => {
   tom.setCalm(calm.checked);
   change({ calmTom: calm.checked });
 });
+const notesBox = find('[data-setting="notesBox"]');
+notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
 
 createReport({
   place: find('.extras'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),
@@ -215,7 +217,7 @@ window.goBack = () => {
 
 async function load() {
   await loadCat();
-  calm.checked = (await settings()).calmTom;
+  ({ calmTom: calm.checked, notesBox: notesBox.checked } = await settings());
   tom.setCalm(calm.checked);
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), showStatistics(), rewards.refresh()]);
 }

@@ -24,6 +24,7 @@ FOLDER = tempfile.mkdtemp(prefix='zaker-')
 PORT = 47123
 LEFT, ABOVE, BELOW, FLOOR = 40, 16, 54, 15  # as in app/src/places.rs
 WIDTH, HEIGHT = 299, 260
+STRIP, OPEN_HEIGHT = 32, 408  # the notes under him, and his window while they are open
 
 user = ctypes.WinDLL('user32', use_last_error=True)
 user.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
@@ -157,7 +158,7 @@ def until(check, what, seconds=8):
 def sits_on(title):
     x, y, width, _ = outline(title)
     left, top = tom()
-    return abs(top + big(HEIGHT - BELOW - FLOOR) - y) <= 2 and x <= left + big(LEFT + 101) <= x + width
+    return abs(top + big(HEIGHT - BELOW - FLOOR + STRIP) - y) <= 2 and x <= left + big(LEFT + 101) <= x + width
 
 
 def picture():
@@ -227,7 +228,7 @@ def main():
     # Beside him, clicks reach the window behind. On him they don't, and the keyboard stays where it was.
     x, y = tom()
     before = clicks(notes)
-    mouse(x + big(20), y + big(HEIGHT - 12))
+    mouse(x + big(20), y + big(HEIGHT - 2))
     time.sleep(0.5)
     button(True)
     button(False)
@@ -272,6 +273,29 @@ def main():
     app.wait(10)
     app = start()
     until(lambda: tom() == place, 'he remembers his place after a restart')
+
+    # The notes under him.
+    def press():
+        x, y = tom()
+        mouse(x + big(LEFT + 20), y + big(ABOVE + 175 + 16))
+        time.sleep(0.6)
+        button(True)
+        time.sleep(0.1)
+        button(False)
+    front('Notes')
+    press()
+    until(lambda: ask('where')['box'][2:] == [big(WIDTH), big(OPEN_HEIGHT)], 'the strip under him opens')
+    until(lambda: user.GetForegroundWindow() == find('Tom'), 'and takes the keyboard')
+    time.sleep(0.5)
+    for _ in range(3):
+        key(True)
+        key(False)
+        time.sleep(0.1)
+    until(lambda: '"aaa"' in json.loads(open(f'{FOLDER}/zaker.json', encoding='utf-8').read()).get('zaker:note', ''), 'what is typed there is saved')
+    picture()
+    press()
+    until(lambda: ask('where')['box'][2:] == [big(WIDTH), big(HEIGHT)] and tom() == place, 'it closes, and he is where he was')
+    until(lambda: user.GetForegroundWindow() == find('Notes'), 'and the window in front has the keyboard again')
 
     # Sessions, from the menu in the taskbar.
     choose = lambda name: ask('choose', name=name)
