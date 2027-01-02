@@ -122,6 +122,9 @@ def front(title):
     user.keybd_event(0x12, 0, 0, 0)
     user.SetForegroundWindow(find(title))
     user.keybd_event(0x12, 0, 2, 0)
+    user.keybd_event(0x1B, 0, 0, 0)  # Esc, because Alt alone opens the menu of a window, which takes the next key
+    user.keybd_event(0x1B, 0, 2, 0)
+    time.sleep(0.2)
 
 
 def move(title, x, y):
@@ -209,6 +212,7 @@ def main():
         front('Notes')
         user.keybd_event(0x7A, 0, 0, 0)  # F11
         user.keybd_event(0x7A, 0, 2, 0)
+        until(lambda: (outline('Notes')[2] >= user.GetSystemMetrics(0)) == hidden, 'Notes changes its size')
         until(lambda: visible() != hidden, what)
     until(lambda: sits_on('Notes'), 'to where he was')
 
