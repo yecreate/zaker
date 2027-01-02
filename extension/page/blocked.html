@@ -7,22 +7,23 @@
   <link rel="icon" href="../../icons/32.png">
   <link rel="stylesheet" href="../../web/css/base.css">
   <link rel="stylesheet" href="../../web/css/cat.css">
-  <link rel="stylesheet" href="../../web/css/desktop.css">
+  <link rel="stylesheet" href="../../web/css/look.css">
   <link rel="stylesheet" href="extension.css">
   <script type="module" src="blocked.js"></script>
 </head>
 <body class="away">
-  <main class="stage">
-    <section class="scene panel card">
-      <div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div>
+  <main>
+    <div class="wall"></div>
+    <section class="card">
+      <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div></div>
       <h1 data-part="title"></h1>
       <p data-part="text"></p>
-      <p class="state num" data-part="time" role="timer"></p>
+      <p class="figure" data-part="time" role="timer"></p>
       <div class="actions">
-        <button type="button" class="primary" data-part="again" data-i18n="openAgain" hidden></button>
-        <button type="button" class="primary" data-part="back" data-i18n="backToWork"></button>
-        <button type="button" data-part="allow"></button>
-        <button type="button" class="emergency" data-part="emergency" data-i18n="emergency"></button>
+        <button type="button" class="main" data-part="again" data-i18n="openAgain" hidden></button>
+        <button type="button" class="main" data-part="back" data-i18n="backToWork"></button>
+        <button type="button" class="soft" data-part="allow"></button>
+        <button type="button" class="link danger" data-part="emergency" data-i18n="emergency"></button>
       </div>
     </section>
   </main>

@@ -17,6 +17,7 @@ export function createPicker({ root, store, invoke, session }) {
     label.className = 'check';
     const box = document.createElement('input');
     box.type = 'checkbox';
+    box.setAttribute('role', 'switch');
     const icon = document.createElement('img');
     icon.alt = '';
     if (app.icon) icon.src = app.icon;
@@ -74,20 +75,21 @@ export function createPicker({ root, store, invoke, session }) {
   for (const radio of modes) radio.addEventListener('change', () => change({ ...rules, mode: radio.value }));
   part('search').addEventListener('input', show);
   onLanguageChange(show);
-  // Reading every picture takes a moment, so only when the list is opened.
-  root.addEventListener('toggle', async () => {
-    if (!root.open || boxes.length) return;
-    const apps = await invoke('installed_apps', { pictures: true });
-    rules ??= startingRules(apps);
-    boxes = apps.map(row);
-    // The chosen ones first, so they are easy to find.
-    const chosen = rules[LISTS[rules.mode]];
-    boxes.sort((a, b) => chosen.includes(b.app.item) - chosen.includes(a.app.item));
-    part('list').replaceChildren(...boxes.map(({ label }) => label));
-    show();
-  });
-
   return {
+    /** Reading every picture takes a moment, so only when someone looks at the list. */
+    async open() {
+      if (boxes.length) return;
+      const apps = await invoke('installed_apps', { pictures: true });
+      if (boxes.length) return;
+      rules ??= startingRules(apps);
+      boxes = apps.map(row);
+      // The chosen ones first, so they are easy to find.
+      const chosen = rules[LISTS[rules.mode]];
+      boxes.sort((a, b) => chosen.includes(b.app.item) - chosen.includes(a.app.item));
+      part('list').replaceChildren(...boxes.map(({ label }) => label));
+      show();
+    },
+    get mode() { return rules?.mode ?? 'default'; },
     async load() {
       rules = await store.get('rules') ?? rules;
       show();

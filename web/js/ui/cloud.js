@@ -3,11 +3,10 @@ import { createConnection } from '../cloud/connection.js';
 import { askGoogle, goToGoogle, isBack, readAnswer } from '../cloud/google.js';
 import { CLOUD_WORDS } from '../lang/cloud.js';
 import { LOCKER_WORDS } from '../lang/locker.js';
-import { createAccount } from './account.js';
-import { createGroupsSheet } from './groups.js';
-import { addWords, t, translate } from './i18n.js';
+import { createAccount, createSignIn } from './account.js';
+import { createGroupsPlace } from './groups.js';
+import { addWords } from './i18n.js';
 import { createLockerSheet } from './locker.js';
-import { make } from './sheet.js';
 
 export { computer } from '../cloud/connection.js';
 
@@ -20,11 +19,12 @@ function deviceName() {
 }
 
 /**
- * place: where the two buttons go. onChange: something saved has changed, so show it.
+ * shell is the frame from shell.js, friends the place for the groups and account the part of the settings
+ * about the account. cat() is the cat of this device. onChange: something saved has changed, so show it.
  * website: false in the apps, because downloads and the privacy page are on the website.
  * askOutside: how an app asks Google who this is, because Google refuses its page inside apps.
  */
-export async function addCloud({ config, store, focus, place, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
+export async function addCloud({ config, store, focus, shell, friends, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside }) {
   addWords(CLOUD_WORDS);
   addWords(LOCKER_WORDS);
   const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs });
@@ -39,61 +39,72 @@ export async function addCloud({ config, store, focus, place, onChange, platform
       const answer = await askGoogle({ client: config.google, ask: askOutside });
       if (!waiting()) return;
       await connection.signInWithGoogle(answer);
-      account.say();
+      signIn.say();
     } catch (error) {
       if (!waiting()) return;
       const reason = error?.problem ?? error?.message ?? error;
-      if (reason === 'cancelled' || reason === 'late') account.say();
-      else account.say(reason === 'offline' ? 'problemOffline' : 'problemGoogle', {}, true);
+      if (reason === 'cancelled' || reason === 'late') signIn.say();
+      else signIn.say(reason === 'offline' ? 'problemOffline' : 'problemGoogle', {}, true);
     }
   }
-  const account = createAccount({
+  const signIn = createSignIn({
     connection,
     config: website || askOutside ? config : { ...config, google: undefined },
     website,
-    focusing,
+    cat,
     goToGoogle() {
       if (!askOutside) return goToGoogle({ store, client: config.google });
       waitForGoogle();
       return ['googleWaiting'];
     },
+    /** A new account has an email to confirm, and a cat that moved leaves a code. */
+    onIn(isNew) { if (isNew || connection.state().news?.cat) shell.go('settings', 'account'); },
   });
-  const groups = createGroupsSheet({ connection, store, focus, openAccount: () => account.open() });
+  /** To the page about the account, or to the window for signing in. */
+  async function openAccount() {
+    if (connection.state().step === 'out' && (await store.get('account'))?.device) await connection.open().catch(() => {});
+    if (connection.state().step === 'in') shell.go('settings', 'account');
+    else signIn.open();
+  }
+  const account = createAccount({ place: accountPlace, connection, website, focusing, signIn: openAccount });
+  shell.setCat(cat()); // his face is beside the address too
+  const groups = createGroupsPlace({ place: friends, connection, store, focus, openAccount });
+  const locker = createLockerSheet({ connection, store, openAccount, onCount: shell.setWaiting });
 
-  const badge = make('b', '', { class: 'badge num', hidden: true });
-  const locker = createLockerSheet({
-    connection,
-    store,
-    openAccount: () => account.open(),
-    onCount(count) {
-      badge.hidden = !count;
-      badge.textContent = count;
-      badge.title = count ? t('syncWaiting', { count }) : '';
-    },
-  });
+  /* ---------- In the frame ---------- */
 
-  const buttons = make('div', '', { class: 'cloud-buttons' });
-  const button = (name, sheet) => {
-    const one = make('button', '', { type: 'button', 'data-open': name });
-    one.append(make('span', '', { 'data-i18n': name }));
-    one.addEventListener('click', async () => {
-      sheet.open();
-      if (connection.state().step === 'out' && (await store.get('account'))?.device) await connection.open().catch(() => {});
-    });
-    return one;
+  const openFiles = () => {
+    locker.open();
+    connection.start().catch(() => {});
   };
-  buttons.append(button('together', groups), button('account', account), button('syncTitle', locker));
-  buttons.lastChild.append(badge);
-  place.prepend(buttons);
-  translate(buttons);
+  shell.onAccount({ signIn: openAccount, signOut: () => connection.signOut().catch(() => {}), files: openFiles });
+  const showAccount = ({ step, user }) => shell.setAccount({ email: step === 'in' ? user.email : undefined });
+  /** What is on the screen now gets its news from the account. */
+  const look = (place, section) => {
+    if (place === 'friends') groups.open();
+    else groups.close();
+    if (place === 'settings' && section === 'account') account.open();
+    else account.close();
+  };
 
-  connection.onState(({ news }) => { if (news && !account.dialog.open && !groups.dialog.open && !locker.dialog.open) account.open(); });
+  connection.onState((state) => {
+    showAccount(state);
+    if (!state.news || signIn.dialog.open || locker.dialog.open || groups.shown || account.shown) return;
+    if (state.news.cat) shell.go('settings', 'account');
+    else {
+      signIn.open();
+      signIn.say(state.news.gone === 'deleted' ? 'goneDeleted' : 'goneRemoved', {}, true);
+    }
+  });
   if (isBack()) {
     const answer = await readAnswer({ store });
-    account.open();
-    if (answer) await connection.signInWithGoogle(answer).catch(({ problem }) => account.say(problem === 'offline' ? 'problemOffline' : 'problemUnknown', {}, true));
+    signIn.open();
+    if (answer) await connection.signInWithGoogle(answer).catch(({ problem }) => signIn.say(problem === 'offline' ? 'problemOffline' : 'problemUnknown', {}, true));
   }
   // Without internet, everything else goes on.
   await connection.start().catch(() => {});
-  return connection;
+  if ((await store.get('account'))?.device && connection.state().step !== 'in') addEventListener('online', () => connection.start().catch(() => {}));
+  else showAccount(connection.state());
+  look(shell.place, shell.section);
+  return { connection, look, openFiles };
 }

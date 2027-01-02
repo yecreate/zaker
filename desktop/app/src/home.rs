@@ -18,7 +18,7 @@ pub fn open(app: &AppHandle) {
     let builder = builder.additional_browser_args(frame::ENGINE);
     let built = builder
         .title("Zaker")
-        .inner_size(860., 640.)
+        .inner_size(1040., 700.)
         .min_inner_size(380., 480.)
         .build();
     match built {

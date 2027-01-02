@@ -1,31 +1,7 @@
-/* Zaker's own window. The panels look like the ones on the website. */
-.stage.home {
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  grid-template-rows: auto;
-  grid-template-areas: "timer side";
-  align-self: start;
-  max-width: 900px;
-}
-.side { grid-area: side; display: grid; gap: 16px; }
-
-.statistics h2 { font-size: 1rem; font-weight: 600; }
-.statistics dl { display: flex; gap: 12px 32px; flex-wrap: wrap; margin: 12px 0 0; }
-.statistics dt { color: var(--ink-soft); font-size: 0.875rem; }
-.statistics dd { margin: 0; }
-.statistics dt + dd { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
-.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; text-align: center; font-size: 0.8125rem; color: var(--ink-soft); }
-.days svg { display: block; width: 100%; height: 96px; }
-.days rect { fill: var(--olive); }
-.days .empty { fill: var(--line); }
-
-@media (max-width: 680px) {
-  .stage.home { grid-template-columns: 1fr; grid-template-areas: "timer" "side"; }
-}
-.side > .extras { grid-area: auto; }
-
-.move .actions { margin-top: 10px; }
-
-.blocking input[type="search"] { width: 100%; min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
-.blocking .checks { max-height: 260px; overflow-y: auto; padding: 4px; border: 1px solid var(--line); border-radius: 9px; }
-.blocking .checks img { width: 24px; height: 24px; }
-.blocking .checks img:not([src]) { visibility: hidden; }
+/* What only the apps have on their screens: the list of apps that get put away. */
+.blocking input[type="search"] { width: 100%; }
+.apps .check { min-height: 52px; border-bottom: 1px solid #e4ead9; }
+.apps .check > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.apps .check > input { order: 2; }
+.apps img { width: 32px; height: 32px; }
+.apps img:not([src]) { visibility: hidden; }

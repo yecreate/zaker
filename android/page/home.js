@@ -8,14 +8,17 @@ import { breakFor } from './web/js/core/rounds.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { sameCat } from './web/js/core/draft.js';
-import { days } from './web/js/core/week.js';
-import { addWords, getLanguage, onLanguageChange, plural, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
+import { addWords, getLanguage, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
+import { createAround } from './web/js/ui/around.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
 import { toText } from './web/js/cloud/vault.js';
+import { createProgress } from './web/js/ui/progress.js';
 import { createReport } from './web/js/ui/report.js';
-import { createRewards } from './web/js/ui/rewards.js';
+import { createRewards, wearing } from './web/js/ui/rewards.js';
 import { setSaver } from './web/js/ui/save-file.js';
+import { createShell } from './web/js/ui/shell.js';
+import { createStand } from './web/js/ui/stand.js';
 import { createSubjects } from './web/js/ui/subjects.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createTom } from './web/js/ui/tom.js';
@@ -37,57 +40,36 @@ let cat = await store.get('cat') ?? TOM;
 const settings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
 const change = async (more) => store.set('settings', { ...await settings(), ...more });
 
-/* ---------- Language ---------- */
+/* ---------- The frame ---------- */
 
-const languages = document.querySelectorAll('[data-lang]');
-onLanguageChange((code) => {
-  for (const button of languages) button.setAttribute('aria-pressed', String(button.dataset.lang === code));
+if (!CLOUD) for (const gone of document.querySelectorAll('[data-place="friends"], [data-section="account"]')) gone.remove();
+// These come later, and the frame only calls them once everything is there.
+let stand;
+let rewards;
+let report;
+let cloud;
+let makerOpen = false;
+const shell = createShell({
+  friends: Boolean(CLOUD),
+  onLanguage: (language) => change({ language }),
+  onPlace(place, section) {
+    tom.rest(place !== 'focus' || makerOpen);
+    stand.setShown(place === 'cat' && !makerOpen);
+    rewards.look();
+    if (section === 'help') report.open();
+    if (section === 'closes') picker.open();
+    cloud?.look(place, section);
+  },
 });
-for (const button of languages) {
-  button.addEventListener('click', () => {
-    setLanguage(button.dataset.lang);
-    change({ language: getLanguage() });
-  });
-}
 setCat(cat);
 
 /* ---------- Tom ---------- */
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 /** Something he only does when he is touched in the right way. */
-const onMoment = (id) => { if (focus.state().session?.kind !== 'focus') store.add('earned', { id, at: Date.now() }); };
+const onMoment = (id) => rewards.moment(id);
 const tom = createTom({ place: find('.tom'), head: find('.pet'), look: cat, reducedMotion, onMoment });
-listen({ tom, area: find('.scene'), head: find('.pet') });
-
-/* ---------- Statistics ---------- */
-
-function length(time) {
-  const all = Math.round(time / MINUTE);
-  const [hours, minutes] = [Math.floor(all / 60), all % 60];
-  return hours ? t('focusTime', { hours, minutes }) : t('focusMinutes', { minutes });
-}
-const stat = (name) => find(`[data-stat="${name}"]`);
-async function showStatistics() {
-  const week = days(await store.list('history'), Date.now());
-  const today = week.at(-1);
-  const sum = (key) => week.reduce((total, day) => total + day[key], 0);
-  stat('today').textContent = length(today.time);
-  stat('todayCount').textContent = plural('sessions', today.sessions);
-  stat('week').textContent = length(sum('time'));
-  stat('weekCount').textContent = plural('sessions', sum('sessions'));
-  const most = Math.max(60 * MINUTE, ...week.map(({ time }) => time));
-  const name = new Intl.DateTimeFormat(getLanguage() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', timeZone: 'UTC' });
-  stat('days').replaceChildren(...week.map(({ day, time }) => {
-    const item = document.createElement('li');
-    const height = Math.max(3, Math.round((92 * time) / most));
-    item.innerHTML = `<svg viewBox="0 0 30 96" preserveAspectRatio="none" aria-hidden="true"><rect class="${
-      time ? '' : 'empty'}" x="3" width="24" y="${96 - height}" height="${height}" rx="3"/></svg><span></span>`;
-    item.querySelector('span').textContent = name.format(new Date(day));
-    item.title = length(time);
-    return item;
-  }));
-}
-onLanguageChange(showStatistics);
+listen({ tom, area: find('[data-place="focus"]'), head: find('.pet') });
 
 /* ---------- The cat maker ---------- */
 
@@ -95,49 +77,34 @@ const maker = createMaker({
   dialog: find('.maker'),
   reducedMotion,
   level: () => rewards.level,
-  onOpen: (open) => tom.rest(open),
+  onOpen(open) {
+    makerOpen = open;
+    tom.rest(open || shell.place !== 'focus');
+    stand.setShown(!open && shell.place === 'cat');
+  },
   async onSave(next) {
     await store.set('cat', next);
     await loadCat();
   },
 });
+stand = createStand({
+  root: find('.stand'), look: cat, reducedMotion, onEdit: () => maker.open(cat), onMoment: (id) => rewards.moment(id),
+});
 async function loadCat() {
   const next = await store.get('cat') ?? TOM;
-  if (!sameCat(cat, next)) tom.setLook(next);
+  if (!sameCat(cat, next)) {
+    tom.setLook(next);
+    stand.setLook(next);
+    shell.setCat(next);
+  }
   cat = next;
   setCat(cat);
   setLanguage(getLanguage());
 }
-find('[data-open="maker"]').addEventListener('click', () => maker.open(cat));
-
-/* ---------- Rewards ---------- */
-
-const rewards = createRewards({
-  card: find('.rewards'),
-  dialog: find('.all-rewards'),
-  news: find('.news'),
-  store,
-  cat: () => cat,
-  kinds: ['outfit'],
-  onOpen: (open) => tom.rest(open),
-  async onUse(kind, name, colour) {
-    await store.set('cat', { ...cat, accessory: name, colours: { ...cat.colours, accessory: colour } });
-    await loadCat();
-  },
-});
-let running = null;
-focus.onChange(async ({ session }) => {
-  const ended = running?.id !== session?.id ? running : null;
-  running = session;
-  if (ended?.kind !== 'focus') return;
-  await null; // it is being saved right now
-  rewards.refresh(ended.id);
-  subjects.load();
-});
 
 /* ---------- Timer ---------- */
 
-const phone = createPhone({ invoke });
+const phone = createPhone({ invoke, openSetup: () => shell.go('settings', 'phone'), onChange: () => shell.refresh() });
 let awake = false;
 /** The screen stays on while someone waits to quit, because leaving Zaker cancels that. */
 function stayAwake(on) {
@@ -146,10 +113,12 @@ function stayAwake(on) {
   invoke('awake', { on });
 }
 const picker = createPicker({ root: find('.blocking'), store, invoke, session: () => focus.state().session });
-const subjects = createSubjects({ root: find('.subjects'), store });
+const progress = createProgress({ store });
 let busy;
 const timer = createTimer({
   root: find('.timer'),
+  numbers: find('.numbers'),
+  demo: find('.demo'),
   focus,
   store,
   onState({ session, quit }, time) {
@@ -161,12 +130,49 @@ const timer = createTimer({
     picker.sessionChanged();
     if (focusing === busy) return;
     busy = focusing;
-    find('[data-open="maker"]').disabled = focusing;
-    find('[data-open="note"]').hidden = !focusing;
+    shell.setFocusing(focusing);
+    stand.setBusy(focusing);
     maker.setBusy(focusing);
-    rewards.setBusy(focusing);
-    subjects.setBusy(focusing);
+    rewards?.setBusy(focusing);
+    subjects?.setBusy(focusing);
   },
+  onProgress(now) {
+    progress.set(now);
+    shell.setStreak(now.streak);
+  },
+  onOwn: () => shell.go('settings', 'focus'),
+});
+const subjects = createSubjects({ root: find('[data-timer="subject"]'), times: [...document.querySelectorAll('.times')], store });
+find('.timer').prepend(find('.seat'));
+
+/* ---------- Rewards ---------- */
+
+createAround({ wall: find('.home > .wall'), seat: find('.seat') }).show({ prop: 'none', room: 'none' });
+rewards = createRewards({
+  closet: find('.closet'),
+  badges: find('.badges'),
+  news: find('.news'),
+  store,
+  cat: () => cat,
+  kinds: ['outfit'],
+  onLevel(now) {
+    shell.setLevel(now);
+    stand.setLevel(now.level);
+  },
+  async onUse(kind, name, colour) {
+    await store.set('cat', wearing(cat, name, colour));
+    await loadCat();
+  },
+});
+let running = null;
+focus.onChange(async ({ session }) => {
+  const ended = running?.id !== session?.id ? running : null;
+  running = session;
+  if (ended?.kind !== 'focus') return;
+  await null; // it is being saved right now
+  rewards.refresh(ended.id);
+  subjects.load();
+  progress.load();
 });
 
 /* ---------- Settings ---------- */
@@ -187,9 +193,18 @@ setSaver((name, bytes) => new Promise((done, failed) => {
   invoke('keep_file', { name, data: toText(bytes) }).catch(failed);
 }), 'phone');
 
-createReport({
-  place: find('.extras'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),
+report = createReport({
+  place: find('[data-section="help"]'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),
   openPage: () => invoke('open_instagram'),
+});
+
+let saved = DEFAULT_SETTINGS;
+const capital = (word) => word[0].toUpperCase() + word.slice(1);
+shell.about({
+  focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
+  closes: () => t(`mode${capital(picker.mode)}`),
+  tom: () => (saved.calmTom ? t('calmOn') : ''),
+  phone: () => t(phone.ready ? 'setupReady' : 'setupOpen'),
 });
 
 /* ---------- Keeping time ---------- */
@@ -218,21 +233,25 @@ document.addEventListener('visibilitychange', () => {
 
 // The app calls these.
 window.cameBack = () => phone.load();
-/** The back button: first out of an open window. Says whether there was something to close. */
+/** The back button: first out of an open window, then back to the timer. Says whether there was somewhere to go. */
 window.goBack = () => {
   const open = [...document.querySelectorAll('dialog[open]')].at(-1);
-  open?.querySelector('.maker-close, .sheet-close').click();
-  return Boolean(open);
+  open?.querySelector('.maker-close, .sheet-close, [data-row="close"]').click();
+  return Boolean(open) || shell.back();
 };
 
 async function load() {
   await loadCat();
-  ({ calmTom: calm.checked, notesBox: notesBox.checked } = await settings());
+  saved = await settings();
+  ({ calmTom: calm.checked, notesBox: notesBox.checked } = saved);
   tom.setCalm(calm.checked);
-  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), showStatistics(), rewards.refresh()]);
+  await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), progress.load(), rewards.refresh()]);
+  shell.refresh();
 }
 store.subscribe(load);
 setLanguage((await settings()).language ?? preferredLanguage(navigator.languages));
+shell.setCat(cat);
+shell.start();
 // Blocking has to work before anyone opens the list.
 if (!await store.get('rules')) await store.set('rules', startingRules(await invoke('installed_apps', { pictures: false })));
 await load();
@@ -247,7 +266,15 @@ if (CLOUD) {
     window.googleAnswered = (token, problem) => (token ? done(token) : failed(new Error(problem)));
     invoke('google', about).catch(failed);
   });
-  await addCloud({
-    config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: 'android', website: false, askOutside,
+  cloud = await addCloud({
+    config: CLOUD,
+    store,
+    focus,
+    shell,
+    friends: find('[data-place="friends"]'),
+    account: find('[data-section="account"]'),
+    cat: () => cat,
+    onChange: load,
+    platform: 'android', website: false, askOutside,
   });
 }

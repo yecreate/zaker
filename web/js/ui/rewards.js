@@ -1,51 +1,48 @@
-// The rewards: a small card with the level, a window with everything there is to earn,
-// and the news after a session. It counts nothing itself, see core/rewards.js.
+// The rewards: what he can wear and have around him, the achievements, and the news after a
+// session. It counts nothing itself, see core/rewards.js.
 import { drawCat } from '../cat/rig.js';
 import {
   ACHIEVEMENTS, achieved, experience, levelFor, levelOf, NO_REWARDS, SECRETS, UNLOCKS,
 } from '../core/rewards.js';
 import { localDay } from '../core/streak.js';
-import { week } from '../core/week.js';
 import { drawProp, drawRoom } from './around.js';
+import { drawWindow, ICONS, PAW } from './art.js';
 import { getLanguage, onLanguageChange, t, translate } from './i18n.js';
 
-const MINUTE = 60_000;
 const KINDS = { outfit: 'outfits', prop: 'props', room: 'rooms' }; // and the title of each
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
-const nameOf = ({ kind, name }) => t(`${kind === 'outfit' ? 'accessory' : kind}${capital(name)}`);
+const nameOf = ({ kind, name }) => (name === 'none' ? t(kind === 'room' ? 'roomNone' : 'accessoryNone') : t(`${kind === 'outfit' ? 'accessory' : kind}${capital(name)}`));
+/** The same cat with another outfit, in the outfit's own colour. */
+export function wearing(cat, name, colour) {
+  const { accessory, ...colours } = cat.colours ?? {};
+  return { ...cat, accessory: name, colours: colour ? { ...colours, accessory: colour } : colours };
+}
 const badgeName = (id) => t(`badge${capital(id)}`);
 
-const words = (key) => `<span data-i18n="${key}"></span>`;
-const CARD = `<h2 data-i18n="rewards"></h2>
-  <p class="level"><strong data-reward="level"></strong> <span data-reward="left"></span></p>
-  <div class="xp" role="progressbar" aria-valuemin="0" data-reward="bar"><i></i></div>
-  <p class="note" data-reward="today"></p>
-  <p class="note" data-reward="next"></p>
-  <button type="button" data-reward="open">${words('openRewards')}</button>`;
-const part = (title, content, more = '') => `<section ${more}><h3 data-i18n="${title}"></h3>${content}</section>`;
-const PAGE = (kinds) => `
-  <header><h2 id="rewards-title" data-i18n="rewards"></h2>
-    <button type="button" class="maker-close" data-i18n-label="closeMaker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></header>
-  <div class="rewards-body" tabindex="-1">
-    ${part('weekSummary', `<dl class="week">${['focus', 'bestDay', 'stepIns'].map((key) => (
-    `<div><dt data-i18n="${key}"></dt><dd data-reward="${key}"></dd></div>`)).join('')}</dl>`)}
-    ${kinds.map((kind) => part(KINDS[kind], `<div class="tiles" data-kind="${kind}"></div>`)).join('')}
-    ${part('achievements', '<ul class="badges"></ul>')}
-    <section class="rules"><p data-i18n="xpRule"></p><p data-i18n="freezeRule"></p></section>
-  </div>`;
+const CLOSET = (kinds) => `
+  ${kinds.length > 1 ? `<div class="tabs" role="group" data-i18n-label="navCat">${kinds.map((kind) => `<button type="button" data-tab="${kind}" data-i18n="${KINDS[kind]}"></button>`).join('')}</div>` : `<h3 data-i18n="${KINDS[kinds[0]]}"></h3>`}
+  <p class="quiet" data-reward="later" data-i18n="makerLater" hidden></p>
+  ${kinds.map((kind) => `<div class="tiles" data-kind="${kind}"></div>`).join('')}
+  <div class="card next"><strong data-reward="next"></strong>
+    <div class="meter gold" role="progressbar" aria-valuemin="0" data-reward="bar"><b></b></div>
+    <p class="quiet"><span data-reward="left"></span> <span data-reward="today"></span></p></div>`;
+const BADGES = `<h3 data-i18n="achievements"></h3><ul></ul><p class="quiet" data-badges="secrets"></p>
+  <details><summary data-i18n="howItWorks"></summary><p data-i18n="xpRule"></p><p data-i18n="freezeRule"></p></details>`;
 
 /**
- * card is an empty panel, dialog an empty <dialog>, and news a hidden box near the timer.
- * kinds is what this version of Zaker can show. onUse(kind, name, colour) puts something
- * on him or around him, and onShow(rewards) hears what is around him now.
+ * closet, badges and news are empty boxes. kinds is what this version of Zaker can show.
+ * onUse(kind, name, colour) puts something on him or around him, onShow(rewards) hears what is
+ * around him now, and onLevel({ level, into, size }) how far he is.
  */
 export function createRewards({
-  card, dialog, news, store, cat, onUse, onShow = () => {}, onOpen = () => {}, kinds = Object.keys(KINDS), now = Date.now,
+  closet, badges: badgeCard, news, store, cat, onUse, onShow = () => {}, onLevel = () => {}, kinds = Object.keys(KINDS), now = Date.now,
 }) {
   const here = UNLOCKS.filter(({ kind }) => kinds.includes(kind));
-  card.innerHTML = CARD;
-  dialog.innerHTML = PAGE(kinds);
-  const field = (name) => card.querySelector(`[data-reward="${name}"]`) ?? dialog.querySelector(`[data-reward="${name}"]`);
+  closet.innerHTML = CLOSET(kinds);
+  badgeCard.innerHTML = BADGES;
+  for (const place of [closet, badgeCard]) translate(place);
+  const field = (name) => closet.querySelector(`[data-reward="${name}"]`);
+  let tab = kinds[0];
   let busy = false; // during focus
   let queue = Promise.resolve();
   let fresh = null; // what the news are about: { gained, capped, level, unlocks, badges }
@@ -53,37 +50,37 @@ export function createRewards({
 
   const text = (element, value) => { if (element.textContent !== value) element.textContent = value; };
   const locale = () => (getLanguage() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB');
-  function length(time) {
-    const all = Math.round(time / MINUTE);
-    const [hours, minutes] = [Math.floor(all / 60), all % 60];
-    return hours ? t('timeHours', { hours, minutes }) : t('timeMinutes', { minutes });
-  }
 
-  /* ---------- The card ---------- */
+  /* ---------- How far he is ---------- */
 
-  function showCard() {
+  function showNext() {
     const { level, into, size, today } = state;
-    text(field('level'), t('level', { level }));
-    text(field('left'), t('levelLeft', { xp: size - into, level: level + 1 }));
-    text(field('today'), t('xpToday', { xp: today }));
     const next = here.find((unlock) => unlock.level > level);
     text(field('next'), next ? t('nextReward', { level: next.level, name: nameOf(next) }) : t('allRewards'));
+    text(field('left'), `${t('levelLeft', { xp: size - into, level: level + 1 })}.`);
+    text(field('today'), t('xpToday', { xp: today }));
     const bar = field('bar');
     bar.setAttribute('aria-valuemax', size);
     bar.setAttribute('aria-valuenow', into);
     bar.setAttribute('aria-label', t('level', { level }));
     bar.firstElementChild.style.transform = `scaleX(${(into / size).toFixed(3)})`;
+    onLevel({ level, into, size });
   }
 
-  /* ---------- The window ---------- */
+  /* ---------- What he can have ---------- */
 
   /** In use now: what he wears, or what is around him. */
   const using = (kind) => (kind === 'outfit' ? cat().accessory : state.rewards[kind]);
+  /** The window that everyone has. */
+  function drawFree() {
+    const box = document.createElement('div');
+    box.innerHTML = drawWindow();
+    return box.firstElementChild;
+  }
   function picture({ kind, name, colour }) {
     if (kind === 'prop') return drawProp(name);
-    if (kind === 'room') return drawRoom(name, true);
-    const look = cat();
-    return drawCat('sitting', { look: { ...look, accessory: name, colours: { ...look.colours, accessory: colour } } });
+    if (kind === 'room') return name === 'none' ? drawFree() : drawRoom(name, true);
+    return drawCat('sitting', { look: wearing(cat(), name, colour) });
   }
   function tile(unlock) {
     const { kind, name, level } = unlock;
@@ -93,26 +90,31 @@ export function createRewards({
     button.type = 'button';
     button.className = 'tile';
     button.dataset.name = name;
-    label.textContent = name === 'none' ? t('accessoryNone') : nameOf(unlock);
-    button.append(...(name === 'none' ? [] : [picture(unlock)]), label);
+    label.textContent = nameOf(unlock);
+    const place = document.createElement('span');
+    place.className = `pic ${kind}`;
+    if (name === 'none' && kind === 'prop') place.innerHTML = '<i class="nothing"></i>';
+    else place.append(picture(unlock));
+    button.append(place, label);
     button.setAttribute('aria-pressed', String(using(kind) === name));
+    button.disabled = locked || busy;
+    button.classList.toggle('locked', locked);
     if (locked) {
-      button.disabled = true;
       const needs = document.createElement('small');
-      needs.textContent = t('level', { level });
+      needs.innerHTML = ICONS.lock;
+      needs.append(t('level', { level }));
       button.append(needs);
     }
     return button;
   }
-  function badge(id, secret) {
+  function badge(id) {
     const at = state.earned.get(id);
     const item = document.createElement('li');
     const [name, how] = [document.createElement('strong'), document.createElement('span')];
-    const hidden = secret && at === undefined;
-    name.textContent = hidden ? t('secret') : badgeName(id);
-    how.textContent = hidden ? t('secretHint') : t(`badge${capital(id)}How`);
+    name.textContent = badgeName(id);
+    how.textContent = t(`badge${capital(id)}How`);
     item.classList.toggle('earned', at !== undefined);
-    item.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.500" ry="4.500"/><circle cx="5" cy="10.500" r="2.200"/><circle cx="9.500" cy="6.500" r="2.300"/><circle cx="14.500" cy="6.500" r="2.300"/><circle cx="19" cy="10.500" r="2.200"/></svg>';
+    item.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><g transform="translate(10 9) scale(1.17)">${PAW}</g></svg>`;
     const about = document.createElement('div');
     about.append(name, how);
     if (at !== undefined) {
@@ -123,21 +125,24 @@ export function createRewards({
     item.append(about);
     return item;
   }
-  function showWindow() {
-    if (!dialog.open) return;
-    const { time, best, stepIns } = week(state.history, now());
-    field('focus').textContent = length(time);
-    field('bestDay').textContent = best ? t('dayTime', {
-      day: new Intl.DateTimeFormat(locale(), { weekday: 'long', timeZone: 'UTC' }).format(new Date(best.day)), time: length(best.time),
-    }) : t('noBestDay');
-    field('stepIns').textContent = stepIns;
-    for (const box of dialog.querySelectorAll('[data-kind]')) {
+  /** Drawing them all takes a moment, so only while someone looks. */
+  const seen = (element) => !element.closest('[hidden]');
+  function showCloset() {
+    if (!seen(closet)) return;
+    for (const button of closet.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+    field('later').hidden = !busy;
+    for (const box of closet.querySelectorAll('[data-kind]')) {
       const { kind } = box.dataset;
+      box.hidden = kind !== tab;
       const at = box.contains(document.activeElement) ? document.activeElement.dataset.name : undefined;
       box.replaceChildren(...[{ kind, name: 'none', level: 1 }, ...here.filter((unlock) => unlock.kind === kind)].map(tile));
       if (at) box.querySelector(`[data-name="${at}"]`).focus();
     }
-    dialog.querySelector('.badges').replaceChildren(...ACHIEVEMENTS.map((id) => badge(id)), ...SECRETS.map((id) => badge(id, true)));
+  }
+  function showBadges() {
+    if (seen(badgeCard)) badgeCard.querySelector('ul').replaceChildren(...ACHIEVEMENTS.map((id) => badge(id)), ...SECRETS.filter((id) => state.earned.has(id)).map((id) => badge(id)));
+    const left = SECRETS.filter((id) => !state.earned.has(id)).length;
+    badgeCard.querySelector('[data-badges="secrets"]').textContent = left ? t('secretsLeft', { count: left }) : '';
   }
 
   /* ---------- The news ---------- */
@@ -155,6 +160,7 @@ export function createRewards({
     };
     const close = document.createElement('button');
     close.type = 'button';
+    close.className = 'link';
     close.textContent = t('closeMaker');
     close.addEventListener('click', clear);
     news.replaceChildren(...[
@@ -166,6 +172,7 @@ export function createRewards({
         const row = line(t('newReward', { name: nameOf(unlock) }), 'new');
         const use = document.createElement('button');
         use.type = 'button';
+        use.className = 'soft';
         use.textContent = t('useNow');
         use.setAttribute('aria-label', `${t('useNow')}: ${nameOf(unlock)}`);
         use.addEventListener('click', () => {
@@ -224,8 +231,9 @@ export function createRewards({
       ...level, today: xp.days.get(localDay(now())) ?? 0, history, earned, rewards: { prop: open('prop'), room: open('room') },
     };
     onShow(state.rewards);
-    showCard();
-    showWindow();
+    showNext();
+    showCloset();
+    showBadges();
 
     const { gained, pace } = xp.sessions.get(ended) ?? {};
     const levelUp = level.level > saved.seenLevel;
@@ -244,50 +252,47 @@ export function createRewards({
     return queue;
   }
 
-  const open = field('open');
-  open.addEventListener('click', () => {
-    if (busy || dialog.open) return;
-    dialog.showModal();
-    onOpen(true);
-    showWindow();
-    dialog.querySelector('.rewards-body').scrollTop = 0;
-  });
-  dialog.querySelector('.maker-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => onOpen(false));
-  dialog.addEventListener('click', ({ target }) => {
-    const button = target.closest('.tile');
+  closet.addEventListener('click', ({ target }) => {
+    const button = target.closest('button');
     if (!button) return;
+    if (button.dataset.tab) {
+      tab = button.dataset.tab;
+      showCloset();
+      return;
+    }
     const { kind } = button.parentElement.dataset;
     const { name } = button.dataset;
     choose(here.find((unlock) => unlock.kind === kind && unlock.name === name) ?? { kind, name });
   });
   onLanguageChange(() => {
-    translate(dialog);
-    showCard();
-    showWindow();
+    showNext();
+    showCloset();
+    showBadges();
     showNews();
   });
 
   return {
     refresh,
     get level() { return state.level; },
+    /** Someone went to another place. */
+    look() {
+      showCloset();
+      showBadges();
+    },
     /** One of the secret achievements. It only counts once, and not during focus. */
     async moment(id) {
       if (busy || state.earned.has(id)) return;
       state.earned.set(id, now());
       await store.add('earned', { id, at: now() });
       tell({ badges: [id] });
-      showWindow();
+      showBadges();
     },
     /** During focus nothing here asks for attention. */
     setBusy(value) {
       if (busy === value) return;
       busy = value;
-      open.disabled = busy;
-      if (busy) {
-        fresh = null;
-        dialog.close();
-      }
+      if (busy) fresh = null;
+      showCloset();
       showNews();
     },
   };

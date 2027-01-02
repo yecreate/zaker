@@ -27,7 +27,7 @@ android {
         applicationId = "io.github.yecreate.zaker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "0.7.0"
     }
     signingConfigs {

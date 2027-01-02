@@ -1,48 +1,54 @@
 // Studying together: one room, one timer, one goal. Everything a friend wrote is shown as plain text.
 import { drawCat } from '../cat/rig.js';
+import { READY_MADE } from '../core/ready-made.js';
 import { shareCat } from '../core/cat-share.js';
 import { createSession } from '../core/session.js';
 import { DEFAULT_SETTINGS } from '../core/settings.js';
 import { MOST_GOAL, MOST_MEMBERS, MOST_MINUTES, readInvite, showInvite } from '../core/together.js';
+import { drawRoom } from './around.js';
+import { ICONS } from './art.js';
 import { nameInText, t } from './i18n.js';
 import { createSheet, make } from './sheet.js';
 import { clock } from './timer.js';
 
 const MINUTE = 60_000;
 const share = (id) => `
-  <p class="small" data-i18n="othersSee"></p>
-  <label class="check"><input type="checkbox" name="shareNow" ${id} checked><span data-i18n="shareNow"></span></label>
-  <label class="check"><input type="checkbox" name="shareWeek" ${id} checked><span data-i18n="shareWeek"></span></label>
-  <p class="small" data-i18n="neverSeen"></p>`;
+  <p class="quiet" data-i18n="othersSee"></p>
+  <label class="row"><span data-i18n="shareNow"></span><input type="checkbox" role="switch" name="shareNow" ${id} checked></label>
+  <label class="row"><span data-i18n="shareWeek"></span><input type="checkbox" role="switch" name="shareWeek" ${id} checked></label>
+  <p class="quiet" data-i18n="neverSeen"></p>`;
 const yourName = '<label><span data-i18n="yourName"></span><input type="text" name="me" maxlength="40" dir="auto" autocomplete="nickname" required></label>';
+const ROOM = '<div class="wall" data-slot="wall"></div>';
 const CONTENT = `
-  <section data-slot="out"><p data-i18n="needAccount"></p><button type="button" class="primary" data-do="account" data-i18n="openAccount"></button></section>
-  <nav class="tabs" data-slot="tabs"></nav>
+  <section data-slot="out"><div class="club">${ROOM}<ul data-slot="example" aria-hidden="true"></ul></div>
+    <div class="card invite-in"><h2 data-i18n="together"></h2><p data-i18n="needAccount"></p><button type="button" class="main" data-do="account" data-i18n="openAccount"></button></div></section>
   <section data-slot="start">
-    <p data-slot="why"></p>
-    <form data-do="join"><h3 data-i18n="joinTitle"></h3>
+    <div class="page-top"><div><h2 data-i18n="together"></h2><p class="quiet" data-slot="why"></p></div><button type="button" class="soft" data-do="stop" data-slot="stop" data-i18n="cancel"></button></div>
+    <form class="card" data-do="join"><h3 data-i18n="joinTitle"></h3>
       <label><span data-i18n="inviteCode"></span><input type="text" name="invite" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required></label>
-      ${yourName}${share('')}<button type="submit" class="primary" data-i18n="joinGroup"></button></form>
-    <form data-do="create"><h3 data-i18n="newGroup"></h3>
+      ${yourName}${share('')}<button type="submit" class="main" data-i18n="joinGroup"></button></form>
+    <form class="card" data-do="create"><h3 data-i18n="newGroup"></h3>
       <label><span data-i18n="groupName"></span><input type="text" name="group" maxlength="40" dir="auto" autocomplete="off" required></label>
-      ${yourName}${share('')}<button type="submit" data-i18n="createGroup"></button></form>
+      ${yourName}${share('')}<button type="submit" class="main" data-i18n="createGroup"></button></form>
   </section>
   <section data-slot="group">
-    <h3 class="group-name"><bdi data-slot="name"></bdi></h3>
-    <ul class="room" data-slot="room" data-i18n-label="room"></ul>
-    <div class="shared-timer"><p class="time num" data-slot="time" role="timer"></p><p data-slot="session"></p><button type="button" class="primary" data-slot="go" data-do="go"></button></div>
-    <h3 data-i18n="goalTitle"></h3>
-    <p data-slot="goalText"></p><progress data-slot="goal" data-i18n-label="goalTitle"></progress>
-    <form data-do="setGoal" data-slot="setGoal"><label><span data-i18n="goalHours"></span><input type="number" class="num" name="hours" min="0" max="${MOST_GOAL / 60}"></label><button type="submit" data-i18n="saveGoal"></button></form>
-    <h3 data-i18n="invite"></h3>
-    <div class="invite"><output class="num" data-slot="invite"></output><button type="button" data-do="copy" data-i18n="copyInvite"></button></div>
-    <details data-slot="more"><summary data-i18n="members"></summary><ul class="members" data-slot="members"></ul></details>
-    <details><summary data-i18n="youShare"></summary>${share('data-do="share"')}</details>
-    <div data-slot="leaving"><button type="button" data-do="askLeave" data-i18n="leaveGroup"></button></div>
-    <div class="asking" data-slot="sure"><p data-slot="sureText"></p><button type="button" class="danger" data-do="sure" data-slot="sureGo"></button><button type="button" data-do="keep" data-i18n="cancel"></button></div>
+    <div class="page-top"><h2><bdi data-slot="name"></bdi></h2><nav class="tabs" data-slot="tabs"></nav><button type="button" class="soft" data-do="tab" data-group="new" data-i18n="addGroup"></button></div>
+    <div class="club">${ROOM}<ul data-slot="room" data-i18n-label="room"></ul></div>
+    <div class="card join"><div><p class="clock num" data-slot="time" role="timer"></p><p class="quiet" data-slot="session"></p></div><button type="button" class="main" data-slot="go" data-do="go"></button></div>
+    <div class="card"><h3 data-i18n="goalTitle"></h3>
+      <p class="figure" data-slot="goalText"></p><div class="meter" role="progressbar" aria-valuemin="0" data-slot="goal" data-i18n-label="goalTitle"><b></b></div>
+      <form data-do="setGoal" data-slot="setGoal"><label><span data-i18n="goalHours"></span><input type="number" class="num" name="hours" min="0" max="${MOST_GOAL / 60}"></label><button type="submit" class="soft" data-i18n="saveGoal"></button></form></div>
+    <div class="card code"><h3 data-i18n="invite"></h3>
+      <output class="num" data-slot="invite"></output><button type="button" class="soft" data-do="copy">${ICONS.copy}<span data-i18n="copyInvite"></span></button></div>
+    <details class="card" data-slot="more"><summary data-i18n="members"></summary><ul class="members" data-slot="members"></ul></details>
+    <details class="card"><summary data-i18n="youShare"></summary>${share('data-do="share"')}</details>
+    <div class="leaving"><div data-slot="leaving"><button type="button" class="link danger" data-do="askLeave" data-i18n="leaveGroup"></button></div>
+      <div class="asking" data-slot="sure"><p data-slot="sureText"></p><button type="button" class="soft danger" data-do="sure" data-slot="sureGo"></button><button type="button" class="soft" data-do="keep" data-i18n="cancel"></button></div></div>
   </section>`;
+const EXAMPLE = [['tom', 'sitting'], ['calico', 'typing'], ['orange', 'sleeping']];
 
-export function createGroupsSheet({ connection, store, focus, openAccount }) {
+/** place is the empty place for friends. openAccount() is for who isn't signed in. */
+export function createGroupsPlace({ place, connection, store, focus, openAccount }) {
   let all = [];
   let chosen = null; // a group's ID, or 'new'
   let expected = null; // a group I just made or joined, until it arrives
@@ -66,10 +72,8 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
   const offsetOf = () => connection.offset();
 
   const actions = {
-    account() {
-      sheet.close();
-      openAccount();
-    },
+    account: () => openAccount(),
+    stop() { chosen = null; },
     tab({ dataset }) {
       chosen = dataset.group;
       asking = null;
@@ -150,6 +154,7 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
 
   function showRoom({ members }) {
     const room = sheet.part('room');
+    room.dataset.count = members.length;
     for (const old of [...room.children]) if (!members.some(({ uid }) => uid === old.dataset.member)) old.remove();
     for (const member of members) {
       let item = [...room.children].find(({ dataset }) => dataset.member === member.uid);
@@ -205,8 +210,9 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
       : `${t('goalDone', { done: hours(group.done), goal: hours(group.goal) })}${group.done >= group.goal ? ` ${t('goalReached')}` : ''}`;
     const bar = sheet.part('goal');
     bar.hidden = !group.goal;
-    bar.max = group.goal || 1;
-    bar.value = Math.min(group.done, bar.max);
+    bar.setAttribute('aria-valuemax', group.goal || 1);
+    bar.setAttribute('aria-valuenow', Math.min(group.done, group.goal || 1));
+    bar.firstElementChild.style.transform = `scaleX(${Math.min(1, group.done / (group.goal || 1)).toFixed(3)})`;
     const setGoal = sheet.part('setGoal');
     setGoal.hidden = !group.mine;
     if (document.activeElement !== setGoal.elements.hours) setGoal.elements.hours.value = Math.round(group.goal / 60);
@@ -217,8 +223,8 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
       if (member.owner) item.append(make('small', t('owner')));
       if (group.mine && !member.me) {
         item.append(
-          make('button', t('remove'), { type: 'button', 'data-do': 'askRemove', 'data-member': member.uid }),
-          make('button', t('block'), { type: 'button', 'data-do': 'askRemove', 'data-member': member.uid, 'data-block': true }),
+          make('button', t('remove'), { type: 'button', class: 'soft', 'data-do': 'askRemove', 'data-member': member.uid }),
+          make('button', t('block'), { type: 'button', class: 'link danger', 'data-do': 'askRemove', 'data-member': member.uid, 'data-block': true }),
         );
       }
       return item;
@@ -248,7 +254,7 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
       watching = api().watch(async (found) => {
         all = found;
         for (const { session } of found) if (session && await store.has('history', session.id)) done.add(session.id);
-        if (sheet.dialog.open) update();
+        if (sheet.shown) update();
       }, () => sheet.say('problemUnknown', {}, true));
       ticking = setInterval(showTimer, 1000);
     } else if (!inside && watching) {
@@ -263,9 +269,10 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
     sheet.part('out').hidden = inside;
     sheet.part('start').hidden = !inside || chosen !== 'new';
     sheet.part('group').hidden = !inside || chosen === 'new';
+    sheet.part('stop').hidden = !all.length;
     const tabs = sheet.part('tabs');
-    tabs.hidden = !inside || !all.length;
-    tabs.replaceChildren(...[...all.map(({ id, name }) => [id, name]), ['new', t('addGroup')]].map(([id, name]) => (
+    tabs.hidden = all.length < 2;
+    tabs.replaceChildren(...all.map(({ id, name }) => (
       make('button', name, { type: 'button', 'data-do': 'tab', 'data-group': id, 'aria-pressed': String(id === chosen), dir: 'auto' }))));
     sheet.part('why').textContent = t('groupWhy', { count: MOST_MEMBERS });
     const group = current();
@@ -274,7 +281,7 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
 
   const sheet = createSheet({
     name: 'groups',
-    title: 'together',
+    place,
     content: CONTENT,
     actions,
     update,
@@ -287,11 +294,18 @@ export function createGroupsSheet({ connection, store, focus, openAccount }) {
       stopWatching();
     },
   });
-  connection.onState(() => { if (sheet.dialog.open) update(); });
+  for (const wall of place.querySelectorAll('[data-slot="wall"]')) wall.append(drawRoom('study'));
+  for (const [look, pose] of EXAMPLE) {
+    const item = make('li');
+    item.append(make('div'));
+    item.firstChild.append(drawCat(pose, { look: READY_MADE[look] }));
+    sheet.part('example').append(item);
+  }
+  connection.onState(() => { if (sheet.shown) update(); });
   let before = null;
   focus.onChange(({ session }) => {
     if (before && before.id !== session?.id) done.add(before.id);
-    if (before?.id !== session?.id && sheet.dialog.open) showTimer();
+    if (before?.id !== session?.id && sheet.shown) showTimer();
     before = session;
   });
   return sheet;

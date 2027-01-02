@@ -1,6 +1,8 @@
-// The account dialog: signing in, devices, and leaving with or without the data.
+// The window for signing in, and the page with the devices and with leaving, with or without the data.
+import { drawCat } from '../cat/rig.js';
 import { shareCat } from '../core/cat-share.js';
 import { cleanName } from '../core/cat-config.js';
+import { DESK, GOOGLE } from './art.js';
 import { getLanguage, nameInText, t } from './i18n.js';
 import { createSheet, make } from './sheet.js';
 
@@ -8,65 +10,142 @@ const SHORTEST = 8;
 /** The name someone gave a device, or else what kind it is. */
 export const deviceTitle = ({ name, platform }) => cleanName(name) || t(`platform${{ linux: 'Linux', windows: 'Windows', android: 'Android' }[platform] ?? 'Web'}`);
 
-const CONTENT = `
+const SIGN_IN = `
   <section data-slot="out">
-    <p data-i18n="accountWhy"></p>
-    <p class="small" data-i18n="accountShort"></p>
-    <p data-website><a href="privacy.html" target="_blank" rel="noopener" data-i18n="accountPrivacy"></a></p>
-    <div data-slot="google"><button type="button" class="wide" data-do="google" data-i18n="withGoogle"></button><p class="or" data-i18n="orEmail"></p></div>
-    <form data-do="signIn">
-      <label><span data-i18n="email"></span><input type="email" name="email" autocomplete="email" dir="ltr" required maxlength="200"></label>
-      <label><span data-i18n="password"></span><input type="password" name="password" autocomplete="current-password" dir="ltr" maxlength="200"><small data-i18n="passwordHint"></small></label>
-      <div class="buttons"><button type="submit" class="primary" data-i18n="signIn"></button><button type="button" data-do="signUp" data-i18n="signUp"></button></div>
-      <button type="button" class="plain" data-do="forgot" data-i18n="forgot"></button>
+    <p class="quiet" data-slot="text"></p>
+    <div data-slot="google"><button type="button" class="google" data-do="google">${GOOGLE}<span data-i18n="withGoogle"></span></button><p class="or"><span data-i18n="or"></span></p></div>
+    <form data-do="enter">
+      <label><span data-i18n="email"></span><input type="email" name="email" autocomplete="email" dir="ltr" placeholder="name@example.com" required maxlength="200"></label>
+      <div class="field"><div class="split"><label for="sign-in-password" data-i18n="password"></label><button type="button" class="link" data-do="forgot" data-slot="forgot" data-i18n="forgot"></button></div>
+        <input type="password" id="sign-in-password" name="password" autocomplete="current-password" dir="ltr" maxlength="200"><small data-slot="hint" data-i18n="passwordHint"></small></div>
+      <button type="submit" class="main" data-slot="enter"></button>
     </form>
+    <p class="swap"><span data-slot="ask"></span> <button type="button" class="link" data-do="swap" data-slot="swap"></button></p>
+    <p class="foot" data-website><a href="privacy.html" target="_blank" rel="noopener" data-i18n="accountPrivacy"></a></p>
+    <p class="foot" data-app data-i18n="accountShort"></p>
   </section>
   <section data-slot="other">
-    <h3 data-i18n="otherTitle"></h3><p data-slot="otherText"></p>
+    <p data-slot="otherText"></p>
     <div class="buttons"><button type="button" class="danger" data-do="replace" data-i18n="otherGo"></button><button type="button" data-do="signOut" data-i18n="cancel"></button></div>
-  </section>
+  </section>`;
+const PICTURE = `<div class="picture">${DESK}<i class="picture-cat"></i></div>`;
+const PAGE = `
+  <section data-slot="out"><p data-i18n="signedOutText"></p><button type="button" class="main" data-do="open" data-i18n="signIn"></button></section>
   <section data-slot="in">
-    <p data-slot="who"></p>
-    <div class="box" data-slot="confirm"><p data-i18n="confirmEmail"></p><button type="button" data-do="confirmEmail" data-i18n="sendAgain"></button></div>
+    <div class="whoami"><span class="face mid"></span><div><strong data-i18n="accountOf"></strong><small><bdi dir="ltr" data-slot="who"></bdi></small></div></div>
+    <div class="box" data-slot="confirm"><p data-i18n="confirmEmail"></p><button type="button" class="soft" data-do="confirmEmail" data-i18n="sendAgain"></button></div>
     <div class="box" data-slot="moved"><p data-i18n="catMoved"></p><input readonly dir="ltr" data-slot="movedCode" data-i18n-label="catMoved"></div>
-    <h3 data-i18n="devices"></h3><ul class="devices" data-slot="devices"></ul>
-    <h3 data-i18n="yourData"></h3>
+    <h4 data-i18n="devices"></h4><ul class="devices" data-slot="devices"></ul>
+    <h4 data-i18n="yourData"></h4>
+    <p class="quiet" data-i18n="accountShort"></p>
     <p data-website><a href="privacy.html" target="_blank" rel="noopener" data-i18n="accountPrivacy"></a></p>
-    <p class="small" data-app data-i18n="exportInApps"></p>
-    <div class="buttons"><button type="button" data-do="exportData" data-website data-i18n="exportData"></button><button type="button" data-do="signOut" data-i18n="signOut"></button></div>
+    <p class="quiet" data-app data-i18n="exportInApps"></p>
+    <div class="buttons"><button type="button" class="soft" data-do="exportData" data-website data-i18n="exportData"></button><button type="button" class="soft" data-do="signOut" data-i18n="signOut"></button></div>
     <details data-slot="delete"><summary data-i18n="deleteAccount"></summary><p data-i18n="deleteText"></p>
       <form data-do="deleteAccount"><label data-slot="deletePassword"><span data-i18n="deletePassword"></span><input type="password" name="password" autocomplete="current-password" dir="ltr" maxlength="200"></label>
-      <button type="submit" class="danger" data-i18n="deleteGo"></button></form></details>
+      <button type="submit" class="soft danger" data-i18n="deleteGo"></button></form></details>
   </section>`;
 
-export function createAccount({ connection, config, website, focusing, goToGoogle }) {
+/**
+ * The window for signing in. Who has no account yet can switch to making one, in the same window.
+ * cat() is the cat in the picture, onIn(isNew) hears that someone is in.
+ */
+export function createSignIn({ connection, config, website, goToGoogle, cat, onIn }) {
+  let isNew = false;
+  let inside = true; // whether someone was signed in when it was last looked at
+  const form = () => sheet.find('form');
+  const clear = () => { form().elements.password.value = ''; };
+
+  const actions = {
+    google: () => goToGoogle(),
+    async enter() {
+      const { email, password } = form().elements;
+      if (isNew && password.value.length < SHORTEST) return ['problemWeak', {}, true];
+      await (isNew ? connection.signUp : connection.signIn)(email.value.trim(), password.value);
+      clear();
+      return undefined;
+    },
+    async forgot() {
+      await connection.resetPassword(form().elements.email.value.trim());
+      return ['forgotSent'];
+    },
+    swap() {
+      isNew = !isNew;
+      clear();
+    },
+    replace: () => connection.replace(),
+    signOut: () => connection.signOut(),
+  };
+
+  /** He is polite: while a password is typed, he turns around. */
+  function draw() {
+    const pose = document.activeElement === form().elements.password ? 'away' : 'sitting';
+    const svg = drawCat(pose, { look: cat() });
+    const time = svg.querySelector('[data-part="time"]');
+    if (time) time.textContent = '25:00';
+    sheet.find('.picture-cat').replaceChildren(svg);
+  }
+
+  function update() {
+    const { step, user } = connection.state();
+    if (step === 'in') {
+      if (!inside) {
+        inside = true;
+        const made = isNew;
+        sheet.close();
+        onIn(made);
+      }
+      return;
+    }
+    inside = false;
+    const other = step === 'other';
+    sheet.title(other ? 'otherTitle' : isNew ? 'makeAccount' : 'hello');
+    sheet.part('out').hidden = other;
+    sheet.part('other').hidden = !other;
+    if (other) sheet.part('otherText').textContent = t('otherText', { email: nameInText(user.email) });
+    sheet.part('google').hidden = !config.google;
+    const text = (name, key) => { sheet.part(name).textContent = t(key); };
+    text('text', isNew ? 'makeAccountText' : 'helloText');
+    text('enter', isNew ? 'signUp' : 'signIn');
+    text('ask', isNew ? 'haveAccount' : 'newHere');
+    text('swap', isNew ? 'signIn' : 'makeAccount');
+    sheet.part('forgot').hidden = isNew;
+    sheet.part('hint').hidden = !isNew;
+    form().elements.password.autocomplete = isNew ? 'new-password' : 'current-password';
+  }
+
+  const sheet = createSheet({
+    name: 'signin',
+    title: 'hello',
+    aside: PICTURE,
+    content: SIGN_IN,
+    actions,
+    update,
+    onOpen() {
+      isNew = false;
+      inside = connection.state().step === 'in';
+      draw();
+    },
+    onClose() {
+      clear();
+      if (connection.state().news?.gone) connection.forgetNews();
+      if (connection.state().step === 'other') connection.signOut().catch(() => {}); // no answer is a no
+    },
+  });
+  for (const part of sheet.dialog.querySelectorAll(website ? '[data-app]' : '[data-website]')) part.remove();
+  for (const name of ['focus', 'blur']) form().elements.password.addEventListener(name, () => setTimeout(draw));
+  connection.onState(() => { if (sheet.dialog.open) update(); });
+  return sheet;
+}
+
+/** The page about the account, in place. signIn() opens the window above. */
+export function createAccount({ place, connection, website, focusing, signIn }) {
   let devices = new Map();
   let leave = null;
   let asking = null; // the device that may be removed
 
-  const entry = () => {
-    const form = sheet.find('form[data-do="signIn"]');
-    return { email: form.elements.email.value.trim(), password: form.elements.password.value };
-  };
-  const clearPasswords = () => { for (const input of sheet.dialog.querySelectorAll('[type="password"]')) input.value = ''; };
-  const signing = async (work) => {
-    await work();
-    clearPasswords();
-  };
-
   const actions = {
-    google: () => goToGoogle(),
-    signIn: () => signing(() => connection.signIn(entry().email, entry().password)),
-    signUp() {
-      const { email, password } = entry();
-      if (password.length < SHORTEST) return ['problemWeak', {}, true];
-      return signing(() => connection.signUp(email, password));
-    },
-    async forgot() {
-      await connection.resetPassword(entry().email);
-      return ['forgotSent'];
-    },
-    replace: () => connection.replace(),
+    open: () => signIn(),
     signOut: () => connection.signOut(),
     async confirmEmail() {
       await connection.confirmEmail();
@@ -91,7 +170,7 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
     },
     async deleteAccount({ elements }) {
       const result = await connection.deleteAccount(elements.password.value);
-      clearPasswords();
+      elements.password.value = '';
       return result === 'again' ? ['deleteAgain', {}, true] : ['deleted'];
     },
   };
@@ -106,11 +185,11 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
       const item = make('li');
       const input = make('input', '', { type: 'text', maxlength: 40, dir: 'auto', 'data-do': 'rename', 'data-device': id, 'aria-label': t('deviceName') });
       input.value = deviceTitle({ name, platform });
-      const check = make('label', '', { class: 'check' });
+      const check = make('label', '', { class: 'joins' });
       const busy = id === mine && focusing();
-      const box = make('input', '', { type: 'checkbox', 'data-do': 'joins', 'data-device': id, disabled: busy });
+      const box = make('input', '', { type: 'checkbox', role: 'switch', 'data-do': 'joins', 'data-device': id, disabled: busy });
       box.checked = joins === true;
-      check.append(box, make('span', t('joins')));
+      check.append(make('span', t('joins')), box);
       const where = id === mine ? t('thisDevice') : t('lastSeen', { date: Number.isFinite(seen) ? date.format(seen) : '' });
       item.append(input, make('small', busy ? `${where}. ${t('joinsLater')}` : where), check);
       if (id !== mine && asking !== id) item.append(make('button', t('removeDevice'), { type: 'button', 'data-do': 'askRemove', 'data-device': id }));
@@ -129,10 +208,7 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
 
   function update() {
     const { step, user, news } = connection.state();
-    sheet.part('google').hidden = !config.google;
-    for (const name of ['out', 'other', 'in']) sheet.part(name).hidden = name !== (step === 'busy' ? 'out' : step);
-    if (news?.gone) sheet.say(news.gone === 'deleted' ? 'goneDeleted' : 'goneRemoved', {}, true);
-    if (step === 'other') sheet.part('otherText').textContent = t('otherText', { email: nameInText(user.email) });
+    for (const name of ['out', 'in']) sheet.part(name).hidden = (name === 'in') !== (step === 'in');
     if (step !== 'in') {
       leave?.();
       leave = null;
@@ -140,7 +216,7 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
       return;
     }
     leave ??= connection.watchDevices((all) => { devices = all; showDevices(); });
-    sheet.part('who').textContent = t('signedInAs', { email: nameInText(user.email) });
+    sheet.part('who').textContent = user.email;
     sheet.part('confirm').hidden = user.verified;
     sheet.part('moved').hidden = !news?.cat;
     if (news?.cat) sheet.part('movedCode').value = shareCat(news.cat);
@@ -150,21 +226,20 @@ export function createAccount({ connection, config, website, focusing, goToGoogl
 
   const sheet = createSheet({
     name: 'account',
-    title: 'account',
-    content: CONTENT,
+    place,
+    content: PAGE,
     actions,
     update,
     onClose() {
       leave?.();
       leave = null;
       asking = null;
-      clearPasswords();
+      sheet.find('[data-slot="deletePassword"] input').value = '';
       sheet.part('delete').open = false;
       if (connection.state().news) connection.forgetNews();
-      if (connection.state().step === 'other') connection.signOut().catch(() => {}); // no answer is a no
     },
   });
   for (const part of sheet.dialog.querySelectorAll(website ? '[data-app]' : '[data-website]')) part.remove();
-  connection.onState(() => { if (sheet.dialog.open) update(); });
+  connection.onState(() => { if (sheet.shown) update(); });
   return sheet;
 }

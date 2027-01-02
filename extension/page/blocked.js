@@ -1,6 +1,7 @@
 // What a tab shows instead of a website that was put away. The browser itself remembers which page
 // that was, so this page only goes back.
 import { onLanguageChange, t } from '../../web/js/ui/i18n.js';
+import { drawWindow } from '../../web/js/ui/art.js';
 import { listen } from '../../web/js/ui/input.js';
 import { clock } from '../../web/js/ui/timer.js';
 import { createTom } from '../../web/js/ui/tom.js';
@@ -13,7 +14,9 @@ const head = document.querySelector('.pet');
 const tom = createTom({
   place: document.querySelector('.tom'), head, look: now.cat, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
 });
-listen({ tom, area: document.querySelector('.scene'), head });
+listen({ tom, area: document.querySelector('main'), head });
+
+document.querySelector('.wall').innerHTML = drawWindow();
 
 const left = () => (now.session?.kind === 'focus' ? Math.max(0, now.session.endsAt - Date.now()) : 0);
 function show() {
@@ -25,6 +28,7 @@ function show() {
   text('allow', now.allowsLeft > 0 ? t('allow', { count: now.allowsLeft }) : t('allowNone'));
   part('allow').disabled = now.allowsLeft <= 0;
   for (const name of ['back', 'allow', 'emergency']) part(name).hidden = !focusing;
+  document.body.classList.toggle('dim', focusing);
   part('again').hidden = focusing || history.length < 2;
   tom.setSession(focusing);
   tom.setTime(clock(left()));

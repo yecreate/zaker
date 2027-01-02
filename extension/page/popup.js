@@ -17,7 +17,15 @@ dress(now);
 
 /* ---------- On its own ---------- */
 
-const timer = createTimer({ root: part('own'), focus, store, onState() {} });
+const timer = createTimer({
+  root: part('own').querySelector('.timer'),
+  numbers: document.querySelector('.numbers'),
+  demo: document.querySelector('.demo'),
+  focus,
+  store,
+  onState() {},
+  onOwn() { document.querySelector('.own').open = true; },
+});
 
 /* ---------- Together with Zaker ---------- */
 
@@ -81,6 +89,10 @@ const together = () => now.app && !focus.state().session;
 function show() {
   part('own').hidden = together();
   part('together').hidden = !together();
+  // It goes dark like everywhere else, once the minutes run.
+  const { session } = together() ? now : focus.state();
+  document.body.classList.toggle('dim', session?.kind === 'focus' && Date.now() < session.endsAt);
+  document.querySelector('.own').hidden = Boolean(session);
   part('link').textContent = t(together() ? 'withApp' : 'alone');
   if (together()) showApp();
 }

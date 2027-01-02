@@ -1,6 +1,8 @@
 // What can be around him as a reward: a room behind him and a thing beside him.
 // Plain pictures in soft colours, so he stays the one you look at.
 
+import { drawWindow } from './art.js';
+
 const times = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
 const rect = (x, y, width, height, fill, more = '') => `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}" ${more}/>`;
 const BOOKS = ['#8a5a3c', '#55621f', '#3f8790', '#c98f5a', '#b5716a', '#4d6fa8', '#e0b04c'];
@@ -71,25 +73,27 @@ const picture = (viewBox, content, fit) => {
 export const drawRoom = (name, small = false) => picture(small ? '150 0 240 240' : '0 0 820 240', ROOMS[name], 'xMidYMax slice');
 export const drawProp = (name) => picture('0 0 80 90', PROPS[name], 'xMidYMax meet');
 
-/** Puts them on the page: scene is where the room goes, edge the window he sits on. */
-export function createAround({ scene, edge }) {
-  const room = document.createElement('div');
+/** Puts them on the page: wall is what is behind him, and the prop goes beside him in his seat. */
+export function createAround({ wall, seat }) {
   const prop = document.createElement('div');
-  room.className = 'room';
   prop.className = 'prop';
-  scene.prepend(room);
-  edge.prepend(prop);
+  seat.append(prop);
   const shown = {};
-  const show = (kind, place, name, draw) => {
+  const show = (kind, name, draw) => {
     if (shown[kind] === name) return;
     shown[kind] = name;
-    place.hidden = name === 'none';
-    place.replaceChildren(...(name === 'none' ? [] : [draw(name)]));
+    draw(name);
   };
   return {
     show(rewards) {
-      show('room', room, rewards.room, drawRoom);
-      show('prop', prop, rewards.prop, drawProp);
+      show('room', rewards.room, (name) => {
+        if (name === 'none') wall.innerHTML = drawWindow();
+        else wall.replaceChildren(drawRoom(name));
+      });
+      show('prop', rewards.prop, (name) => {
+        prop.hidden = name === 'none';
+        prop.replaceChildren(...(name === 'none' ? [] : [drawProp(name)]));
+      });
     },
   };
 }

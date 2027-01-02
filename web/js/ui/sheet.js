@@ -1,20 +1,26 @@
-// A dialog with a title, a close button and short messages, used by accounts and groups.
+// A dialog with a title, a close button and short messages, used by accounts, groups and files.
+// With a place, the same thing is a part of the page.
+import { ICONS } from './art.js';
 import { onLanguageChange, t, translate } from './i18n.js';
-
-const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg>';
 
 /**
  * content is the page's own markup, never anything a person wrote. actions maps
- * data-do names to what buttons and forms do. Problems are shown, not thrown.
+ * data-do names to what buttons and forms do. Problems are shown, not thrown. aside is a picture
+ * beside the dialog's content.
  */
-export function createSheet({ name, title, content, actions, onOpen = () => {}, onClose = () => {}, update }) {
-  const dialog = document.createElement('dialog');
-  dialog.className = `sheet ${name}`;
-  dialog.setAttribute('aria-labelledby', `${name}-title`);
-  dialog.innerHTML = `<header><h2 id="${name}-title" data-i18n="${title}"></h2>
-    <button type="button" class="sheet-close" data-do="close" data-i18n-label="close">${CLOSE}</button></header>
-    <div class="sheet-body" tabindex="-1">${content}</div><p class="sheet-note" role="status"></p>`;
-  document.body.append(dialog);
+export function createSheet({ name, title, content, aside = '', place, actions, onOpen = () => {}, onClose = () => {}, update }) {
+  const dialog = place ?? document.createElement('dialog');
+  let shown = false; // for a place, which can't say it by itself
+  const body = `<div class="sheet-body" tabindex="-1">${content}</div><p class="sheet-note" role="status"></p>`;
+  if (place) place.insertAdjacentHTML('beforeend', body);
+  else {
+    dialog.className = `sheet ${name}`;
+    dialog.setAttribute('aria-labelledby', `${name}-title`);
+    dialog.innerHTML = `${aside}<header><h2 id="${name}-title" data-i18n="${title}"></h2>
+      <button type="button" class="sheet-close" data-do="close" data-i18n-label="close">${ICONS.close}</button></header>${body}`;
+    document.body.append(dialog);
+  }
+  const isOpen = () => (place ? shown : dialog.open);
   const note = dialog.querySelector('.sheet-note');
   let busy = false;
   let message = null; // [key, values, bad], so it can change language
@@ -26,9 +32,16 @@ export function createSheet({ name, title, content, actions, onOpen = () => {}, 
   };
   const problemKey = (error) => `problem${String(error?.problem ?? 'unknown').split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join('')}`;
 
+  function close() {
+    if (!place) dialog.close(); // and the event does the rest
+    else if (shown) {
+      shown = false;
+      onClose();
+    }
+  }
   async function act(target, event) {
     const { do: what } = target.dataset;
-    if (what === 'close') return dialog.close();
+    if (what === 'close') return close();
     if (busy || !actions[what]) return undefined;
     busy = true;
     dialog.setAttribute('aria-busy', 'true');
@@ -42,7 +55,7 @@ export function createSheet({ name, title, content, actions, onOpen = () => {}, 
     } finally {
       busy = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.open) update();
+      if (isOpen()) update();
     }
     return undefined;
   }
@@ -55,10 +68,10 @@ export function createSheet({ name, title, content, actions, onOpen = () => {}, 
     event.preventDefault();
     act(event.target, event);
   });
-  dialog.addEventListener('close', onClose);
+  if (!place) dialog.addEventListener('close', onClose);
   onLanguageChange(() => {
     if (message) say(...message);
-    if (dialog.open) update();
+    if (isOpen()) update();
   });
 
   return {
@@ -67,14 +80,22 @@ export function createSheet({ name, title, content, actions, onOpen = () => {}, 
     find: (selector) => dialog.querySelector(selector),
     part: (slot) => dialog.querySelector(`[data-slot="${slot}"]`),
     open() {
-      if (dialog.open) return;
+      if (isOpen()) return;
       say();
       translate(dialog);
-      dialog.showModal();
+      if (place) shown = true;
+      else dialog.showModal();
       onOpen();
       update();
     },
-    close: () => dialog.close(),
+    close,
+    get shown() { return isOpen(); },
+    /** Another title, for a dialog with two faces. */
+    title(key) {
+      const heading = dialog.querySelector('h2');
+      heading.dataset.i18n = key;
+      heading.textContent = t(key);
+    },
   };
 }
 

@@ -6,10 +6,11 @@ const STEPS = ['overlay', 'usage', 'notifications', 'battery'];
 const ON_XIAOMI = ['background', 'autostart', 'lock'];
 const MAY_BE_GREY = ['overlay', 'usage'];
 
-export function createPhone({ invoke }) {
+export function createPhone({ invoke, openSetup, onChange }) {
   const find = (selector) => document.querySelector(selector);
   const part = (name) => find(`[data-phone="${name}"]`);
   let phone;
+  let ready = true;
 
   const byHand = (name) => name === 'lock' || phone.permissions[name] === null;
   const isDone = (name) => (byHand(name) ? phone.done.includes(name) : phone.permissions[name] === true);
@@ -17,6 +18,7 @@ export function createPhone({ invoke }) {
   function button(text, action) {
     const element = document.createElement('button');
     element.type = 'button';
+    element.className = 'soft';
     element.textContent = text;
     element.addEventListener('click', action);
     return element;
@@ -29,7 +31,7 @@ export function createPhone({ invoke }) {
     const title = document.createElement('strong');
     title.textContent = t(name);
     const why = document.createElement('p');
-    why.className = 'note';
+    why.className = 'quiet';
     why.textContent = t(`${name}Why`);
     const buttons = document.createElement('div');
     buttons.className = 'buttons';
@@ -49,10 +51,11 @@ export function createPhone({ invoke }) {
     if (!phone) return;
     const steps = [...STEPS, ...(phone.xiaomi ? ON_XIAOMI : [])];
     const open = steps.filter((name) => !isDone(name));
-    find('.setup-phone').hidden = open.length === 0;
     part('steps').replaceChildren(...[...open, ...steps.filter(isDone)].map(step));
     part('hiddenSwitch').hidden = !phone.hidesSwitches || !open.some((name) => MAY_BE_GREY.includes(name));
     part('cantBlock').hidden = !open.some((name) => MAY_BE_GREY.includes(name));
+    ready = open.length === 0;
+    onChange();
     find('[data-setting="always"]').checked = phone.always;
     for (const radio of document.querySelectorAll('[name="size"]')) radio.checked = Number(radio.value) === phone.size;
   }
@@ -68,5 +71,6 @@ export function createPhone({ invoke }) {
     radio.addEventListener('change', () => invoke('size', { size: Number(radio.value) }));
   }
   onLanguageChange(show);
-  return { load };
+  part('finish').addEventListener('click', openSetup);
+  return { load, get ready() { return ready; } };
 }

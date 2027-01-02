@@ -3,16 +3,15 @@ import { LONGEST, sendReport } from '../cloud/report.js';
 import { withoutNames } from '../core/problems.js';
 import { onLanguageChange, t, translate } from './i18n.js';
 
-const CONTENT = `<summary data-i18n="reportTitle"></summary>
-  <p class="note" data-i18n="reportWhy"></p>
+const CONTENT = `<p class="quiet" data-i18n="reportWhy"></p>
   <label><span data-i18n="reportWhat"></span>
     <textarea rows="3" dir="auto" maxlength="${LONGEST.what}" autocomplete="off" data-i18n-placeholder="reportHint"></textarea></label>
-  <p class="note" data-i18n="reportShown"></p>
+  <p class="quiet" data-i18n="reportShown"></p>
   <pre dir="ltr" tabindex="0" data-i18n-label="reportShown"></pre>
-  <div class="buttons"><button type="button" data-report="send" data-i18n="reportSend"></button>
-    <button type="button" data-report="instagram" data-i18n="reportInstagram"></button>
-    <button type="button" data-report="copy" data-i18n="copyReport"></button></div>
-  <p class="note" role="status"></p>`;
+  <div class="buttons"><button type="button" class="main" data-report="send" data-i18n="reportSend"></button>
+    <button type="button" class="soft" data-report="instagram" data-i18n="reportInstagram"></button>
+    <button type="button" class="soft" data-report="copy" data-i18n="copyReport"></button></div>
+  <p class="quiet" role="status"></p>`;
 
 /** Who answers. The apps open the same address by themselves, and can't be asked for another one. */
 const PAGE = 'https://www.instagram.com/yousseffnoby/';
@@ -50,7 +49,7 @@ export function createReport({
   place, config, store, platform, more = async () => '', copy = (text) => navigator.clipboard.writeText(text), send = sendReport,
   openPage = () => globalThis.open(PAGE, '_blank', 'noopener'),
 }) {
-  const root = document.createElement('details');
+  const root = document.createElement('div');
   root.className = 'report';
   root.innerHTML = CONTENT;
   place.append(root);
@@ -71,12 +70,6 @@ export function createReport({
     shown.textContent = withoutNames(parts.filter(Boolean).join('\n')).slice(0, LONGEST.details);
   }
 
-  root.addEventListener('toggle', () => {
-    if (!root.open) return;
-    say(null);
-    button('send').disabled = false;
-    look();
-  });
   what.addEventListener('input', () => { button('send').disabled = false; });
   button('send').addEventListener('click', async () => {
     button('send').disabled = true; // until something new is written, so one problem is one report
@@ -119,4 +112,12 @@ export function createReport({
     if (message) say(message, said.classList.contains('refused'));
   });
   translate(root);
+  return {
+    /** Someone opened it, so it shows how things are now. */
+    open() {
+      say(null);
+      button('send').disabled = false;
+      return look();
+    },
+  };
 }

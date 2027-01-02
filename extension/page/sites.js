@@ -1,6 +1,7 @@
 // Choosing which websites are closed. During a session it can only get stricter.
 import { canChangeRules } from '../../web/js/core/blocker.js';
 import { getLanguage, onLanguageChange, t } from '../../web/js/ui/i18n.js';
+import { drawWindow } from '../../web/js/ui/art.js';
 import { listen } from '../../web/js/ui/input.js';
 import { createTom } from '../../web/js/ui/tom.js';
 import { nameOf, READY, STARTING_RULES, typedRule } from '../js/addresses.js';
@@ -18,21 +19,24 @@ const head = document.querySelector('.pet');
 const tom = createTom({
   place: document.querySelector('.tom'), head, look: now.cat, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)'),
 });
-listen({ tom, area: document.querySelector('.scene'), head });
+listen({ tom, area: document.querySelector('main'), head });
+
+document.querySelector('.wall').innerHTML = drawWindow();
 
 /* ---------- The list ---------- */
 
 function row(name, items) {
   const label = document.createElement('label');
-  label.className = 'check';
+  label.className = 'row';
   const box = document.createElement('input');
   box.type = 'checkbox';
+  box.setAttribute('role', 'switch');
   const chosen = rules[LISTS[rules.mode]];
   box.checked = items.every((item) => chosen.includes(item));
   const words = document.createElement('span');
   words.textContent = name;
   words.dir = 'ltr';
-  label.append(box, words);
+  label.append(words, box);
   box.addEventListener('change', () => choose(items, box.checked));
   return label;
 }
@@ -101,7 +105,7 @@ async function update() {
   const before = JSON.stringify(now.cat);
   now = await situation();
   // Zaker on this computer has the last word about the language, so there it can't be chosen here.
-  document.querySelector('.lang-toggle').hidden = now.app;
+  document.querySelector('.language').hidden = now.app;
   rules = await store.get('rules') ?? STARTING_RULES;
   if (note === 'onlyStricter' && now.session?.kind !== 'focus') note = 'addHint';
   dress(now);

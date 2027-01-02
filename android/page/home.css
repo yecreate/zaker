@@ -1,26 +1,12 @@
-/* Zaker's own screen on a phone or a tablet. Most of it is the same as in the desktop app. */
+/* Zaker's own screen on a phone or a tablet. Most of it is the same as on the website. */
 body { -webkit-tap-highlight-color: transparent; }
-.stage.home { --tom: 200px; --tom-width: 214px; align-self: start; }
-.home .main { grid-area: timer; }
-.home .timer { grid-area: auto; }
 
-/* He sits on top of the timer. */
-.home .scene { position: relative; display: block; min-height: 0; height: calc(var(--tom) - 15px); }
-.home .tom { left: 50%; right: auto; bottom: -15px; margin: 0; margin-left: calc(var(--tom-width) / -2); z-index: 1; }
-
-.setup-phone h2 { font-size: 1.125rem; font-weight: 650; }
-.setup-phone ol { display: grid; gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+.setup-phone ol { display: grid; gap: 14px; }
 .setup-phone li { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
-.setup-phone .done .note { display: none; }
+.setup-phone .done .quiet { display: none; }
 .setup-phone .done { grid-template-columns: 1fr auto; align-items: center; color: var(--ink-soft); }
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.hidden-switch { display: grid; gap: 8px; justify-items: start; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-
-.cant-block { padding: 10px 12px; border: 1px solid #c98b85; border-radius: 9px; color: #8c2f28; }
-.sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.sizes > span { flex-basis: 100%; }
-.sizes label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-
-/* Everything that can be tapped is large enough for a thumb. */
-.home .check { min-height: 44px; }
-.home summary { min-height: 44px; align-content: center; }
+.hidden-switch { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.cant-block { display: grid; gap: 10px; background: #fbe9e5; color: #8c2f28; }
+.cant-block .soft { background: var(--surface); color: var(--ink); }
+.dim .cant-block { background: #57302b; color: #f6d5ce; }
+.sizes { display: grid; gap: 8px; }

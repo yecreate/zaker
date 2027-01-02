@@ -54,7 +54,7 @@ test('unknown keys fail loudly', () => {
 });
 
 test('the streak has a sentence for every number', () => {
-  for (const count of [0, 1, 2, 3, 11, 100]) assert.match(plural('streak', count), count ? new RegExp(`\\b${count}\\b`) : /streak/i);
+  for (const count of [0, 1, 2, 3, 11, 100]) assert.match(plural('dayCount', count), count ? new RegExp(`\\b${count}\\b`) : /day/i);
 });
 
 test('accounts and groups have all their texts, in both languages', () => {

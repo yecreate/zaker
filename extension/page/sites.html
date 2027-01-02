@@ -7,42 +7,43 @@
   <link rel="icon" href="../../icons/32.png">
   <link rel="stylesheet" href="../../web/css/base.css">
   <link rel="stylesheet" href="../../web/css/cat.css">
-  <link rel="stylesheet" href="../../web/css/desktop.css">
+  <link rel="stylesheet" href="../../web/css/look.css">
   <link rel="stylesheet" href="extension.css">
   <script type="module" src="sites.js"></script>
 </head>
-<body>
-  <header class="topbar">
+<body class="choose">
+  <header class="top">
     <h1 class="wordmark"><span lang="en" dir="ltr">Zaker</span> <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span></h1>
-    <div class="lang-toggle" role="group" data-i18n-label="language" dir="ltr">
+    <div class="tabs fit language" role="group" data-i18n-label="language" dir="ltr">
       <button type="button" data-lang="en" lang="en">EN</button>
       <button type="button" data-lang="ar" lang="ar">عربي</button>
     </div>
   </header>
-  <main class="stage choose">
-    <section class="scene panel card">
-      <div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div>
+  <main>
+    <div class="wall"></div>
+    <section class="card panel">
+      <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div></div>
       <h2 data-i18n="sitesTitle"></h2>
-      <div class="access" data-part="access" hidden>
+      <div class="card access" data-part="access" hidden>
         <p data-i18n="needAccess"></p>
-        <button type="button" class="primary" data-part="giveAccess" data-i18n="giveAccess"></button>
+        <button type="button" class="soft" data-part="giveAccess" data-i18n="giveAccess"></button>
       </div>
-      <div class="modes" role="radiogroup" data-i18n-label="sitesTitle">
+      <div class="tabs" role="radiogroup" data-i18n-label="sitesTitle">
         <label><input type="radio" name="mode" value="default"><span data-i18n="modeDefault"></span></label>
         <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict"></span></label>
       </div>
-      <p data-part="title"></p>
-      <div class="checks" data-part="list"></div>
       <form class="add">
         <label for="add" data-i18n="addSite"></label>
         <div>
           <input id="add" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-describedby="add-note">
-          <button type="submit" data-i18n="add"></button>
+          <button type="submit" class="soft" data-i18n="add"></button>
         </div>
-        <p class="note" id="add-note" data-part="note" role="status"></p>
+        <p class="quiet" id="add-note" data-part="note" role="status"></p>
       </form>
-      <p class="note" data-i18n="sitesPrivate"></p>
-      <p class="note" data-i18n="sitesPrivateWindows"></p>
+      <h3 data-part="title"></h3>
+      <div class="checks" data-part="list"></div>
+      <p class="quiet" data-i18n="sitesPrivate"></p>
+      <p class="quiet" data-i18n="sitesPrivateWindows"></p>
     </section>
   </main>
   <footer class="brand"><small data-i18n="brand"></small></footer>
