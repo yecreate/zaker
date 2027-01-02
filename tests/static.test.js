@@ -22,10 +22,12 @@ const previewTags = [
   `<meta property="og:url" content="${site}">`,
   `<meta property="og:image" content="${site}${banner}">`,
 ];
+// Where a visitor can go from the website. The page itself loads nothing from there.
+const links = ['/releases', ''].map((path) => `<a href="https://github.com/yecreate/zaker${path}"`);
 // The three Google services that accounts need, and Google's own page for signing in.
 const services = ['identitytoolkit', 'securetoken', 'firestore'].map((name) => `https://${name}.googleapis.com`);
 const allowed = {
-  'index.html': [...previewTags, `connect-src ${services.join(' ')};`],
+  'index.html': [...previewTags, ...links, `connect-src ${services.join(' ')};`],
   [join('js', 'cloud', 'report.js')]: ["'https://firestore.googleapis.com'", '`http://${config.emulator'],
   [join('js', 'ui', 'report.js')]: ["'https://www.instagram.com/yousseffnoby/'"],
   [join('js', 'ui', 'cloud.js')]: [`'${site}'`],

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/sheet.css">
   <link rel="stylesheet" href="css/write.css">
   <link rel="stylesheet" href="css/maker.css">
+  <link rel="stylesheet" href="css/about.css">
   <script src="js/early.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -45,6 +46,7 @@
       <div class="stack">
         <section class="card timer" data-state="idle" aria-labelledby="timer-title"></section>
         <section class="card today" data-card="today"></section>
+        <a class="card hello" href="#about"><strong data-i18n="whatTitle"></strong><span data-i18n="whatText"></span></a>
       </div>
       <div class="desk">
         <section class="notes" data-i18n-label="notes" aria-label="Notes">
@@ -61,6 +63,28 @@
       <!-- His seat and the windows he closes. They are on the notes, or on the timer where there is less room. -->
       <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet" aria-label="Pet Tom"></button></div></div>
       <div class="windows"></div>
+    </section>
+
+    <!-- For visitors, under the timer. It leaves during focus and in the other places. -->
+    <section class="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title" data-i18n="aboutTitle"></h2>
+      <p data-i18n="aboutText"></p>
+      <ul class="about-points">
+        <li class="card"><h3 data-i18n="aboutGuardTitle"></h3><p data-i18n="aboutGuard"></p></li>
+        <li class="card"><h3 data-i18n="aboutRoundsTitle"></h3><p data-i18n="aboutRounds"></p></li>
+        <li class="card"><h3 data-i18n="aboutTogetherTitle"></h3><p data-i18n="aboutTogether"></p></li>
+      </ul>
+      <div class="card about-devices">
+        <h3 data-i18n="aboutWhere"></h3>
+        <ul>
+          <li><strong data-i18n="aboutBrowserName"></strong><em class="now" data-i18n="aboutNow"></em><span data-i18n="aboutBrowser"></span></li>
+          <li><strong data-i18n="aboutWindowsName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutWindows"></span></li>
+          <li><strong data-i18n="aboutLinuxName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutLinux"></span></li>
+          <li><strong data-i18n="aboutAndroidName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutAndroid"></span></li>
+          <li><strong data-i18n="aboutExtensionName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutExtension"></span></li>
+        </ul>
+        <p><span data-i18n="aboutSoon"></span> <a href="https://github.com/yecreate/zaker/releases" data-i18n="aboutReleases"></a></p>
+      </div>
     </section>
 
     <section class="page write" data-place="notes" hidden></section>
@@ -119,6 +143,13 @@
 
   <dialog class="maker" aria-labelledby="maker-title"></dialog>
 
-  <footer class="brand"><small data-i18n="brand">by JoeLabs</small></footer>
+  <footer class="brand">
+    <nav data-i18n-label="footerLinks">
+      <a href="#about" data-i18n="whatTitle"></a>
+      <a href="privacy.html" data-i18n="footerPrivacy"></a>
+      <a href="https://github.com/yecreate/zaker" data-i18n="footerCode"></a>
+    </nav>
+    <small data-i18n="brand">by JoeLabs</small>
+  </footer>
 </body>
 </html>
