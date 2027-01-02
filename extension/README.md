@@ -23,7 +23,7 @@ This makes `extension/dist/chrome` and `extension/dist/firefox`, with the files 
 | `js/background.js` | Looks at the tab in front during a session, and decides what happens to it |
 | `js/in-page.js` | The two things done inside a website: looking for typed text or a call, and covering the page |
 | `js/app.js` | Talks to the desktop app |
-| `js/tab-button.js` | Where Tom's paw points |
+| `js/tab-button.js` | Where Tom's paw points, with the tabs in a row or in a list at the side |
 | `js/addresses.js` | Turns addresses into rules, and the list of ready websites |
 | `js/records.js`, `js/picture.js`, `js/words.js` | What is remembered, the cat for covered pages, and the texts |
 | `page/` | The small window, the page with the list, and the page shown instead of a website |
@@ -35,7 +35,7 @@ This makes `extension/dist/chrome` and `extension/dist/firefox`, with the files 
 3. If something is typed in it, the page is covered. What you typed stays, and comes back after the session.
 4. Otherwise Tom's paw closes it. Without the app, or when the tab is pinned, the page with Tom takes its place, and the back button of the browser still works.
 
-Just before closing, all of this is checked once more.
+Just before closing, all of this is checked once more. A page that is too busy to answer is asked again, and covered if it still doesn't.
 
 ## Why it asks for so much
 

@@ -41,16 +41,41 @@ test('the starting list blocks Shorts, not lessons', () => {
 });
 
 test('where the paw points', () => {
-  const window = { left: 100, top: 50, width: 1000 };
-  const tabs = (count, more = {}) => Array.from({ length: count }, (_, index) => ({ id: index, index, ...more }));
-  const at = (count, index, options) => tabButton(window, tabs(count), { id: index }, options);
-  assert.ok(at(3, 0)[0] < at(3, 1)[0] && at(3, 1)[0] < at(3, 2)[0]);
-  for (const count of [1, 5, 60]) {
-    const [x, y] = at(count, count - 1);
-    assert.ok(x > window.left && x < window.left + window.width && y > window.top && y < window.top + 40, `${count} tabs`);
+  // The sizes that Chrome 159 and Firefox 162 gave, and where the button was on the screen.
+  const near = ([x, y], [wantedX, wantedY], what) => assert.ok(Math.abs(x - wantedX) <= 8 && Math.abs(y - wantedY) <= 8, `${what}: ${x},${y}`);
+  const window = { left: 100, top: 60, width: 1100, height: 650, state: 'normal' };
+  const point = (count, index, page, options = {}, pinned = 0) => tabButton(
+    { ...window, ...options.window },
+    Array.from({ length: count }, (_, at) => ({ id: at, index: at, pinned: at < pinned, groupId: options.groups?.[at] ?? -1 })),
+    { id: index, ...page }, options,
+  );
+  const row = { width: 1068, height: 521 };
+  near(point(5, 0, row), [304, 90], 'first in a row');
+  near(point(5, 4, row), [984, 90], 'last in a row');
+  near(point(15, 13, row), [929, 90], 'many in a row');
+  near(point(33, 31, row), [960, 90], 'very many in a row');
+
+  const list = { width: 828, height: 561 };
+  near(point(7, 5, list), [328, 300], 'in a list');
+  near(point(5, 4, { width: 828, height: 527 }), [328, 268], 'in a list, with bookmarks');
+  near(point(6, 4, { width: 1012, height: 561 }), [144, 334], 'in a list of icons');
+  near(point(10, 8, list, {}, 4), [328, 309], 'below pinned tabs');
+  near(point(13, 11, list, {}, 7), [328, 345], 'below two rows of pinned tabs');
+  near(point(7, 5, list, { groups: [-1, -1, 7, 7] }), [328, 336], 'below a group');
+  near(point(27, 25, list), [328, 610], 'in a long list');
+  assert.deepEqual(point(7, 5, list, { ratio: 1.25 }), point(7, 5, list).map((value) => Math.round(value * 1.25)), 'larger pixels');
+  assert.equal(point(7, 5, list, { mirrored: true })[0] - window.left, window.left + window.width - point(7, 5, list)[0], 'mirrored');
+
+  const firefox = (page, origin) => ({ page, options: { firefox: true, origin } });
+  const across = firefox({ width: 1090, height: 543 }, [105, 162]);
+  const below = firefox({ width: 849, height: 579 }, [346, 126]);
+  near(point(5, 1, across.page, across.options), [486, 107], 'in a row in Firefox');
+  near(point(5, 1, below.page, below.options), [325, 180], 'in a list in Firefox');
+
+  for (const [width, height] of [[1084, 540], [844, 580]]) for (const count of [1, 5, 60]) {
+    const [x, y] = point(count, count - 1, { width, height }, { system: 'win' });
+    assert.ok(x > 100 && x < 1200 && y > 60 && y < 710, `${count} tabs on Windows`);
   }
-  const [normal, mirrored] = [at(3, 0)[0], at(3, 0, { mirrored: true })[0]];
-  assert.equal(normal - window.left, window.left + window.width - mirrored);
 });
 
 test('both languages have the same texts, with the same values', () => {

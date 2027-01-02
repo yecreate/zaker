@@ -3,7 +3,8 @@
 
 /**
  * Whether something is typed here that isn't sent yet, whether a call is open, and whether the cover is
- * there already. Only these answers leave the page, never what is written in it.
+ * there already, with what Tom's paw needs to find the tab. Only these answers leave the page, never
+ * what is written in it.
  */
 export function inspect() {
   const everything = [];
@@ -35,6 +36,8 @@ export function inspect() {
     && element.srcObject instanceof MediaStream && element.srcObject.getTracks().some(({ readyState }) => readyState === 'live');
   return {
     unsent: everything.some(typed), calling: everything.some(call), covered: document.querySelector('[data-zaker-cover]') !== null,
+    // For Tom's paw: how large a pixel is, and in Firefox where the page is on the screen.
+    ratio: devicePixelRatio, origin: globalThis.mozInnerScreenX === undefined ? null : [mozInnerScreenX, mozInnerScreenY],
   };
 }
 

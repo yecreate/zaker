@@ -16,7 +16,8 @@ import { WORDS } from './words.js';
 const MINUTE = 60_000;
 const ALLOWED_FOR = 2 * MINUTE;
 const ALLOWED_TIMES = 3; // in one session
-const ANSWERS_IN = 1500; // a page that is busy may take this long
+const ANSWERS_IN = 1500; // a page that is busy may take longer, so then it is asked once more
+const GIVES_UP = 6000;
 const BLOCKED = api.runtime.getURL('extension/page/blocked.html');
 const firefox = BLOCKED.startsWith('moz-');
 const wait = (time) => new Promise((done) => { setTimeout(done, time); });
@@ -64,17 +65,18 @@ const inside = (tabId, func, args = [], allFrames = false) => api.scripting.exec
   target: { tabId, allFrames }, func, args, injectImmediately: true,
 });
 
-/** Look inside a page. Without an answer in time it could hold something, so then it says so. */
-async function lookInside(tab) {
+/** Look inside a page. Without an answer in time it could hold something, and nobody knows. */
+async function lookInside(tab, time = ANSWERS_IN) {
   const look = inside(tab.id, inspect, [], true).then(
     (frames) => ({
       unsent: frames.some(({ result }) => result?.unsent),
       calling: frames.some(({ result }) => result?.calling),
       covered: frames.some(({ result }) => result?.covered),
+      place: frames.find(({ frameId }) => frameId === 0)?.result,
     }),
     () => ({ unsent: false, calling: false }), // a page that no extension may touch, such as an error
   );
-  return Promise.race([look, wait(ANSWERS_IN).then(() => ({ unsent: true, calling: false }))]);
+  return Promise.race([look, wait(time).then(() => ({ unknown: true }))]);
 }
 
 async function closeTab(tab) {
@@ -118,12 +120,21 @@ async function uncover(id) {
 const reaching = new Map(); // tab → the paw on its way to it
 const dealing = new Set();
 
+let scale = 1; // how many pixels of the screen make one of the browser, as the last page said
+
 /** Tom's paw, when Zaker is open on this computer. Says whether the tab is his to close now. */
-async function byPaw(tab) {
+async function byPaw(tab, place) {
   if (!(await running())?.app) return false;
-  const [window, tabs] = await Promise.all([api.windows.get(tab.windowId), api.tabs.query({ windowId: tab.windowId })]);
+  const [window, tabs, zoom, { os }] = await Promise.all([
+    api.windows.get(tab.windowId), api.tabs.query({ windowId: tab.windowId }),
+    api.tabs.getZoom(tab.id).catch(() => 1), api.runtime.getPlatformInfo(),
+  ]);
   const mirrored = api.i18n.getMessage('@@bidi_dir') === 'rtl';
-  const paw = app.reach(tabButton(window, tabs, tab, { firefox, mirrored }));
+  const now = tabs.find(({ id }) => id === tab.id) ?? tab;
+  // The page counts in its own pixels, which zooming makes larger.
+  if (place) scale = place.ratio / zoom;
+  const origin = place?.origin?.map((value) => value * zoom);
+  const paw = app.reach(tabButton(window, tabs, now, { system: os, firefox, mirrored, ratio: scale, origin }));
   reaching.set(tab.id, paw);
   const how = await paw.how;
   reaching.delete(tab.id);
@@ -141,18 +152,18 @@ async function deal(tab, item) {
     await putCoverOver(tab, item);
     return;
   }
-  const paw = !tab.pinned && await byPaw(tab);
+  const paw = !tab.pinned && await byPaw(tab, before.place);
   if (paw?.how === 'gone') return;
-  // That took a moment, so everything has to be true still.
+  // Both took a moment, so everything has to be true still.
+  const after = paw || before.unknown ? await lookInside(tab, GIVES_UP) : before;
   const now = await tabOf(tab.id);
   const still = now?.active && await unwanted(now);
   if (!still) {
     if (paw) paw.done();
     return;
   }
-  const after = paw ? await lookInside(now) : before;
   if (after.calling) api.alarms.create('look', { delayInMinutes: 0.5 });
-  else if (after.unsent) await putCoverOver(now, still);
+  else if (after.unsent || after.unknown) await putCoverOver(now, still);
   else if (paw?.how === 'tap' || now.incognito) { // pages of an extension don't open in private windows
     await closeTab(now);
     const stayed = await tabOf(now.id);
