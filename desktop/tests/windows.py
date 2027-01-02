@@ -253,7 +253,11 @@ def main():
     saved = lambda: json.load(open(f'{FOLDER}/zaker.json'))
     note = lambda: json.loads(saved().get('zaker:note', '{"data": {"text": ""}}'))['data']['text']
     size = lambda: ask('where')['box'][2:]
-    active = lambda: run('xdotool', 'getactivewindow', 'getwindowname').strip()
+
+    def active():
+        window = run('xprop', '-root', '_NET_ACTIVE_WINDOW').split('#')[-1].split(',')[0].strip()
+        name = run('xprop', '-id', window, 'WM_NAME').split('"')
+        return name[1] if len(name) > 1 else ''
 
     def press(x, y):
         mouse(x, y)

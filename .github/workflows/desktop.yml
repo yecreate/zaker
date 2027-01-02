@@ -43,6 +43,7 @@ jobs:
         timeout-minutes: 4
         env:
           PICTURE: ${{ github.workspace }}/desktop/app/target/screen.png
+          OPEN_PICTURE: ${{ github.workspace }}/desktop/app/target/notes.png
       - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
@@ -51,6 +52,7 @@ jobs:
           path: |
             desktop/app/target/release/zaker
             desktop/app/target/screen.png
+            desktop/app/target/notes.png
             desktop/app/Cargo.lock
       # The package people install, without the measuring part.
       - run: |
