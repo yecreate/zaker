@@ -32,6 +32,7 @@ class Page(context: Context, file: String, private val commands: Commands, priva
     init {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
+        settings.domStorageEnabled = true // only for web/js/early.js: the last opening and theme
         settings.textZoom = 100
         isVerticalScrollBarEnabled = false
         overScrollMode = OVER_SCROLL_NEVER

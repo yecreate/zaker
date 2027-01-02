@@ -8,9 +8,14 @@ export const PRESETS = {
 export const LIMITS = { focusMinutes: 180, breakMinutes: 60, longMinutes: 60, rounds: 12, goal: 24 };
 /** How the page looks. Their colours are in css/themes.css. All are free, and Tom is the same in each. */
 export const THEMES = ['garden', 'sea', 'bloom', 'sunset', 'paper', 'night'];
+/** All animations, the chosen ones, or none. Tom himself always moves. */
+export const ANIMATIONS = ['all', 'some', 'none'];
+/** The openings that js/early.js can draw. */
+export const OPENINGS = ['paws', 'drift', 'yarn', 'shutters', 'curtain', 'dial', 'name'];
 /** preset can also be 'own', and own remembers those numbers while another one is in use. goal is rounds a day. */
 export const DEFAULT_SETTINGS = {
   ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, theme: 'garden', calmTom: false, notesBox: true, purr: false, bell: false, ambience: 'none',
+  animations: 'all', openings: OPENINGS, touches: true, // the last two count for 'some'. touches are the small movements
 };
 /** Every sound is off until someone turns it on. */
 export const AMBIENCES = ['none', 'rain', 'waves', 'hum'];
@@ -41,6 +46,9 @@ export function cleanSettings(data) {
     purr: data.purr === true,
     bell: data.bell === true,
     ambience: AMBIENCES.includes(data.ambience) ? data.ambience : DEFAULT_SETTINGS.ambience,
+    animations: ANIMATIONS.includes(data.animations) ? data.animations : DEFAULT_SETTINGS.animations,
+    openings: Array.isArray(data.openings) ? OPENINGS.filter((name) => data.openings.includes(name)) : OPENINGS,
+    touches: data.touches !== false,
   };
 }
 

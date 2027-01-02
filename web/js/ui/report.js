@@ -1,6 +1,7 @@
 // "Something went wrong?": shows a report about the program, and sends it to whoever makes Zaker.
 import { LONGEST, sendReport } from '../cloud/report.js';
 import { withoutNames } from '../core/problems.js';
+import { pop, shake } from './feedback.js';
 import { onLanguageChange, t, translate } from './i18n.js';
 
 const CONTENT = `<p class="quiet" data-i18n="reportWhy"></p>
@@ -64,6 +65,7 @@ export function createReport({
     message = text;
     said.textContent = text ? t(text) : '';
     said.classList.toggle('refused', bad);
+    (bad ? shake : pop)(said);
   };
   async function look() {
     const parts = [await aboutPage({ store, platform }), await more().catch((error) => String(error))];

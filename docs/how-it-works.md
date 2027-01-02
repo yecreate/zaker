@@ -138,9 +138,17 @@ The same note has a place in the bar of the website and the apps ([`ui/notes-pla
 - **Without the strip** he only hangs his paws over the edge of a window, never over nothing. Over an open notepad he keeps them in, so it can be read.
 - **It can be synced**, if someone turns on “Notes and files”. If two devices wrote at the same time, both texts are kept ([`core/note.js`](../web/js/core/note.js)). [How it is locked](../cloud/README.md#notes-and-files)
 
+## The opening and small movements
+
+- [`early.js`](../web/js/early.js) draws one of 7 openings before the page is ready, each time another one, in the colours of the theme. Every press goes through it and sends it away. It opens the moment the page is ready, and after 2.5 seconds in any case.
+- During focus there is only a short fade.
+- Only opacity, scale and position move, because a weak phone can do that while it is still loading. A test checks it.
+- [`motion.css`](../web/css/motion.css) and [`ui/feedback.js`](../web/js/ui/feedback.js) have the small answers to pressing, choosing, sending and mistakes.
+- Devices that are set to less movement get none of this. In the settings someone can also keep all, some or none of it ([`ui/animations.js`](../web/js/ui/animations.js)). It is saved with the other settings, so an account brings it to every device.
+
 ## Storage and privacy
 
-Only [`core/store.js`](../web/js/core/store.js) touches browser storage.
+Only [`core/store.js`](../web/js/core/store.js) touches browser storage, except that `early.js` looks at the theme and the session before anything else runs, and remembers the last opening.
 
 - Every record has a version number, so a newer app can upgrade older data.
 - Data is checked when it is read. Damaged data is set aside before anything is written over it.

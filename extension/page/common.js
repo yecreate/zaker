@@ -2,6 +2,7 @@
 import { TOM } from '../../web/js/core/cat-config.js';
 import { DEFAULT_SETTINGS } from '../../web/js/core/settings.js';
 import { addWords, preferredLanguage, setCat, setLanguage } from '../../web/js/ui/i18n.js';
+import { setMotion } from '../../web/js/ui/animations.js';
 import { setTheme } from '../../web/js/ui/theme.js';
 import { keepPicture } from '../js/picture.js';
 import { api, ask, openStore } from '../js/records.js';
@@ -24,6 +25,7 @@ let shown = '';
 export function dress({ cat, settings }) {
   const language = settings.language ?? preferredLanguage(navigator.languages);
   setTheme(settings.theme);
+  setMotion(settings);
   const next = JSON.stringify([cat, language]);
   if (next === shown) return false;
   shown = next;

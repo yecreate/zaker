@@ -2,6 +2,7 @@
 // list of settings. What is inside them comes from the page and from the other parts.
 import { drawCat } from '../cat/rig.js';
 import { ICONS } from './art.js';
+import { answerChoices } from './feedback.js';
 import { getLanguage, onLanguageChange, plural, setLanguage, t, translate } from './i18n.js';
 
 const PLACES = { focus: 'navFocus', notes: 'notes', friends: 'navFriends', cat: 'navCat', progress: 'navProgress' };
@@ -223,6 +224,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     ROWS[name]?.();
   });
   wide.addEventListener('change', showPlace);
+  answerChoices();
   onLanguageChange(show);
 
   return {

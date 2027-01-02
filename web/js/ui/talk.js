@@ -2,6 +2,7 @@
 import { KINDS, LONGEST, unread } from '../core/chat.js';
 import { LARGEST_FILE } from '../core/lock.js';
 import { ICONS } from './art.js';
+import { arrive, fly } from './feedback.js';
 import { getLanguage, nameInText, t } from './i18n.js';
 import { saveFile, surelyOn } from './save-file.js';
 import { make } from './sheet.js';
@@ -35,6 +36,7 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
   const chats = new Map(); // group → { data, members, list, problem, leave }
   let about = {}; // how far I read, see core/chat.js
   let drawn = '';
+  let known = new Set(); // the messages on the screen, so only a new one moves
   const woken = new Map();
 
   const keep = async (id, more) => {
@@ -136,6 +138,8 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
       messages.dataset.group = now.id;
       messages.replaceChildren(...list.map((message, n) => messageItem(message, list[n - 1])));
       messages.scrollTop = sameChat && !atEnd && !list.at(-1)?.mine ? place : messages.scrollHeight;
+      list.forEach(({ id }, n) => { if (sameChat && known.size && !known.has(id)) arrive(messages.children[n].querySelector('.bubble')); });
+      known = new Set(list.map(({ id }) => id));
       drawn = signature;
     }
     messages.hidden = list.length === 0;
@@ -164,6 +168,7 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
       if (chosen?.size > LARGEST_FILE) return ['problemFileLarge', {}, true];
       const { chat } = api();
       elements.text.value = ''; // ready for the next one
+      fly(sheet().part('say').querySelector('.send .icon'));
       let file;
       try {
         if (chosen) file = await chat.share(id, { name: chosen.name, bytes: new Uint8Array(await chosen.arrayBuffer()) }, percent('chatSending'));

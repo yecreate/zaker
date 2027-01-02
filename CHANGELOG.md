@@ -20,6 +20,7 @@ Reasons to come back every day.
 - A chat in every group, which rests while you focus. Files up to 5 MB can be shared there for 7 days.
 - Study reminders, for yourself and for a group: once, every day or every week.
 - “Notes and files”: the same note on all your devices, and small files and PDFs from one to another. Off until you turn it on, and locked with a code that only your devices have.
+- A short opening when Zaker starts, one of 7 and never the same twice in a row, and small movements when you press, choose or send something. They never keep you waiting, and stay off if your device is set to less movement. Settings > Animations has all, some or none of them.
 
 ## v0.5.0 (not released yet)
 
