@@ -8,28 +8,32 @@
   max-height: none;
   margin: auto;
   padding: 0;
-  border: 1px solid #8d987c;
-  border-radius: 18px;
+  border: 0;
+  border-radius: 26px;
   background: var(--surface);
-  color: var(--ink);
   overflow: hidden;
 }
 
 .maker[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.maker::backdrop { background: rgb(38 43 32 / 45%); }
-.maker p { margin: 0; }
+
+/* Its buttons. The look of the others is in look.css. */
+.maker button:not(.pet, .swatch, .maker-close) { min-height: 44px; padding: 8px 16px; border-radius: var(--radius); background: var(--sunk); font-weight: 600; line-height: 1.35; text-align: center; }
+.maker button:not(.pet, .swatch, .maker-close):hover { background: var(--hover); }
+.maker .maker-tools button:not(.pet, .swatch, .maker-close) { background: var(--surface); }
+.maker button.primary:not(.pet, .swatch, .maker-close) { background: var(--olive); color: var(--on-olive); }
+.maker button.primary:not(.pet, .swatch, .maker-close):hover { background: var(--olive-hover); }
 
 .maker > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 48px;
-  padding-inline: 20px 6px;
-  background: #b9c4aa;
+  padding: 6px 20px;
+  padding-inline-end: 8px;
 }
 
-.maker h2 { margin: 0; font-size: 1.125rem; line-height: 1.4; }
-.maker .maker-close { width: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; }
+.maker h2 { font-size: 1.375rem; }
+.maker .maker-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .maker-close svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; }
 
 .maker-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
@@ -42,12 +46,12 @@
   justify-items: center;
   gap: 18px;
   padding: 16px;
-  background: #dbe4d0;
+  background: var(--bg);
 }
 
 .maker-cat { position: relative; direction: ltr; user-select: none; -webkit-user-select: none; }
 .maker-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.maker [aria-disabled="true"] { color: var(--ink-soft); border-style: dashed; cursor: default; }
+.maker .maker-tools [aria-disabled="true"] { color: var(--ink-soft); opacity: 0.6; cursor: default; }
 
 /* ---------- Options ---------- */
 
@@ -66,30 +70,32 @@
 .maker legend, .maker-name label { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.chip, .file {
+.chip, .maker .file {
   position: relative;
   display: inline-grid;
   place-items: center;
   min-width: 44px;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--sunk);
   line-height: 1.35;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.chip:hover, .file:hover { border-color: var(--olive); }
-.chip input, .file input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.chip:has(:checked) { background: var(--olive); border-color: var(--olive); color: #fff; font-weight: 600; }
+.chip:hover, .maker .file:hover { background: var(--hover); }
+.chip input, .maker .file input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chip:has(:checked) { background: var(--olive); color: var(--on-olive); font-weight: 600; }
+.chip.locked { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-soft); }
+.chip.locked:has(:checked) { box-shadow: inset 0 0 0 2px var(--olive); color: var(--ink); }
+.locked-note:not(:empty) { margin-top: 8px; }
 .chip:has(:focus-visible), .file:has(:focus-visible) { outline: 3px solid var(--olive); outline-offset: 2px; }
 
 .ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
-.maker .ready button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; background: #fff; font-size: 0.875rem; }
+.maker .ready button:not(.pet, .swatch, .maker-close) { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; border-radius: 18px; font-size: 0.875rem; }
 .ready .cat { height: 82px; }
-.maker .ready [aria-pressed="true"] { border-color: var(--olive); box-shadow: 0 0 0 2px var(--olive); }
+.maker .ready [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--olive); }
 
 .maker-name { display: grid; }
 
@@ -98,9 +104,9 @@
   min-width: 0;
   min-height: 44px;
   padding: 6px 12px;
-  border: 1px solid #8d987c;
+  border: 1.5px solid var(--edge);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--field);
 }
 
 /* An empty name follows the language of the page, a written one its own letters. */
@@ -116,7 +122,7 @@
   height: 38px;
   min-height: 0;
   padding: 0;
-  border: 2px solid #8d987c;
+  border: 2px solid var(--frame);
   border-radius: 50%;
   cursor: pointer;
 }
@@ -138,12 +144,12 @@
 .hint { color: var(--ink-soft); font-size: 0.875rem; }
 .hint:not(:empty) { margin-bottom: 8px; }
 label.hint { display: block; margin-top: 12px; }
-.hint.problem { color: #8c2f28; }
-.row { display: flex; gap: 8px; }
-.row + .hint { margin-top: 8px; }
-.file + .hint:not(:empty) { margin-top: 8px; }
+.hint.problem { color: var(--danger); }
+.maker .row { gap: 8px; min-height: 0; cursor: default; }
+.maker .row + .hint { margin-top: 8px; }
+.maker .file + .hint:not(:empty) { margin-top: 8px; }
 .maker .row input { font-size: 0.9375rem; text-overflow: ellipsis; }
-.row button { flex: none; }
+.maker .row button { flex: none; }
 
 [data-maker="photo"] { display: grid; justify-items: start; gap: 8px; margin-top: 10px; }
 .photo { position: relative; direction: ltr; line-height: 0; }
@@ -159,20 +165,20 @@ label.hint { display: block; margin-top: 12px; }
 
 /* ---------- Phones and tablets held upright ---------- */
 
-@media (max-width: 720px) and (min-height: 480px), (max-width: 1000px) and (orientation: portrait) {
+@media (max-width: 720px) and (min-height: 480px), (max-width: 999px) and (orientation: portrait) {
   .maker { --tom: clamp(150px, 27dvh, 340px); width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
   .maker-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .maker-preview { gap: 8px; padding: 10px 8px 8px; }
   .maker-options { padding: 14px 14px 20px; }
   .maker > footer { padding: 8px 14px; }
   .ready { display: flex; margin-inline: -14px; padding: 4px 14px 8px; overflow-x: auto; }
-  .maker .ready button { flex: 0 0 96px; }
+  .maker .ready button:not(.pet, .swatch, .maker-close) { flex: 0 0 96px; }
   .maker > footer .primary { flex: 1; }
 }
 
 @media (max-width: 480px) {
   .maker-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
-  .maker .maker-tools button { padding: 4px; font-size: 0.8125rem; line-height: 1.25; }
+  .maker .maker-tools button:not(.pet, .swatch, .maker-close) { padding: 4px; font-size: 0.8125rem; line-height: 1.25; }
 }
 
 /* A phone on its side */
@@ -181,8 +187,8 @@ label.hint { display: block; margin-top: 12px; }
   .maker-preview { gap: 6px; padding: 6px; }
   .maker > header { min-height: 44px; }
   .ready { display: flex; margin-inline: -20px; padding: 4px 20px 8px; overflow-x: auto; }
-  .maker .ready button { flex: 0 0 96px; }
+  .maker .ready button:not(.pet, .swatch, .maker-close) { flex: 0 0 96px; }
   .maker > footer { padding: 4px 14px; }
   .maker-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .maker .maker-tools button { padding: 2px 8px; font-size: 0.8125rem; line-height: 1.25; }
+  .maker .maker-tools button:not(.pet, .swatch, .maker-close) { padding: 2px 8px; font-size: 0.8125rem; line-height: 1.25; }
 }

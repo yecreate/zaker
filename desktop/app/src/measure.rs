@@ -3,7 +3,10 @@
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
+#[cfg(windows)]
+use std::net::{TcpListener as Listener, TcpStream as Stream};
+#[cfg(not(windows))]
+use std::os::unix::net::{UnixListener as Listener, UnixStream as Stream};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -26,11 +29,22 @@ pub fn ready() {
     println!("{}", json!({ "ready": true }));
 }
 
-pub fn listen(app: AppHandle) {
+/// Windows gets the number of a port, which only this computer can reach.
+#[cfg(windows)]
+fn listener() -> std::io::Result<Listener> {
+    Listener::bind(("127.0.0.1", value_of("--socket").and_then(|port| port.parse().ok()).unwrap_or(0)))
+}
+
+#[cfg(not(windows))]
+fn listener() -> std::io::Result<Listener> {
     let folder = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
     let path = value_of("--socket").unwrap_or(format!("{folder}/zaker-measure.sock"));
     let _ = std::fs::remove_file(&path);
-    let listener = UnixListener::bind(&path).expect("could not open the measuring socket");
+    Listener::bind(&path)
+}
+
+pub fn listen(app: AppHandle) {
+    let listener = listener().expect("could not open the measuring socket");
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let app = app.clone();
@@ -39,7 +53,7 @@ pub fn listen(app: AppHandle) {
     });
 }
 
-fn serve(app: &AppHandle, stream: UnixStream) {
+fn serve(app: &AppHandle, stream: Stream) {
     let Ok(mut out) = stream.try_clone() else { return };
     for line in BufReader::new(stream).lines().map_while(Result::ok) {
         let answer = serde_json::from_str(&line).map_or(Value::Bool(false), |about| run(app, &about));

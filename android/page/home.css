@@ -1,0 +1,12 @@
+/* Zaker's own screen on a phone or a tablet. Most of it is the same as on the website. */
+body { -webkit-tap-highlight-color: transparent; }
+
+.setup-phone ol { display: grid; gap: 14px; }
+.setup-phone li { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.setup-phone .done .quiet { display: none; }
+.setup-phone .done { grid-template-columns: 1fr auto; align-items: center; color: var(--ink-soft); }
+.hidden-switch { display: grid; gap: 8px; justify-items: start; padding-top: 14px; border-top: 1px solid var(--line); }
+.cant-block { display: grid; gap: 10px; background: var(--warn); color: var(--warn-ink); }
+.cant-block .soft { background: var(--surface); color: var(--ink); }
+.dim .cant-block { background: #57302b; color: #f6d5ce; }
+.sizes { display: grid; gap: 8px; }

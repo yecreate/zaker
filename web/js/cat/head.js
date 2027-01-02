@@ -224,7 +224,7 @@ export function headMarkup(look) {
     ${earsInFront()}</g>`;
 }
 /** What he wears on his head goes over everything, also from behind. */
-export const headwearMarkup = (look) => (wear(look).head ? `<g class="head" data-part="headwear">${wear(look).head}</g>` : '');
+export const headwearMarkup = (look) => (wear(look).head ? `<g class="head" data-part="headwear" data-wears="${look.accessory}">${wear(look).head}</g>` : '');
 
 /** Drawn separately so it can lie on top of the paw he is washing. */
 export const tongueMarkup = () => part('tongue', `<path data-part="tongueShape" class="tongue" d="${TONGUE}"/>`);
@@ -240,7 +240,8 @@ export function headFrame(look, state, set, detail = () => 'full') {
   } = state;
   const place = placed(state);
   set('head', 'transform', place);
-  if (wear(look).head) set('headwear', 'transform', place);
+  // Glasses also follow his face when he nods, hats don't.
+  if (wear(look).head) set('headwear', 'transform', look.accessory === 'glasses' ? `${place} translate(0 ${nod.toFixed(2)})` : place);
   if (detail('turn', [yaw, headTurn, ...whiskers])) {
     // Only the ear on the near side visibly moves.
     set('earTurnLeft', 'transform', around(TURNING.forehead, Math.max(0, yaw) * 0.3));

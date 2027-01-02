@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://zaker.youssefelnoby01.workers.dev; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="A focus timer with a cat who closes your distractions.">
-  <meta name="theme-color" content="#dbe4d0">
+  <meta name="theme-color" content="#dfe8d3">
   <title>Zaker / ذاكر</title>
   <!-- Link previews in chat apps. These addresses must be absolute. The page itself never loads them. -->
   <meta property="og:type" content="website">
@@ -22,99 +22,134 @@
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/cat.css">
+  <link rel="stylesheet" href="css/look.css">
   <link rel="stylesheet" href="css/desktop.css">
+  <link rel="stylesheet" href="css/sheet.css">
+  <link rel="stylesheet" href="css/write.css">
   <link rel="stylesheet" href="css/maker.css">
+  <link rel="stylesheet" href="css/about.css">
+  <script src="js/early.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <header class="topbar">
+  <header class="top">
     <h1 class="wordmark">
       <span lang="en" dir="ltr">Zaker</span>
       <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span>
     </h1>
-    <p class="preview-note" data-i18n="previewNote">Preview: blocking is simulated</p>
-    <div class="lang-toggle" role="group" data-i18n-label="language" aria-label="Language" dir="ltr">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="ar" lang="ar" aria-pressed="false">عربي</button>
-    </div>
   </header>
+  <noscript><p class="no-script">Zaker needs JavaScript. / ذاكر محتاج JavaScript.</p></noscript>
 
-  <main class="stage">
-    <noscript><p class="no-script">Zaker needs JavaScript. / ذاكر محتاج JavaScript.</p></noscript>
-
-    <section class="panel timer" data-state="idle" aria-labelledby="timer-title">
-      <h2 id="timer-title" class="visually-hidden" data-i18n="timer">Focus timer</h2>
-      <p class="time num" data-timer="time" role="timer">25:00</p>
-      <p class="state" data-timer="state"></p>
-
-      <div class="actions">
-        <button type="button" class="primary" data-timer="focus" data-i18n="startFocus">Start focus</button>
-        <button type="button" data-timer="break" data-i18n="startBreak">Take a break</button>
-        <button type="button" data-timer="skip" data-i18n="skipBreak" hidden>Skip break</button>
-        <button type="button" class="hold" data-timer="hold" hidden><i data-timer="holdFill"></i><span data-timer="holdText"></span></button>
-        <div class="waiting" data-timer="waiting" hidden>
-          <p data-timer="waitText"></p>
-          <button type="button" class="primary" data-timer="keep" data-i18n="keepGoing">Keep going</button>
+  <main>
+    <section class="home site" data-place="focus">
+      <div class="wall"></div>
+      <div class="stack">
+        <section class="card timer" data-state="idle" aria-labelledby="timer-title"></section>
+        <section class="card today" data-card="today"></section>
+        <a class="card hello" href="#about"><strong data-i18n="whatTitle"></strong><span data-i18n="whatText"></span></a>
+      </div>
+      <div class="desk">
+        <section class="notes" data-i18n-label="notes" aria-label="Notes">
+          <header><span data-i18n="notes">Notes</span><button type="button" class="link" data-go="notes" data-i18n="notesAndFiles"></button></header>
+          <textarea dir="auto" rows="5" spellcheck="false" autocomplete="off" data-i18n-label="notes" data-i18n-placeholder="noteHint" aria-label="Notes"></textarea>
+        </section>
+        <div class="dock-box">
+          <nav class="dock" data-i18n-label="dock" aria-label="Apps"></nav>
+          <p data-i18n="tryDock"></p>
+          <div class="demo"></div>
+          <p class="preview-note" data-i18n="previewNote">Preview: blocking is simulated</p>
         </div>
-        <button type="button" class="emergency" data-timer="emergency" data-i18n="emergency" hidden>Emergency exit</button>
       </div>
+      <!-- His seat and the windows he closes. They are on the notes, or on the timer where there is less room. -->
+      <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet" aria-label="Pet Tom"></button></div></div>
+      <div class="windows"></div>
+    </section>
 
-      <div class="setup" data-timer="setup">
-        <label><span data-i18n="focus">Focus</span> <input class="num" type="number" inputmode="numeric" min="1" max="180" value="25" data-timer="focusMinutes"> <span data-i18n="minutes">min</span></label>
-        <label><span data-i18n="break">Break</span> <input class="num" type="number" inputmode="numeric" min="1" max="60" value="5" data-timer="breakMinutes"> <span data-i18n="minutes">min</span></label>
-        <label class="check"><input type="checkbox" data-timer="demo"><span data-i18n="fastDemo">Fast demo: minutes run as seconds</span></label>
-      </div>
-
-      <p class="message" data-timer="message" role="status"></p>
-      <p class="streak" data-timer="streak"></p>
-      <div class="demo-streak" data-timer="demoBox" hidden>
-        <p data-timer="demoStreak"></p>
-        <p data-i18n="demoExplained">Each demo session counts as a day. Your real streak doesn't change.</p>
+    <!-- For visitors, under the timer. It leaves during focus and in the other places. -->
+    <section class="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title" data-i18n="aboutTitle"></h2>
+      <p data-i18n="aboutText"></p>
+      <ul class="about-points">
+        <li class="card"><h3 data-i18n="aboutGuardTitle"></h3><p data-i18n="aboutGuard"></p></li>
+        <li class="card"><h3 data-i18n="aboutRoundsTitle"></h3><p data-i18n="aboutRounds"></p></li>
+        <li class="card"><h3 data-i18n="aboutTogetherTitle"></h3><p data-i18n="aboutTogether"></p></li>
+      </ul>
+      <div class="card about-devices">
+        <h3 data-i18n="aboutWhere"></h3>
+        <ul>
+          <li><strong data-i18n="aboutBrowserName"></strong><em class="now" data-i18n="aboutNow"></em><span data-i18n="aboutBrowser"></span></li>
+          <li><strong data-i18n="aboutWindowsName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutWindows"></span></li>
+          <li><strong data-i18n="aboutLinuxName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutLinux"></span></li>
+          <li><strong data-i18n="aboutAndroidName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutAndroid"></span></li>
+          <li><strong data-i18n="aboutExtensionName"></strong><em class="" data-i18n="aboutTest"></em><span data-i18n="aboutExtension"></span></li>
+        </ul>
+        <p><span data-i18n="aboutSoon"></span> <a href="https://github.com/yecreate/zaker/releases" data-i18n="aboutReleases"></a></p>
       </div>
     </section>
 
-    <div class="desktop">
-      <div class="scene">
-        <section class="window notes" data-i18n-label="notes" aria-label="Notes">
-          <div class="tom"><button type="button" class="pet" data-i18n-label="pet" aria-label="Pet Tom"></button></div>
-          <header class="titlebar"><span class="title" data-i18n="notes">Notes</span></header>
-          <textarea dir="auto" rows="5" spellcheck="false" autocomplete="off" data-i18n-label="notes" data-i18n-placeholder="notesHint" aria-label="Notes"></textarea>
-        </section>
-      </div>
+    <section class="page write" data-place="notes" hidden></section>
 
-      <nav class="dock" data-i18n-label="dock" aria-label="Apps"></nav>
-    </div>
+    <section class="page friends" data-place="friends" hidden></section>
 
-    <section class="panel extras">
-      <div class="make-cat">
-        <button type="button" data-open="maker" data-i18n="makeCat">Make your cat</button>
-        <p class="note" data-open="note" data-i18n="makerLater" hidden>You can do this after the focus session.</p>
-      </div>
-      <label class="check"><input type="checkbox" data-setting="calmTom"><span data-i18n="calmTom">Calm Tom during focus</span></label>
-      <details class="blocking">
-        <summary data-i18n="blocking">What Tom closes</summary>
-        <div class="modes" role="radiogroup" data-i18n-label="blocking">
+    <section class="page mine" data-place="cat" hidden>
+      <div class="stand"></div>
+      <div class="closet"></div>
+    </section>
+
+    <section class="page progress" data-place="progress" hidden>
+      <div class="page-top"><h2 data-i18n="navProgress"></h2></div>
+      <div class="stack"><section class="card run" data-card="streak"></section><section class="card week" data-card="week"></section></div>
+      <div class="stack"><section class="card times"></section><section class="card badges"></section></div>
+    </section>
+
+    <section class="page settings" data-place="settings" hidden>
+      <section class="card panel" data-section="focus" data-title="roundsAndGoal" data-icon="focus"><div class="numbers"></div></section>
+      <section class="card panel blocking" data-section="closes" data-title="blocking" data-icon="shield">
+        <div class="tabs" role="radiogroup" data-i18n-label="blocking">
           <label><input type="radio" name="mode" value="default" checked><span data-i18n="modeDefault">Distractions</span></label>
           <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict">Strict</span></label>
         </div>
         <p data-blocking="title"></p>
         <div class="checks" data-blocking="list"></div>
-        <p class="note" data-blocking="note" role="status"></p>
-      </details>
-      <div class="showcase">
-        <h2 data-i18n="showcase">See Tom</h2>
-        <div>
-          <button type="button" data-show="hanging" data-i18n="showPaws">Hang paws</button>
-          <button type="button" data-show="licking" data-i18n="showWash">Wash</button>
-          <button type="button" data-show="sleeping" data-i18n="showSleep">Sleep</button>
-          <button type="button" data-show="tapStare" data-i18n="showWater">Water break</button>
+        <p class="quiet" data-blocking="note" role="status"></p>
+      </section>
+      <section class="card panel" data-section="look" data-title="themes" data-icon="themes"></section>
+      <section class="card panel" data-section="tom" data-title="onScreen" data-icon="cat">
+        <label class="row"><span data-i18n="calmTom">Calm Tom during focus</span><input type="checkbox" role="switch" data-setting="calmTom"></label>
+        <h4 data-i18n="showcase">See Tom</h4>
+        <div class="buttons">
+          <button type="button" class="soft" data-show="hanging" data-i18n="showPaws">Hang paws</button>
+          <button type="button" class="soft" data-show="licking" data-i18n="showWash">Wash</button>
+          <button type="button" class="soft" data-show="sleeping" data-i18n="showSleep">Sleep</button>
+          <button type="button" class="soft" data-show="tapStare" data-i18n="showWater">Water break</button>
         </div>
-      </div>
+      </section>
+      <section class="card panel" data-section="sounds" data-title="sounds" data-icon="sound">
+        <label class="row"><span data-i18n="ambience">During focus</span>
+          <select data-sound="ambience">
+            <option value="none" data-i18n="ambienceNone">Silence</option>
+            <option value="rain" data-i18n="ambienceRain">Rain</option>
+            <option value="waves" data-i18n="ambienceWaves">Waves</option>
+            <option value="hum" data-i18n="ambienceHum">Soft hum</option>
+          </select></label>
+        <label class="row"><span data-i18n="soundPurr">Purring while you pet Tom</span><input type="checkbox" role="switch" data-sound="purr"></label>
+        <label class="row"><span data-i18n="soundBell">A soft bell when time is up</span><input type="checkbox" role="switch" data-sound="bell"></label>
+      </section>
+      <section class="card panel" data-section="reminders" data-title="reminders" data-icon="bell"></section>
+      <section class="card panel" data-section="account" data-title="accountDevices" data-icon="devices"></section>
+      <section class="card panel" data-section="help" data-title="reportTitle" data-icon="help"></section>
     </section>
   </main>
 
   <dialog class="maker" aria-labelledby="maker-title"></dialog>
 
-  <footer class="brand"><small data-i18n="brand">by JoeLabs</small></footer>
+  <footer class="brand">
+    <nav data-i18n-label="footerLinks">
+      <a href="#about" data-i18n="whatTitle"></a>
+      <a href="privacy.html" data-i18n="footerPrivacy"></a>
+      <a href="https://github.com/yecreate/zaker" data-i18n="footerCode"></a>
+    </nav>
+    <small data-i18n="brand">by JoeLabs</small>
+  </footer>
 </body>
 </html>

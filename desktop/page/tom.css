@@ -1,11 +1,19 @@
 /* Tom in his own see-through window. Nothing here changes how he looks. */
 @font-face { font-family: "Inter"; src: url("web/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; }
 
-:root { --tom: 190px; }
+/* Arabic letters only, for the notes. */
+@font-face {
+  font-family: "Cairo";
+  src: url("web/fonts/cairo-arabic.woff2") format("woff2");
+  font-weight: 200 1000;
+  unicode-range: U+060C-060D, U+061B, U+061F, U+0621-065F, U+0670-06EF, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+/* The room around him, his floor, the strip and the notepad are also in app/src/places.rs. */
+:root { --tom: 190px; --floor: 15px; --strip: 32px; --strip-out: 12px; --pad: 212px; --pad-left: -34px; --pad-width: 287px; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 .scene { position: fixed; inset: 0; }
 
-/* The room around him is also in app/src/tom.rs. */
-.tom { position: absolute; left: 40px; bottom: 54px; width: 203px; height: var(--tom); }
+.tom { position: absolute; left: 40px; top: 16px; width: 203px; height: var(--tom); }
 .pet { position: absolute; top: 0; left: 0; width: 84px; height: 80px; padding: 0; border: 0; background: none; outline: none; }
 .on-tom, .on-tom * { cursor: grab; }

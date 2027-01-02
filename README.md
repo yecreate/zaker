@@ -2,36 +2,51 @@
 
 [![Tests](https://github.com/yecreate/zaker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yecreate/zaker/actions/workflows/tests.yml)
 
-[العربية](#بالعربي)
+[بالعربي](#بالعربي)
 
-![Tom, a white cartoon cat on top of a notes window, taps his keyboard while a note is typed, glares when a chat app opens, closes it with a long paw, then enjoys being petted.](docs/tom.gif)
+**A focus timer with a cartoon cat called Tom.** He sits on your window, taps along when you type, and sends your distractions away with a long paw.
 
-A focus timer with a cartoon cat called Tom. He sits on your window, taps along when you type, watches the mouse, and closes your distractions with a long paw.
+**[Try it in your browser](https://yecreate.github.io/zaker/)**: nothing to install, no account needed.
 
-**[Try the live preview](https://yecreate.github.io/zaker/)**
+![The website: a 25-minute timer on the left, and Tom, a white cartoon cat, sitting on a notes window in front of a big round window.](docs/website.png)
 
-> **This is a preview, and blocking is simulated.** Everything happens on a pretend desktop inside the page. Zaker can't see, block or close your real apps, sites or tabs yet.
+## Where it works
 
-## What you can try
+| | What gets blocked | State |
+|---|---|---|
+| [Website](https://yecreate.github.io/zaker/) | Pretend apps on a pretend desktop. **It can't see or close your real ones** | Preview, ready to try |
+| [Windows 10 and 11](docs/windows.md) | Real apps, by minimising them | Test version |
+| [Linux Mint](desktop/README.md) | Real apps, by minimising them | Test version |
+| [Android 8 and newer](android/README.md) | Real apps, by covering them | Test version |
+| [Chrome and Firefox](extension/README.md) | Real websites, by closing the tab | Test version |
 
-- Start a focus session, then open one of the pretend apps in the dock.
-- Pet Tom, poke him, or bother him until he turns his back.
-- Make your own cat, with colours from a photo if you like, and share it as a short code.
-- Leave early: hold for 10 seconds, wait 60, and lose your streak. The emergency exit always works at once.
-- Switch between English and Egyptian Arabic.
+The test versions aren't released yet, so there is no download for them. When there is one, it will be under [Releases](https://github.com/yecreate/zaker/releases).
+
+## What it does
+
+- **Rounds:** focus and breaks follow each other, with a long break at the end. Choose 25/5, 50/10, 90/20 or your own numbers, and write what you are studying.
+- **A cat who means it:** pet Tom, poke him, or bother him until he turns his back. You can also make your own cat, and share it as a short code.
+- **Leaving early is hard on purpose:** hold for 10 seconds, wait 60, and lose your streak. The emergency exit always works at once.
+- **Reasons to come back:** a streak, levels, outfits, achievements and a daily goal.
+- **Notes and reminders:** a note that is always there, and reminders to study.
+- **Together (optional account):** one timer on all your devices, and groups with invite links, a chat and shared files.
+- **Yours:** six themes, in English and Egyptian Arabic.
+
+[CHANGELOG.md](CHANGELOG.md) lists everything, by version.
+
+![Tom taps his keyboard while a note is typed, glares when a chat app opens, closes it with a long paw, then enjoys being petted.](docs/tom.gif)
 
 ## Privacy
 
-- No account, ads, analytics or outside requests.
-- Your sessions, settings and cat are saved only in this browser.
-- Tom knows that a key was pressed, never which one. Notes aren't saved.
-- A photo used for colours stays in memory until you close the cat maker.
+- No ads, no tracking, no analytics.
+- Without an account, your sessions, notes, settings and cat stay on your device. Nothing is sent, unless you send a report about a problem.
+- Tom knows that a key was pressed, never which one.
 
-## Run it
+The details: [website, accounts and groups](https://yecreate.github.io/zaker/privacy.html), and [the apps for computers](docs/privacy.md).
 
-There is nothing to install or build. How it works, and why: [docs/how-it-works.md](docs/how-it-works.md).
+## For developers
 
-The page needs a local web server, for example with Python:
+The website needs no build, only a local web server. For example with Python:
 
 ```
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
@@ -39,15 +54,21 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 
 Then open http://127.0.0.1:8000/. The tests need Node.js 20 or newer: `npm test`.
 
-## Credits
-
-Tom is an original drawing. The fonts are [Inter](web/fonts/OFL-Inter.txt) and [Cairo](web/fonts/OFL-Cairo.txt), both under the SIL Open Font License.
+| Folder | What is in it |
+|---|---|
+| `web/` | The website, and what every version shares: Tom, the timer and the cat maker |
+| [`desktop/`](desktop/README.md) | The app for Windows and Linux |
+| [`android/`](android/README.md) | The app for Android |
+| [`extension/`](extension/README.md) | The browser extension |
+| [`cloud/`](cloud/README.md) | Accounts, syncing and groups |
+| `docs/` | [How it works, and why](docs/how-it-works.md), [the cat maker](docs/cat-maker.md), [where Tom can be touched](docs/touch-areas.md) |
+| `tests/` | The tests |
 
 ## Licence
 
 - **Code:** [MIT](LICENSE).
-- **Tom:** his character, name, drawings and poses are not covered by MIT. All rights reserved, see [LICENSE-ART.md](LICENSE-ART.md).
-- **Fonts:** SIL Open Font License.
+- **Tom:** an original drawing. His character, name, drawings and poses are not covered by MIT. All rights reserved, see [LICENSE-ART.md](LICENSE-ART.md).
+- **Fonts:** [Inter](web/fonts/OFL-Inter.txt) and [Cairo](web/fonts/OFL-Cairo.txt), both under the SIL Open Font License.
 
 by JoeLabs
 
@@ -55,40 +76,43 @@ by JoeLabs
 
 ## بالعربي
 
-![توم، قط كرتون أبيض قاعد فوق شباك الملاحظات، بيدق على الكيبورد مع الكتابة، وبيبص بضيق لما برنامج دردشة يتفتح، وبيقفله بإيده الطويلة، وبعدها بيتبسط بالطبطبة.](docs/tom.gif)
+**مؤقت تركيز معاه قط كرتون اسمه توم.** بيقعد فوق الشباك، وبيدق على الكيبورد مع كل كتابة، وبيبعد المشتتات بإيده الطويلة.
 
-مؤقت تركيز معاه قط كرتون اسمه توم. بيقعد فوق الشباك، وبيدق على الكيبورد مع كل كتابة، وبيتابع الماوس، وبيقفل المشتتات بإيده الطويلة.
+**[تجربة ذاكر على المتصفح](https://yecreate.github.io/zaker/)**: من غير تسطيب ومن غير حساب.
 
-**[تجربة ذاكر على المتصفح](https://yecreate.github.io/zaker/)**
+### شغال على إيه؟
 
-> **دي نسخة تجريبية، والقفل فيها تمثيل مش حقيقي.** كل حاجة بتحصل على سطح مكتب وهمي جوه الصفحة. ذاكر لسه مش بيشوف ولا بيمنع ولا بيقفل أي برامج أو مواقع أو تابات حقيقية.
+| | بيمنع إيه | الحالة |
+|---|---|---|
+| [الموقع](https://yecreate.github.io/zaker/) | برامج وهمية على سطح مكتب وهمي. **مش بيشوف ولا بيقفل البرامج الحقيقية** | تجربة جاهزة |
+| [ويندوز 10 و11](docs/windows.md) | برامج حقيقية، وبيصغّرها | نسخة اختبار |
+| [لينكس منت](desktop/README.md) | برامج حقيقية، وبيصغّرها | نسخة اختبار |
+| [أندرويد 8 والأحدث](android/README.md) | برامج حقيقية، وبيغطيها | نسخة اختبار |
+| [كروم وفايرفوكس](extension/README.md) | مواقع حقيقية، وبيقفل التاب | نسخة اختبار |
 
-### إيه اللي ممكن يتجرّب
+نسخ الاختبار لسه ما نزلتش، فمفيش تحميل ليها دلوقتي. أول ما تنزل هتبقى في [صفحة الإصدارات](https://github.com/yecreate/zaker/releases).
 
-- بدء جلسة تركيز، وبعدها فتح برنامج من البرامج الوهمية اللي تحت.
-- الطبطبة على توم، أو مضايقته لحد ما يدّي ضهره.
-- تصميم قط جديد، وممكن بألوان من صورة، ومشاركته بكود قصير.
-- الخروج بدري: ضغطة 10 ثواني، وبعدها انتظار 60 ثانية، والأيام المتتالية بتضيع. خروج الطوارئ شغال فورًا دايمًا.
-- التبديل بين الإنجليزي والمصري.
+### بيعمل إيه؟
+
+- **جولات:** تركيز وراحة ورا بعض، وراحة طويلة في الآخر. 25/5 أو 50/10 أو 90/20 أو أي أرقام تانية، مع اسم المادة.
+- **قط بجد:** الطبطبة على توم، أو مضايقته لحد ما يدّي ضهره. وممكن تصميم قط جديد ومشاركته بكود قصير.
+- **الخروج بدري صعب بالقصد:** ضغطة 10 ثواني، وبعدها انتظار 60 ثانية، والأيام المتتالية بتضيع. وخروج الطوارئ شغال فورًا دايمًا.
+- **أسباب للرجوع كل يوم:** أيام متتالية، ومستويات، ولبس، وإنجازات، وهدف يومي.
+- **ملاحظات وتذكيرات:** ملاحظة موجودة دايمًا، وتذكيرات بمواعيد المذاكرة.
+- **مع بعض (بحساب اختياري):** مؤقت واحد على كل الأجهزة، وجروبات بلينك دعوة وشات وملفات.
+- **على الذوق:** 6 أشكال، بالإنجليزي والمصري.
 
 ### الخصوصية
 
-- من غير حساب ولا إعلانات ولا تتبّع، والصفحة مش بتتصل بأي موقع تاني.
-- الجلسات والإعدادات والقط بيتحفظوا في المتصفح ده بس.
-- توم بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار. والملاحظات مش بتتحفظ.
-- صورة الألوان بتفضل في الذاكرة لحد قفل صفحة تصميم القط.
+- من غير إعلانات ولا تتبّع ولا إحصائيات.
+- من غير حساب، الجلسات والملاحظات والإعدادات والقط بيفضلوا على الجهاز. مفيش حاجة بتتبعت، إلا تقرير عن مشكلة بيتبعت بالاختيار.
+- توم بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار.
 
-### التشغيل
+التفاصيل: [صفحة الخصوصية](https://yecreate.github.io/zaker/privacy.html#ar).
 
-مفيش حاجة محتاجة تتسطّب. الأوامر موجودة فوق في [Run it](#run-it).
+### التشغيل والترخيص
 
-شرح طريقة الشغل وأسبابها (بالإنجليزي): [docs/how-it-works.md](docs/how-it-works.md).
-
-### الترخيص
-
-- **الكود:** برخصة [MIT](LICENSE).
-- **توم:** شخصيته واسمه ورسوماته وأوضاعه مش داخلين في رخصة MIT، وكل الحقوق محفوظة. التفاصيل في [LICENSE-ART.md](LICENSE-ART.md).
-- **الخطوط:** برخصة SIL Open Font License.
+أوامر التشغيل فوق في [For developers](#for-developers). الكود برخصة [MIT](LICENSE). وتوم (شخصيته واسمه ورسوماته وأوضاعه) مش داخل فيها، وكل حقوقه محفوظة: [LICENSE-ART.md](LICENSE-ART.md).
 
 بواسطة JoeLabs
 

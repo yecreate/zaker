@@ -4,6 +4,7 @@
 import { drawCat } from '../web/js/cat/rig.js';
 import { TOM } from '../web/js/core/cat-config.js';
 import { READY_MADE } from '../web/js/core/ready-made.js';
+import { unlocksOf } from '../web/js/core/rewards.js';
 
 const VIEWS = { sitting: 'Front', away: 'Back', sleeping: 'Lying down' };
 const NAMES = {
@@ -65,6 +66,7 @@ const GROUPS = {
   Tuxedo: layouts('tuxedo', DARK),
   Calico: layouts('calico', { ...TOM, colours: { second: '#e2934a' } }),
   Accessories: each('accessory', { collar: 'Bell collar', scarf: 'Scarf', headphones: 'Headphones', beanie: 'Beanie' }),
+  Rewards: unlocksOf('outfit').map(({ name, colour }) => [name, { ...TOM, accessory: name, colours: { accessory: colour } }]),
 };
 if (!only || only === 'options') {
   for (const [title, looks] of Object.entries(GROUPS)) {

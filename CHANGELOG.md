@@ -1,40 +1,37 @@
 # Changelog
 
-## v0.2.0 (not released yet)
+## v1.1.0 (not released yet)
 
-Zaker as an app for Linux Mint and other Linux desktops with X11. Tom sits on your real windows, and blocking is real.
+Reasons to come back every day.
 
 ### New
 
-- Tom sits on the window in front, follows it, and hides over full-screen windows. Hold him and pull to put him somewhere else.
-- He types along wherever you type. The app only knows that a key was pressed, never which one.
-- During focus he minimises the apps you chose, so no work is lost. An app that uses the microphone is left alone.
-- A menu in the panel, and with the right mouse button on Tom.
-- A window with the timer, the cat maker, your focus time and the settings.
-- A session goes on after a restart, and Zaker can start with the computer.
-- He goes to and from the edge without his tail being cut off, on the website too.
+- XP for finished focus time, and levels. XP slows down after 4 hours in a day and stops after 8, when he suggests a rest.
+- Levels unlock 5 outfits, 4 things to put beside him and 3 rooms. Everything that was free stays free.
+- 12 achievements, and 5 secret ones.
+- A summary of your last 7 days, with how often he had to step in.
+- Every 7 days of a streak earn a freeze that saves it on a missed day.
+- Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
+- 6 themes: Garden, Sea, Bougainvillea, Pyramids sunset, Paper, and Night on the Nile, which is dark. All are free, and your other devices follow.
+- In the apps: a strip of paper under Tom with the first line of your note. It opens as a notepad, and can be switched off.
+- On the website: what Zaker is, where it works and what is still a test version, under the timer. Privacy and the code have links at the bottom.
+- A place called Notes in the website and the apps. Your note is always there, also without a session.
+- Invite friends to a group with a link. The code still works too.
+- A chat in every group, which rests while you focus. Files up to 5 MB can be shared there for 7 days.
+- Study reminders, for yourself and for a group: once, every day or every week.
+- “Notes and files”: the same note on all your devices, and small files and PDFs from one to another. Off until you turn it on, and locked with a code that only your devices have.
 
-### Good to know
+## v0.5.0 (not released yet)
 
-- Websites are not blocked yet. That comes with the browser extension.
-- Wayland is not supported yet.
+Zaker as an app for Android phones and tablets, from Android 8. Blocking is real.
 
-## v0.1.0 (2026-12-29)
+### New
 
-The first version: a preview of Zaker that runs in the browser. **Blocking is simulated:** it works on a pretend desktop inside the page, and cannot see or close your real apps, sites or tabs.
-
-### In this version
-
-- Tom, a cat who sits on your window, types along, watches the mouse and closes distractions with a long paw.
-- Petting, poking and holding him, with a different reaction for each part of him.
-- A focus timer with breaks, streaks, quitting with a wait, and an emergency exit.
-- Default and strict blocking modes.
-- A cat maker with colours from a photo and short sharing codes.
-- English and Egyptian Arabic.
-- No account, ads or analytics. Data stays in your browser.
-- Tests that run on GitHub for every change, and [how it works](docs/how-it-works.md).
-
-### Tested
-
-- Briefly tried on one Android phone.
-- Not tested yet: tablets, iPhone, Firefox and Safari.
+- Tom floats over your other apps during a session. Pet him, or pull him somewhere else.
+- When you open a blocked app, he covers it and his paw takes you back to the home screen.
+- Calls, alarms, settings and emergency apps are never blocked.
+- The time left in a notification, with the emergency exit, and a widget for the home screen.
+- A session goes on after a restart, and when the phone stops the app.
+- The whole cat maker, streaks, statistics, and both languages.
+- A guide for every permission, and for the extra switches on Xiaomi phones.
+- With an account, a session that starts on another device starts on the phone too, also when Zaker is closed there.

@@ -5,80 +5,74 @@
   <title>Zaker</title>
   <link rel="stylesheet" href="web/css/base.css">
   <link rel="stylesheet" href="web/css/cat.css">
-  <link rel="stylesheet" href="web/css/desktop.css">
+  <link rel="stylesheet" href="web/css/look.css">
+  <link rel="stylesheet" href="web/css/sheet.css">
+  <link rel="stylesheet" href="web/css/write.css">
   <link rel="stylesheet" href="web/css/maker.css">
   <link rel="stylesheet" href="home.css">
   <script type="module" src="home.js"></script>
 </head>
 <body>
-  <header class="topbar">
+  <header class="top">
     <h1 class="wordmark"><span lang="en" dir="ltr">Zaker</span> <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span></h1>
-    <div class="lang-toggle" role="group" data-i18n-label="language" dir="ltr">
-      <button type="button" data-lang="en" lang="en">EN</button>
-      <button type="button" data-lang="ar" lang="ar">عربي</button>
-    </div>
   </header>
 
-  <main class="stage home">
-    <section class="panel timer" data-state="idle" aria-labelledby="timer-title">
-      <h2 id="timer-title" class="visually-hidden" data-i18n="timer"></h2>
-      <p class="time num" data-timer="time" role="timer"></p>
-      <p class="state" data-timer="state"></p>
-      <div class="actions">
-        <button type="button" class="primary" data-timer="focus" data-i18n="startFocus"></button>
-        <button type="button" data-timer="break" data-i18n="startBreak"></button>
-        <button type="button" data-timer="skip" data-i18n="skipBreak" hidden></button>
-        <button type="button" class="hold" data-timer="hold" hidden><i data-timer="holdFill"></i><span data-timer="holdText"></span></button>
-        <div class="waiting" data-timer="waiting" hidden>
-          <p data-timer="waitText"></p>
-          <button type="button" class="primary" data-timer="keep" data-i18n="keepGoing"></button>
-        </div>
-        <button type="button" class="emergency" data-timer="emergency" data-i18n="emergency" hidden></button>
+  <main>
+    <section class="home app" data-place="focus">
+      <div class="stack">
+        <section class="card timer" data-state="idle" aria-labelledby="timer-title"></section>
+        <section class="card today" data-card="today"></section>
       </div>
-      <div class="setup" data-timer="setup">
-        <label><span data-i18n="focus"></span> <input class="num" type="number" min="1" max="180" value="25" data-timer="focusMinutes"> <span data-i18n="minutes"></span></label>
-        <label><span data-i18n="break"></span> <input class="num" type="number" min="1" max="60" value="5" data-timer="breakMinutes"> <span data-i18n="minutes"></span></label>
-        <label class="check"><input type="checkbox" data-timer="demo"><span data-i18n="fastDemo"></span></label>
-      </div>
-      <p class="message" data-timer="message" role="status"></p>
-      <p class="streak" data-timer="streak"></p>
-      <div class="demo-streak" data-timer="demoBox" hidden>
-        <p data-timer="demoStreak"></p>
-        <p data-i18n="demoExplained"></p>
-      </div>
+      <div class="stack"><section class="card week" data-card="week"></section><section class="card times"></section></div>
     </section>
 
-    <div class="side">
-      <section class="panel statistics" aria-labelledby="statistics-title">
-        <h2 id="statistics-title" data-i18n="statistics"></h2>
-        <dl>
-          <div><dt data-i18n="today"></dt><dd data-stat="today"></dd><dd data-stat="todayCount"></dd></div>
-          <div><dt data-i18n="thisWeek"></dt><dd data-stat="week"></dd><dd data-stat="weekCount"></dd></div>
-        </dl>
-        <ol class="days" data-stat="days"></ol>
-      </section>
+    <section class="page write" data-place="notes" hidden></section>
 
-      <section class="panel extras">
-        <div class="make-cat">
-          <button type="button" data-open="maker" data-i18n="makeCat"></button>
-          <p class="note" data-open="note" data-i18n="makerLater" hidden></p>
+    <section class="page friends" data-place="friends" hidden></section>
+
+    <section class="page mine" data-place="cat" hidden>
+      <div class="stand"></div>
+      <div class="closet"></div>
+    </section>
+
+    <section class="page progress" data-place="progress" hidden>
+      <div class="page-top"><h2 data-i18n="navProgress"></h2></div>
+      <div class="stack"><section class="card run" data-card="streak"></section><section class="card week" data-card="week"></section></div>
+      <div class="stack"><section class="card times"></section><section class="card badges"></section></div>
+    </section>
+
+    <section class="page settings" data-place="settings" hidden>
+      <section class="card panel" data-section="focus" data-title="roundsAndGoal" data-icon="focus"><div class="numbers"></div><div class="demo"></div></section>
+      <section class="card panel blocking" data-section="closes" data-title="putsAway" data-icon="shield">
+        <div class="tabs" role="radiogroup" data-i18n-label="putsAway">
+          <label><input type="radio" name="mode" value="default"><span data-i18n="modeDefault"></span></label>
+          <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict"></span></label>
         </div>
-        <label class="check"><input type="checkbox" data-setting="calmTom"><span data-i18n="calmTom"></span></label>
-        <label class="check"><input type="checkbox" data-setting="autostart"><span data-i18n="autostart"></span></label>
-        <details class="blocking">
-          <summary data-i18n="putsAway"></summary>
-          <div class="modes" role="radiogroup" data-i18n-label="putsAway">
-            <label><input type="radio" name="mode" value="default"><span data-i18n="modeDefault"></span></label>
-            <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict"></span></label>
-          </div>
-          <p data-blocking="title"></p>
-          <input type="search" data-blocking="search" data-i18n-placeholder="findApp" data-i18n-label="findApp">
-          <div class="checks" data-blocking="list"></div>
-          <p class="note" data-blocking="open"></p>
-          <p class="note" data-blocking="note" role="status"></p>
-        </details>
+        <p data-blocking="title"></p>
+        <input type="search" data-blocking="search" data-i18n-placeholder="findApp" data-i18n-label="findApp">
+        <div class="apps" data-blocking="list"></div>
+        <p class="quiet" data-blocking="open"></p>
+        <p class="quiet" data-blocking="note" role="status"></p>
       </section>
-    </div>
+      <section class="card panel" data-section="look" data-title="themes" data-icon="themes"></section>
+      <section class="card panel" data-section="tom" data-title="onScreen" data-icon="cat">
+        <label class="row"><span data-i18n="calmTom"></span><input type="checkbox" role="switch" data-setting="calmTom"></label>
+        <label class="row"><span data-i18n="notesBox"></span><input type="checkbox" role="switch" data-setting="notesBox"></label>
+        <label class="row"><span data-i18n="autostart"></span><input type="checkbox" role="switch" data-setting="autostart"></label>
+      </section>
+      <section class="card panel" data-section="reminders" data-title="reminders" data-icon="bell"></section>
+      <section class="card panel" data-section="account" data-title="accountDevices" data-icon="devices"></section>
+      <section class="card panel move" data-section="move" data-title="moveTitle" data-icon="move">
+        <p class="quiet" data-i18n="moveExplained"></p>
+        <div class="buttons">
+          <button type="button" class="soft" data-move="save" data-i18n="copySave"></button>
+          <button type="button" class="soft" data-move="open" data-i18n="copyOpen"></button>
+          <input type="file" accept=".json" data-move="file" hidden>
+        </div>
+        <p class="quiet" data-move="message" role="status"></p>
+      </section>
+      <section class="card panel" data-section="help" data-title="reportTitle" data-icon="help"></section>
+    </section>
   </main>
 
   <dialog class="maker" aria-labelledby="maker-title"></dialog>

@@ -1,0 +1,323 @@
+rules_version = '2';
+
+// Who may read and write what. cloud/tests/rules.test.js checks every promise made here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function home(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function groupAt(id) { return /databases/$(database)/documents/groups/$(id); }
+    function inviteAt(code) { return /databases/$(database)/documents/invites/$(code); }
+
+    // ---------- Each person's own data ----------
+
+    match /users/{uid} {
+      function own() { return signedIn() && me() == uid; }
+
+      allow get, delete: if own();
+      allow create: if own()
+        && request.resource.data.keys().hasOnly(['version', 'created'])
+        && request.resource.data.version == 1
+        && request.resource.data.created == request.time;
+
+      // After an account is deleted its first document is gone, so a device that
+      // doesn't know yet can't bring anything back.
+      match /devices/{device} {
+        allow read, delete: if own();
+        allow create, update: if own() && existsAfter(home(uid)) && validDevice(request.resource.data);
+      }
+      match /records/{name} {
+        allow read, delete: if own();
+        allow create, update: if own() && existsAfter(home(uid))
+          && name in ['session', 'cat', 'settings', 'earned', 'rewards', 'tasks', 'reminders', 'rules-web', 'rules-linux', 'rules-windows', 'rules-android'];
+      }
+      match /history/{month} {
+        allow read, delete: if own();
+        allow create, update: if own() && existsAfter(home(uid)) && month.matches('20[2-9][0-9]-(0[1-9]|1[0-2])')
+          && request.resource.data.keys().hasOnly(['entries']) && request.resource.data.entries is map;
+      }
+
+      // The note, locked with a code that only its owner has, and the lock it belongs to.
+      match /locked/{name} {
+        allow read, delete: if own();
+        allow create, update: if own() && existsAfter(home(uid))
+          && ((name == 'lock' && validLock(request.resource.data))
+            || (name == 'note' && validNote(request.resource.data) && lockOf(uid) == request.resource.data.lock));
+      }
+      // Files on their way to another device of the same person. With 3 places of 10 parts
+      // each, one account never holds more than 21 MB. They can't be changed once complete.
+      match /files/{place} {
+        allow read, delete: if own();
+        allow create: if own() && existsAfter(home(uid)) && place in ['1', '2', '3']
+          && validFile(request.resource.data) && lockOf(uid) == request.resource.data.lock;
+        allow update: if own() && !resource.data.ready && request.resource.data.ready == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready']);
+
+        match /parts/{number} {
+          function file() { return get(/databases/$(database)/documents/users/$(uid)/files/$(place)).data; }
+
+          allow read, delete: if own();
+          allow create, update: if own() && number.matches('[0-9]')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+            && !file().ready && int(number) < file().parts;
+        }
+      }
+      // Files for a group. They count for whoever sends them, so however many groups there are,
+      // one account never holds more than 14 MB of them. Only who is in the group now can open them.
+      match /shared/{place} {
+        function inGroup(file) {
+          return signedIn() && file.ready
+            && get(groupAt(file.group)).data.who.hasAll([me(), uid]);
+        }
+        function ownsGroup(file) { return signedIn() && get(groupAt(file.group)).data.owner == me(); }
+
+        allow read: if own() || inGroup(resource.data);
+        allow delete: if own() || ownsGroup(resource.data);
+        allow create: if own() && existsAfter(home(uid)) && place in ['1', '2']
+          && validShared(request.resource.data)
+          && me() in get(groupAt(request.resource.data.group)).data.who;
+        allow update: if own() && !resource.data.ready && request.resource.data.ready == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ready']);
+
+        match /parts/{number} {
+          function shared() { return get(/databases/$(database)/documents/users/$(uid)/shared/$(place)).data; }
+
+          allow read: if own() || inGroup(shared());
+          allow delete: if own() || ownsGroup(shared());
+          allow create, update: if own() && number.matches('[0-9]')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+            && !shared().ready && int(number) < shared().parts;
+        }
+      }
+    }
+
+    function validDevice(device) {
+      return device.keys().hasOnly(['name', 'platform', 'joins', 'added', 'seen', 'push'])
+        && device.name is string && device.name.size() <= 60
+        && device.platform in ['web', 'linux', 'windows', 'android']
+        && device.joins is bool
+        && device.get('push', '') is string && device.get('push', '').size() <= 200 // where a closed phone can be woken
+        && device.added is timestamp
+        && device.seen is timestamp;
+    }
+
+    function lockOf(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)/locked/lock).data.id; }
+    function validLock(lock) {
+      return lock.keys().hasOnly(['version', 'id', 'salt', 'proof', 'created'])
+        && lock.version == 1
+        && lock.id is string && lock.id.matches('[0-9a-f-]{36}')
+        && lock.salt is string && lock.salt.size() <= 64
+        && lock.proof is string && lock.proof.size() <= 200
+        && lock.created == request.time;
+    }
+    function validNote(note) {
+      return note.keys().hasOnly(['lock', 'data']) && note.data is string && note.data.size() <= 90000;
+    }
+    function validFile(file) {
+      return file.keys().hasOnly(['id', 'lock', 'from', 'to', 'parts', 'about', 'ready', 'sent'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.from is string && file.from.size() <= 64
+        && file.to is string && file.to.size() <= 64
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
+        && file.about is string && file.about.size() <= 2000
+        && file.ready == false
+        && file.sent == request.time;
+    }
+    function validShared(file) {
+      return file.keys().hasOnly(['id', 'group', 'parts', 'ready', 'sent'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.group is string && file.group.matches('[0-9a-f-]{36}')
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
+        && file.ready == false
+        && file.sent == request.time;
+    }
+
+    // ---------- Reports about problems ----------
+
+    // Everyone can add one without an account, and nobody can read them: that takes the
+    // Firebase console. The name is the day and one of 50 places, and a place can't be used
+    // twice, so there are never more than 50 a day.
+    match /reports/{place} {
+      function report() { return request.resource.data; }
+
+      allow create: if place.matches('20[2-9][0-9]-[0-1][0-9]-[0-3][0-9]-[0-4][0-9]')
+        && int(place[0:4]) == request.time.year() && int(place[5:7]) == request.time.month() && int(place[8:10]) == request.time.day()
+        && report().keys().hasOnly(['platform', 'what', 'details', 'time'])
+        && report().platform in ['web', 'linux', 'windows', 'android']
+        && report().what is string && report().what.size() <= 1000
+        && report().details is string && report().details.size() <= 20000
+        && report().time == request.time;
+    }
+
+    // ---------- Groups ----------
+
+    // Someone who has a code can look it up. Nobody can list the codes.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && code.matches('[2-9A-HJKMNP-Z]{8}')
+        && request.resource.data.keys().hasOnly(['group'])
+        && getAfter(groupAt(request.resource.data.group)).data.invite == code
+        && getAfter(groupAt(request.resource.data.group)).data.owner == me();
+      allow delete: if signedIn() && get(groupAt(resource.data.group)).data.owner == me()
+        && (!existsAfter(groupAt(resource.data.group)) || getAfter(groupAt(resource.data.group)).data.invite != code);
+    }
+
+    match /groups/{id} {
+      function old() { return resource.data; }
+      function new() { return request.resource.data; }
+      function changed() { return new().diff(old()).affectedKeys(); }
+      function cards() { return new().members.diff(old().members); }
+      function isMember() { return signedIn() && me() in old().who; }
+      // Reminders for everyone, kept under whoever made them.
+      function plans(group) { return group.get('plans', {}); }
+      function changedPlans() { return plans(new()).diff(plans(old())); }
+      function onlyMyCard() { return cards().affectedKeys().hasOnly([me()]); }
+
+      allow read: if isMember();
+
+      allow create: if signedIn()
+        && id.matches('[0-9a-f-]{36}')
+        && new().keys().hasOnly(['name', 'owner', 'created', 'invite', 'who', 'members', 'blocked', 'session', 'goal'])
+        && new().owner == me() && new().who == [me()] && new().members.keys().hasOnly([me()])
+        && validCard(new().members[me()])
+        && new().created == request.time && new().blocked == [] && new().session == null && new().goal == 0
+        && validName(new().name) && ownInvite(id, new().invite);
+
+      allow update: if signedIn() && (joining() || changingMyCard() || startingSession() || planning() || leaving() || owning());
+
+      // The last one out. The code goes with it.
+      allow delete: if isMember() && old().owner == me() && old().who.size() == 1 && !existsAfter(inviteAt(old().invite));
+
+      function joining() {
+        return !(me() in old().who) && !(me() in old().blocked)
+          && changed().hasOnly(['who', 'members'])
+          && old().who.size() < 8 && new().who == old().who.concat([me()])
+          && onlyMyCard() && validCard(new().members[me()])
+          && new().members[me()].invite == old().invite;
+      }
+      function changingMyCard() {
+        return isMember() && changed().hasOnly(['members'])
+          && onlyMyCard() && me() in new().members && validCard(new().members[me()]);
+      }
+      // Everyone can start the shared timer, but nobody can change one that runs.
+      function startingSession() {
+        return isMember() && changed().hasOnly(['session'])
+          && (old().session == null || old().session.endsAt <= request.time.toMillis())
+          && validSession(new().session);
+      }
+      function planning() {
+        return isMember() && changed().hasOnly(['plans'])
+          && changedPlans().affectedKeys().hasOnly([me()])
+          && (!(me() in plans(new())) || validPlans(plans(new())[me()]));
+      }
+      function leaving() {
+        return isMember() && old().owner != me()
+          && changed().hasOnly(['who', 'members', 'plans'])
+          && changedPlans().affectedKeys().hasOnly([me()]) && !(me() in plans(new()))
+          && new().who == old().who.removeAll([me()])
+          && onlyMyCard() && !(me() in new().members);
+      }
+      // The owner names the group, sets the goal, removes people and passes the group on.
+      function owning() {
+        return isMember() && old().owner == me()
+          && changed().hasOnly(['name', 'goal', 'invite', 'blocked', 'who', 'members', 'owner', 'plans'])
+          && changedPlans().addedKeys().size() == 0 && changedPlans().changedKeys().size() == 0
+          && cards().addedKeys().size() == 0 && cards().changedKeys().size() == 0
+          && old().who.hasAll(new().who)
+          && new().who.hasOnly(new().members.keys()) && new().members.keys().hasOnly(new().who)
+          && new().owner in new().who
+          && validName(new().name)
+          && new().goal is int && new().goal >= 0 && new().goal <= 3000
+          && new().blocked is list && new().blocked.size() <= 200 && new().blocked.hasAll(old().blocked)
+          && (new().invite == old().invite || ownInvite(id, new().invite));
+      }
+
+      // The chat is one document, so opening it is one read. Everyone has a list of their own in
+      // it, and can only add to the end of that or take their own messages away.
+      match /chat/log {
+        function group() { return get(groupAt(id)).data; }
+        function inIt() { return signedIn() && me() in group().who; }
+        function lists() { return request.resource.data.lists; }
+        function before() { return resource.data.lists; }
+        function touched() { return lists().diff(before()); }
+
+        allow read: if inIt();
+        allow create: if inIt() && request.resource.data.keys().hasOnly(['lists'])
+          && lists().keys().hasOnly([me()]) && lists()[me()].size() == 1 && validMessage(lists()[me()][0]);
+        allow update: if inIt() && request.resource.data.keys().hasOnly(['lists']) && (
+          (touched().affectedKeys().hasOnly([me()])
+            && (!(me() in lists()) || added(before().get(me(), []), lists()[me()]) || taken(before().get(me(), []), lists()[me()])))
+          // The owner can take away all messages of someone, for example with the person.
+          || (group().owner == me() && touched().addedKeys().size() == 0 && touched().changedKeys().size() == 0));
+        // Together with the group.
+        allow delete: if inIt() && group().owner == me() && group().who.size() == 1 && !existsAfter(groupAt(id));
+      }
+    }
+
+    // One new message at the end. Old ones may fall off at the start.
+    function added(was, now) {
+      return now is list && now.size() >= 1 && now.size() <= 40 && now.size() <= was.size() + 1
+        && validMessage(now[now.size() - 1])
+        && (now.size() == 1 || now[0:now.size() - 1] == was[was.size() + 1 - now.size():was.size()]);
+    }
+    function taken(was, now) {
+      return now is list && now.size() < was.size() && now == was.removeAll(was.removeAll(now));
+    }
+    function validMessage(message) {
+      return message.keys().hasOnly(['id', 'at', 'text', 'file'])
+        && message.id is string && message.id.matches('[0-9a-f-]{36}')
+        && message.at is int
+        && message.at > request.time.toMillis() - 120000 && message.at < request.time.toMillis() + 120000
+        && message.text is string && message.text.size() <= 500
+        && ('file' in message ? validAttached(message.file) : message.text.size() > 0);
+    }
+    function validAttached(file) {
+      return file.keys().hasOnly(['id', 'place', 'parts', 'name', 'size'])
+        && file.id is string && file.id.matches('[0-9a-f-]{36}')
+        && file.place in ['1', '2']
+        && file.parts is int && file.parts >= 1 && file.parts <= 10
+        && file.name is string && file.name.size() <= 120
+        && file.size is int && file.size >= 1 && file.size <= 5242880;
+    }
+    function validPlans(mine) {
+      return mine is list && mine.size() >= 1 && mine.size() <= 3
+        && validPlan(mine[0]) && (mine.size() < 2 || validPlan(mine[1])) && (mine.size() < 3 || validPlan(mine[2]));
+    }
+    function validPlan(plan) {
+      return plan.keys().hasOnly(['id', 'text', 'at', 'every'])
+        && plan.id is string && plan.id.matches('[0-9a-f-]{36}')
+        && plan.text is string && plan.text.size() >= 1 && plan.text.size() <= 200
+        && plan.at is int && plan.at > 0
+        && plan.every in ['once', 'day', 'week'];
+    }
+
+    function ownInvite(id, code) {
+      return code is string && code.matches('[2-9A-HJKMNP-Z]{8}')
+        && !exists(inviteAt(code)) && getAfter(inviteAt(code)).data.group == id;
+    }
+    function validName(name) { return name is string && name.size() <= 60; }
+    function validCard(card) {
+      return card.keys().hasOnly(['name', 'cat', 'joinedAt', 'shareNow', 'shareWeek', 'now', 'week', 'invite'])
+        && validName(card.name)
+        && card.cat is string && card.cat.size() <= 400 && card.cat.matches('ZAKER[0-9]+-[A-Za-z0-9_-]+')
+        && card.joinedAt is int
+        && card.shareNow is bool && card.shareWeek is bool
+        && (card.now == null || (card.shareNow && card.now.keys().hasOnly(['id', 'endsAt'])
+          && card.now.id is string && card.now.id.size() <= 36 && card.now.endsAt is int))
+        && (card.week == null || (card.shareWeek && card.week.keys().hasOnly(['start', 'minutes'])
+          && card.week.start is string && card.week.start.size() == 10
+          && card.week.minutes is int && card.week.minutes >= 0 && card.week.minutes <= 2520));
+    }
+    function validSession(session) {
+      return session.keys().hasOnly(['id', 'by', 'startedAt', 'endsAt'])
+        && session.id is string && session.id.matches('[0-9a-f-]{36}')
+        && session.by == me()
+        && session.startedAt is int && session.endsAt is int
+        && session.startedAt > request.time.toMillis() - 120000 && session.startedAt < request.time.toMillis() + 120000
+        && session.endsAt - session.startedAt >= 60000 && session.endsAt - session.startedAt <= 10800000;
+    }
+  }
+}

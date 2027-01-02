@@ -17,7 +17,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 | Nose, inner ears | Any colour. |
 | Ears | Pointed, rounded or folded. |
 | Tail | Thick (Tom's), slim or short. |
-| Accessory | None, bell collar, scarf, headphones or beanie, in any colour. One at a time. |
+| Accessory | None, bell collar, scarf, headphones or beanie, in any colour. One at a time. Bow tie, glasses, tarboosh, graduation cap and crown are unlocked by levels. Until then they can be tried on in the preview, but not saved. |
 
 - Markings are drawn for the front, the back and lying down. On the legs, the tail and the long paw they bend along. When he turns, body and head markings go around him, and front and back meet at his side.
 - **Dark fur:** the outline, mouth, closed eyes and whiskers get lighter by themselves, based on the fur right behind them. Pure black becomes a very dark grey. Tests check the contrast on light and dark backgrounds.
@@ -48,6 +48,7 @@ The approved plan. Tom is the default, and his look never changes: a test compar
 - Text to copy and paste, about 60 characters for a typical cat. It holds only the design, the name and he/she, and works without a server.
 - It has a version number, a typo check and room for new options, so today's codes still work in later versions. The numbers in `core/cat-share.js` are never changed or reused, and tests keep three codes from the first version.
 - Pasted codes are untrusted. Every value is checked, nothing is inserted as HTML, and overlong codes are refused.
+- A code with an outfit that is still locked gives the cat without it.
 - A pasted code only fills the preview until Save. A bad code changes nothing and shows a short message.
 
 ## Simplified on purpose

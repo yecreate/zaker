@@ -104,5 +104,36 @@ function restfulHabits(random, hardEdge) {
   };
 }
 
+/**
+ * How he works beside you during focus: he types a little, thinks, and types again. In between
+ * nothing has to be drawn, and a restful Tom thinks longer.
+ */
+export function createWork({ restful = false, random = Math.random } = {}) {
+  const THINKS = restful ? [14, 30] : [3, 8];
+  const TYPES = [2, 5];
+  const KEY = [0.2, 0.5];
+  const between = ([least, most]) => least + random() * (most - least);
+  let next; // the next key
+  let until; // the end of typing
+  return {
+    /** Whether he presses a key now. */
+    strikes(time) {
+      if (next === undefined || time - next > THINKS[1]) { // he only just sat down to it
+        next = time + 1.2;
+        until = next + between(TYPES);
+      }
+      if (time < next) return false;
+      next = time + between(KEY);
+      if (next > until) {
+        next = time + between(THINKS);
+        until = next + between(TYPES);
+      }
+      return true;
+    },
+    /** Seconds until the next key. */
+    wait: (time) => Math.max(0, next - time),
+  };
+}
+
 export const createHabits = ({ restful = false, random = Math.random } = {}) => (
   restful ? restfulHabits(random, restful.hardEdge ?? (() => false)) : livelyHabits(random));

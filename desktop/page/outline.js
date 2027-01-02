@@ -22,7 +22,8 @@ export function rowsOf(tom, { left, top, width, height }) {
   return rows;
 }
 
-export function watchOutline({ tom, place, onChange }) {
+/** more() gives other rectangles that can be touched. Call the result when those changed. */
+export function watchOutline({ tom, place, more, onChange }) {
   const known = new Map(); // drawing → its rows, because he always comes back to the same few
   let shown = '';
   let timer = 0;
@@ -40,10 +41,11 @@ export function watchOutline({ tom, place, onChange }) {
       if (known.size >= REMEMBERED) known.clear();
       known.set(drawing, rows);
     }
-    const next = JSON.stringify(rows);
+    const all = [...rows, ...more()];
+    const next = JSON.stringify(all);
     if (next === shown) return;
     shown = next;
-    onChange(rows);
+    onChange(all);
   }
 
   function soon() {
@@ -59,4 +61,5 @@ export function watchOutline({ tom, place, onChange }) {
     subtree: true, attributes: true, childList: true, attributeFilter: ['d', 'transform', 'opacity', 'style'],
   });
   soon();
+  return look;
 }

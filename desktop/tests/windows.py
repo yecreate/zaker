@@ -25,6 +25,7 @@ with open(f'{FOLDER}/bin/pactl', 'w') as file:
 os.chmod(f'{FOLDER}/bin/pactl', 0o755)
 LEFT, ABOVE, BELOW, FLOOR = 40, 16, 54, 15  # as in app/src/places.rs
 WIDTH, HEIGHT = 299, 260
+STRIP, OPEN_HEIGHT = 32, 408  # the notes under him, and his window while they are open
 
 X = ctypes.CDLL('libX11.so.6')
 T = ctypes.CDLL('libXtst.so.6')
@@ -129,6 +130,11 @@ def visible():
     return 'IsViewable' in run('xwininfo', '-name', 'Tom')
 
 
+def screen(name):
+    if picture := os.environ.get(name):
+        subprocess.run(['import', '-window', 'root', picture], check=False)
+
+
 def until(check, what, seconds=6):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
@@ -138,15 +144,15 @@ def until(check, what, seconds=6):
     raise SystemExit(f'WRONG {what}: Tom is at {tom()}, windows:\n' + run('wmctrl', '-lG'))
 
 
-def sits_on(title):
+def sits_on(title, under=STRIP):
     x, y, width, _ = outline(title)
     left, top = tom()
-    return top + HEIGHT - BELOW - FLOOR == y and x <= left + LEFT + 101 <= x + width
+    return top + HEIGHT - BELOW - FLOOR + under == y and x <= left + LEFT + 101 <= x + width
 
 
 def in_corner():
     left, top = tom()
-    return left > SCREEN[0] - WIDTH - 10 and top + HEIGHT - BELOW == SCREEN[1]
+    return left > SCREEN[0] - WIDTH - 10 and top + HEIGHT - BELOW - FLOOR + STRIP == SCREEN[1]
 
 
 SCREEN = [X.XDisplayWidth(display, 0), X.XDisplayHeight(display, 0)]
@@ -189,7 +195,7 @@ def main():
     # Beside him, clicks reach the window behind.
     x, y = tom()
     printed(notes)
-    mouse(x + 20, y + HEIGHT - 12)
+    mouse(x + 20, y + HEIGHT - 2)
     time.sleep(0.5)
     button(True)
     button(False)
@@ -243,10 +249,54 @@ def main():
     app = start()
     until(lambda: tom() == place, 'he remembers his place after a restart')
 
+    # The notes under him.
+    saved = lambda: json.load(open(f'{FOLDER}/zaker.json'))
+    note = lambda: json.loads(saved().get('zaker:note', '{"data": {"text": ""}}'))['data']['text']
+    size = lambda: ask('where')['box'][2:]
+
+    def active():
+        window = run('xprop', '-root', '_NET_ACTIVE_WINDOW').split('#')[-1].split(',')[0].strip()
+        name = run('xprop', '-id', window, 'WM_NAME').split('"')
+        return name[1] if len(name) > 1 else ''
+
+    def press(x, y):
+        mouse(x, y)
+        time.sleep(0.6)
+        button(True)
+        time.sleep(0.1)
+        button(False)
+    on_strip = lambda: (tom()[0] + LEFT + 20, tom()[1] + ABOVE + 175 + 16)
+    run('wmctrl', '-R', 'Notes')
+    before = tom()
+    press(*on_strip())
+    until(lambda: size() == [WIDTH, OPEN_HEIGHT], 'the strip under him opens')
+    until(lambda: active() == 'Tom', 'and takes the keyboard')
+    until(lambda: tom()[1] + OPEN_HEIGHT <= SCREEN[1] and tom()[0] >= 0, 'all of it is on the screen')
+    time.sleep(0.5)
+    for _ in range(3):
+        key(True)
+        key(False)
+        time.sleep(0.1)
+    until(lambda: note() == 'aaa', 'what is typed there is saved')
+    screen('OPEN_PICTURE')
+    press(*on_strip())
+    until(lambda: size() == [WIDTH, HEIGHT] and tom() == before, 'it closes, and he is where he was')
+    until(lambda: active() == 'Notes', 'and the window in front has the keyboard again')
+    x, y = on_strip()
+    mouse(x, y)
+    time.sleep(0.6)
+    button(True)
+    for step in range(1, 21):
+        mouse(x - 3 * step, y - 2 * step)
+        time.sleep(0.02)
+    button(False)
+    until(lambda: tom() == [before[0] - 60, before[1] - 40], 'pulling the strip takes him along')
+    time.sleep(0.5)
+    assert size() == [WIDTH, HEIGHT], 'that is not a click'
+
     # Sessions, from the menu in the panel.
     choose = lambda name: ask('choose', name=name)
     session = lambda: ask('state')['session']
-    saved = lambda: json.load(open(f'{FOLDER}/zaker.json'))
     ended = lambda: [json.loads(text)['data']['outcome'] for name, text in saved().items() if name.startswith('zaker:history:')]
     choose('focus')
     until(lambda: session() == 'focus', 'a focus session starts')
@@ -301,8 +351,7 @@ def main():
     choose('home')
     until(lambda: 'Zaker' in run('wmctrl', '-l'), 'the window of Zaker opens')
     time.sleep(2)
-    if picture := os.environ.get('PICTURE'):
-        subprocess.run(['import', '-window', 'root', picture], check=False)
+    screen('PICTURE')
 
     choose('quit')
     app.wait(10)

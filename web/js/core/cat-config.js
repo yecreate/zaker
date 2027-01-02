@@ -17,7 +17,7 @@ export const OPTIONS = {
   eyes: ['round', 'almond'],
   ears: ['pointed', 'rounded', 'folded'],
   tail: ['thick', 'slim', 'short'],
-  accessory: ['none', 'collar', 'scarf', 'headphones', 'beanie'],
+  accessory: ['none', 'collar', 'scarf', 'headphones', 'beanie', 'bowtie', 'glasses', 'tarboosh', 'graduate', 'crown'],
 };
 /** Colours that can be chosen. The rest follow from these, see core/palette.js. */
 export const COLOURS = ['fur', 'second', 'third', 'eye', 'otherEye', 'nose', 'innerEar', 'accessory'];

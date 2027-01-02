@@ -1,0 +1,74 @@
+/* The paper under the cat, in the apps. Closed it is a strip he sits on, open it is a notepad.
+   It lies behind his drawing, so his paws and tail hang over it. The page that uses it says how wide it may be. */
+.tom { z-index: 0; }
+
+.notes-box {
+  --paper: #fdf6df;
+  --paper-line: #e6dcc0;
+  --paper-edge: #8d8177; /* his outline */
+  --paper-ink: #3a352e;
+  --paper-soft: #6f6658;
+  position: absolute;
+  z-index: -1;
+  top: calc(100% - var(--floor)); /* where he sits */
+  left: calc(-1 * var(--strip-out));
+  width: calc(100% + 2 * var(--strip-out));
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font: 400 14px/1.5 "Inter", "Cairo", system-ui, sans-serif;
+}
+.notes-box[hidden] { display: none; }
+
+.notes-strip {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: var(--strip);
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.notes-strip span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes-strip svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--paper-soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.notes-strip:focus-visible { outline: 2px solid #55621f; outline-offset: -3px; }
+.empty .notes-strip span { color: var(--paper-soft); }
+
+.notes-box textarea { display: none; }
+.open.notes-box { left: var(--pad-left); width: var(--pad-width); }
+.open .notes-strip { border-bottom: 1px solid var(--paper-line); border-radius: 4px 4px 0 0; color: var(--paper-soft); }
+.open .notes-strip svg { transform: rotate(180deg); }
+.open textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: calc(var(--pad) - var(--strip));
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  /* The lines move along with the text. */
+  background: repeating-linear-gradient(transparent 0 23px, var(--paper-line) 23px 24px) local;
+  color: inherit;
+  font: inherit;
+  line-height: 24px;
+  resize: none;
+  outline: none;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: pan-y;
+}
+/* An empty note follows the language, a written one its own text. */
+[dir="rtl"] .notes-box textarea:placeholder-shown { direction: rtl; }
+.notes-box textarea::placeholder { color: var(--paper-soft); opacity: 1; }

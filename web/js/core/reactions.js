@@ -46,7 +46,10 @@ const AGAINST = -0.5;
 const LEAST = 24; // pixels
 const AGAIN_AGAINST = 1400;
 
-export function createReactions({ random = Math.random } = {}) {
+const LONG_PETTING = 30_000; // without a break
+
+/** onMoment(name) hears about the special moments behind the secret achievements, see core/rewards.js. */
+export function createReactions({ random = Math.random, onMoment = () => {} } = {}) {
   const temper = createTemper();
   const lastVariant = {};
   const bothered = {}; // when each area was bothered
@@ -141,6 +144,8 @@ export function createReactions({ random = Math.random } = {}) {
     const { act: name, bothers = 0, limit } = AREAS[area];
     bothered[area] = [...(bothered[area] ?? []).filter((at) => time - at < AGAIN), time];
     const tooMuch = limit && bothered[area].length >= 3;
+    if (!tooMuch && area === 'nose') onMoment('boop');
+    if (area === 'belly' && temper.name === 'happy') onMoment('belly');
     temper.bother(tooMuch ? 0.5 : bothers);
     start(tooMuch ? limit : name, gesture);
   }
@@ -209,8 +214,10 @@ export function createReactions({ random = Math.random } = {}) {
       const { time } = gesture;
       const wakes = asleep(time);
       if (now.activity === 'sleeping') awakeUntil = time + STAYS_AWAKE;
-      if (wakes) start('wake', gesture);
-      else if (turned(time)) carryOn('shoulder', gesture);
+      if (wakes) {
+        start('wake', gesture);
+        onMoment('gentle');
+      } else if (turned(time)) carryOn('shoulder', gesture);
       else touchOnce(gesture, HOLD_LASTS);
     },
 
@@ -238,7 +245,10 @@ export function createReactions({ random = Math.random } = {}) {
         return;
       }
       if (now.activity === 'sleeping') awakeUntil = time + STAYS_AWAKE;
-      if (wakes) return start('wake', gesture);
+      if (wakes) {
+        onMoment('gentle');
+        return start('wake', gesture);
+      }
       if (against() && time - lastAgainst > AGAIN_AGAINST) {
         lastAgainst = time;
         temper.bother(0.4);
@@ -246,7 +256,10 @@ export function createReactions({ random = Math.random } = {}) {
       }
       // Along the fur is best, back and forth is fine.
       const along = grain();
+      const wasAway = temper.away;
       temper.pet(passed * pleases * Math.max(0, 1 + (along > 0 ? 0.5 : 1.8) * along));
+      if (wasAway && !temper.away) onMoment('forgiven');
+      if (pleases && !temper.away && petting && time - petting.since > LONG_PETTING) onMoment('purr');
       if (turned(time)) {
         if (!pleases) return busy(time) ? undefined : start('ignore', gesture);
         const annoyed = busy(time) && current.name !== 'shoulder';

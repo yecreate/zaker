@@ -1,4 +1,5 @@
-// Decides what is blocked. Rules are written as "app:notes" or "site:example.com".
+// Decides what is blocked. Rules are written as "app:notes", "site:example.com", or
+// "site:example.com/shorts" for one part of a site.
 
 /** These always work, whatever the rules say. */
 export const ALWAYS_ALLOWED = ['app:phone', 'app:zaker'];
@@ -28,9 +29,13 @@ export function cleanRules(data) {
   };
 }
 
-/** A site rule also covers everything under it, like m.example.com. */
-const covers = (rule, item) => rule === item
-  || (rule.startsWith('site:') && item.startsWith('site:') && item.endsWith(`.${rule.slice(5)}`));
+/** A site rule also covers everything under it, like m.example.com and example.com/page. */
+function covers(rule, item) {
+  if (rule === item) return true;
+  if (!rule.startsWith('site:') || !item.startsWith('site:')) return false;
+  const [[host, ...path], [itemHost, ...itemPath]] = [rule, item].map((text) => text.slice(5).split('/'));
+  return (itemHost === host || itemHost.endsWith(`.${host}`)) && path.every((part, i) => part === itemPath[i]);
+}
 
 export function isBlocked(item, rules, session) {
   if (session?.kind !== 'focus' || ALWAYS_ALLOWED.includes(item)) return false;

@@ -1,0 +1,33 @@
+# Proves who can read and write what in accounts and groups, in Firebase's emulator.
+# It never connects to the real project.
+name: Accounts
+
+on:
+  push:
+    paths: ['cloud/**', '.github/workflows/cloud.yml']
+  pull_request:
+    paths: ['cloud/**', '.github/workflows/cloud.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm install --no-audit --no-fund
+        working-directory: cloud/tests
+      - run: npm test
+        working-directory: cloud/tests

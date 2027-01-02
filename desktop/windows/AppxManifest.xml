@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zaker as a package for the Microsoft Store. msix.py fills in the words in {braces}. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="{name}" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>{title}</DisplayName>
+    <PublisherDisplayName>{publisher_name}</PublisherDisplayName>
+    <Logo>images\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="ar-eg" />
+  </Resources>
+  <Applications>
+    <Application Id="Zaker" Executable="zaker.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{title}" Description="A focus timer with a cat who puts your distractions away"
+        BackgroundColor="transparent" Square150x150Logo="images\Square150x150Logo.png" Square44x44Logo="images\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Off until it is switched on in Zaker. app/src/windows/start.rs uses this name. -->
+        <desktop:Extension Category="windows.startupTask" Executable="zaker.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Zaker" Enabled="false" DisplayName="Zaker" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <!-- It is a normal desktop program: it sees which windows are open and can minimise them. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

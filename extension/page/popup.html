@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title>Zaker</title>
+  <link rel="stylesheet" href="../../web/css/base.css">
+  <link rel="stylesheet" href="../../web/css/cat.css">
+  <link rel="stylesheet" href="../../web/css/look.css">
+  <link rel="stylesheet" href="extension.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+  <header class="top">
+    <h1 class="wordmark"><span lang="en" dir="ltr">Zaker</span> <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span></h1>
+  </header>
+  <main>
+    <section class="card access" data-part="access" hidden>
+      <p data-i18n="needAccess"></p>
+      <button type="button" class="soft" data-part="giveAccess" data-i18n="giveAccess"></button>
+    </section>
+
+    <section data-part="own" hidden>
+      <div class="card timer" data-state="idle" aria-labelledby="timer-title"></div>
+      <details class="card own"><summary data-i18n="roundsAndGoal"></summary><div class="numbers"></div><div class="demo"></div></details>
+    </section>
+
+    <section class="card timer" data-part="together" aria-labelledby="left-title" hidden>
+      <h2 id="left-title" class="visually-hidden" data-i18n="timeLeft"></h2>
+      <p class="clock num" data-app="time" role="timer"></p>
+      <p class="quiet" data-app="state"></p>
+      <div class="actions">
+        <button type="button" class="main" data-app="focus" data-i18n="startFocus"></button>
+        <button type="button" class="link" data-app="break" data-i18n="startBreak"></button>
+        <button type="button" class="soft" data-app="skip" data-i18n="skipBreak"></button>
+        <button type="button" class="soft" data-app="open" data-i18n="openZaker"></button>
+        <button type="button" class="link danger" data-app="emergency" data-i18n="emergency"></button>
+      </div>
+      <p class="quiet" data-app="quit" data-i18n="quitThere"></p>
+    </section>
+
+    <section class="card sites">
+      <label class="row" data-part="here" hidden><span></span><input type="checkbox" role="switch"></label>
+      <button type="button" class="soft" data-part="choose" data-i18n="chooseSites"></button>
+      <p class="quiet refused" data-part="refused" data-i18n="onlyStricter" role="status" hidden></p>
+    </section>
+    <p class="quiet" data-part="link"></p>
+  </main>
+</body>
+</html>

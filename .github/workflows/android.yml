@@ -1,0 +1,38 @@
+# Builds the Android app when something in it changes. The result can be downloaded from the run.
+# It can only read the code, and signs with a test key.
+name: Android app
+
+on:
+  push:
+    paths: [android/**, desktop/page/**, web/**, .github/workflows/android.yml]
+  pull_request:
+    paths: [android/**, desktop/page/**, web/**, .github/workflows/android.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 8.14.3
+      - run: gradle -p android testDebugUnitTest lintDebug assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zaker-apk
+          retention-days: 14
+          path: android/app/build/outputs/apk/release/*.apk

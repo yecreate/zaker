@@ -14,7 +14,7 @@ const LONGEST_STEP = 1 / 20; // after a pause he carries on instead of jumping a
 const SAME_FRAME = 14;
 const KEEPS_KEYS = 4000; // a key pressed while he is petted still counts for this long
 const ROOM = { finger: 26, mouse: 10 }; // pixels between your hand and the purring lines
-const CALM = ['sitting', 'hanging', 'licking', 'sleeping'];
+const CALM = ['sitting', 'hanging', 'licking', 'sleeping', 'working', 'stretching'];
 // When restful, slow movements are drawn less often: milliseconds between two frames.
 const SLOW = { settling: 1000 / 30, typing: 1000 / 20, following: 1000 / 15, licking: 1000 / 15, habit: 1000 / 15, asleep: 1000 / 6 };
 const SETTLES = 1500; // by then a new pose is reached, and only his eyes or paws still move
@@ -25,20 +25,22 @@ const FETCH = 1200; // and after the first key, while he takes his keyboard
 /**
  * place is the element he sits in, head the button over his head for the keyboard.
  * With staysSitting he never gets bored, for the cat maker. With restful he draws as
- * little as possible, for a desktop where he stays all day.
+ * little as possible, for a desktop where he stays all day. onPurr(strength) hears when he
+ * purrs, and onMoment(name) about the moments in core/reactions.js.
  */
-export function createTom({ place, head, look, reducedMotion, staysSitting = false, restful = false, now = () => performance.now() }) {
+export function createTom({ place, head, look, reducedMotion, staysSitting = false, restful = false, onMoment, onPurr, now = () => performance.now() }) {
   let cat = createCat(look);
   place.prepend(cat.svg);
   const animator = createAnimator({ look: cat.look, restful, draw: (state) => cat.draw(state) });
-  const reactions = createReactions();
+  const reactions = createReactions({ onMoment });
 
-  const signals = { activeAt: now() };
+  const signals = { activeAt: now(), working: false };
   let pointer = null; // { x, y, at } on the screen
   let movedTo = null; // where the last move was
   let finger = false; // whether he was last touched by one
   let session = false;
   let calm = false; // the setting for focus
+  let ledge = true; // whether there is something under him to hang over
   let wantsToType; // when a key was pressed while he was being petted
   let distraction = null; // { button, onTap }
   let demo = null;
@@ -54,6 +56,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   let restingSince; // while he is out of sight
   let turned = false; // asked to show his back
   let clock = '';
+  let purring = 0;
 
   /** Where things on the screen are on Tom's canvas. */
   function canvas() {
@@ -82,8 +85,8 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   function currentMood(time) {
     if (staysSitting) return 'sitting';
     const name = mood(signals, time);
-    if (demo && time < demo.until && CALM.includes(name)) return demo.name;
-    return name;
+    const chosen = demo && time < demo.until && CALM.includes(name) ? demo.name : name;
+    return chosen === 'hanging' && !ledge ? 'sitting' : chosen;
   }
 
   /** Reactions don't use up the time of what he was doing, so he goes back to it. */
@@ -174,10 +177,17 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
   function speed(time) {
     const settled = time - doing.since > SETTLES;
     if (settled && (doing.name === 'typing' || doing.name === 'licking')) return doing.name; // these go on for long
+    if (settled && doing.name === 'working') return 'typing';
     if (animator.settling) return settled && doing.name === 'sitting' ? 'following' : 'settling';
     return animator.state.curl > 0.95 ? 'asleep' : 'habit';
   }
   const hurry = (length = HURRY) => { hurryUntil = Math.max(hurryUntil, now() + length); };
+
+  function purr(strength) {
+    if (Math.abs(strength - purring) < 0.1 && (strength > 0 || purring === 0)) return;
+    purring = strength;
+    onPurr?.(strength);
+  }
 
   function tick() {
     frame = 0;
@@ -193,6 +203,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     animator.rest(passed - step);
     const wait = animator.step(step, next);
     looked = null;
+    purr(animator.purring);
     followHead(where);
     const settled = wait > 0 && !moving && !gestures.pressed;
     moving = wait === 0;
@@ -293,15 +304,27 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
     setSession(running) {
       if (running !== session) active();
       session = running;
+      signals.working = running;
     },
     /** Whether he hardly reacts to touch during focus. */
     setCalm(value) { calm = value; },
-    /** A break makes him stare at the tap: time to drink some water. */
-    setBreak(startedAgo) {
-      const since = startedAgo === undefined ? undefined : now() - startedAgo;
-      if ((since === undefined) === (signals.breakSince === undefined)) return;
-      signals.breakSince = since;
-      if (since !== undefined) signals.typedAt = undefined; // the keyboard goes away at once
+    /** Whether he sits on an edge. Without one he keeps his paws in, so they never hang over nothing. */
+    setLedge(value) {
+      if (value === ledge) return;
+      ledge = value;
+      wake();
+    },
+    /**
+     * A break makes him stare at the tap: time to drink some water. Then he stretches now and
+     * then, or naps if it is a long one. about is what breakFor() in core/rounds.js says.
+     */
+    setBreak(about) {
+      const time = now();
+      if (about) signals.warnAt = about.warnsIn === undefined ? undefined : time + about.warnsIn;
+      if ((about === undefined) === (signals.breakSince === undefined)) return;
+      signals.breakSince = about && time - about.ago;
+      signals.breakKind = about && (about.long ? 'long' : 'short');
+      if (about) signals.typedAt = undefined; // the keyboard goes away at once
       active();
     },
     show(name) {
@@ -334,6 +357,7 @@ export function createTom({ place, head, look, reducedMotion, staysSitting = fal
       if (value) {
         gestures.leave();
         reactions.stop();
+        purr(0);
         pointer = null;
         wantsToType = undefined;
         restingSince = time;

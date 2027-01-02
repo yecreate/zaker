@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zaker</title>
+  <link rel="stylesheet" href="web/css/base.css">
+  <link rel="stylesheet" href="web/css/cat.css">
+  <link rel="stylesheet" href="web/css/look.css">
+  <link rel="stylesheet" href="web/css/sheet.css">
+  <link rel="stylesheet" href="web/css/write.css">
+  <link rel="stylesheet" href="web/css/maker.css">
+  <link rel="stylesheet" href="desktop-home.css">
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="home.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1 class="wordmark"><span lang="en" dir="ltr">Zaker</span> <span class="wordmark-alt" lang="ar" dir="rtl">ذاكر</span></h1>
+  </header>
+
+  <main>
+    <section class="home app" data-place="focus">
+      <div class="wall"></div>
+      <div class="stack">
+        <section class="card timer" data-state="idle" aria-labelledby="timer-title"></section>
+        <section class="card cant-block" data-phone="cantBlock" hidden><p data-i18n="cantBlock"></p><button type="button" class="soft" data-phone="finish" data-i18n="setup"></button></section>
+        <section class="card today" data-card="today"></section>
+      </div>
+      <div class="stack"><section class="card week" data-card="week"></section><section class="card times"></section></div>
+      <!-- He sits on the timer. -->
+      <div class="seat"><div class="tom"><button type="button" class="pet" data-i18n-label="pet"></button></div></div>
+    </section>
+
+    <section class="page write" data-place="notes" hidden></section>
+
+    <section class="page friends" data-place="friends" hidden></section>
+
+    <section class="page mine" data-place="cat" hidden>
+      <div class="stand"></div>
+      <div class="closet"></div>
+    </section>
+
+    <section class="page progress" data-place="progress" hidden>
+      <div class="page-top"><h2 data-i18n="navProgress"></h2></div>
+      <div class="stack"><section class="card run" data-card="streak"></section><section class="card week" data-card="week"></section></div>
+      <div class="stack"><section class="card times"></section><section class="card badges"></section></div>
+    </section>
+
+    <section class="page settings" data-place="settings" hidden>
+      <section class="card panel" data-section="focus" data-title="roundsAndGoal" data-icon="focus"><div class="numbers"></div><div class="demo"></div></section>
+      <section class="card panel blocking" data-section="closes" data-title="putsAway" data-icon="shield">
+        <div class="tabs" role="radiogroup" data-i18n-label="putsAway">
+          <label><input type="radio" name="mode" value="default"><span data-i18n="modeDefault"></span></label>
+          <label><input type="radio" name="mode" value="strict"><span data-i18n="modeStrict"></span></label>
+        </div>
+        <p data-blocking="title"></p>
+        <input type="search" data-blocking="search" data-i18n-placeholder="findApp" data-i18n-label="findApp">
+        <div class="apps" data-blocking="list"></div>
+        <p class="quiet" data-blocking="open"></p>
+        <p class="quiet" data-blocking="note" role="status"></p>
+      </section>
+      <section class="card panel" data-section="look" data-title="themes" data-icon="themes"></section>
+      <section class="card panel" data-section="tom" data-title="onScreen" data-icon="cat">
+        <label class="row"><span data-i18n="calmTom"></span><input type="checkbox" role="switch" data-setting="calmTom"></label>
+        <label class="row"><span data-i18n="notesBox"></span><input type="checkbox" role="switch" data-setting="notesBox"></label>
+        <label class="row"><span data-i18n="always"></span><input type="checkbox" role="switch" data-setting="always"></label>
+        <div class="sizes"><h4 id="size-title" data-i18n="size"></h4>
+          <div class="tabs" role="radiogroup" aria-labelledby="size-title">
+            <label><input type="radio" name="size" value="120"><span data-i18n="sizeSmall"></span></label>
+            <label><input type="radio" name="size" value="150"><span data-i18n="sizeMedium"></span></label>
+            <label><input type="radio" name="size" value="200"><span data-i18n="sizeLarge"></span></label>
+          </div></div>
+      </section>
+      <section class="card panel" data-section="reminders" data-title="reminders" data-icon="bell"></section>
+      <section class="card panel" data-section="account" data-title="accountDevices" data-icon="devices"></section>
+      <section class="card panel setup-phone" data-section="phone" data-title="setup" data-icon="phone">
+        <p class="quiet" data-i18n="setupWhy"></p>
+        <ol data-phone="steps"></ol>
+        <div class="hidden-switch" data-phone="hiddenSwitch" hidden>
+          <p class="quiet" data-i18n="hiddenSwitch"></p>
+          <button type="button" class="soft" data-setting-screen="app" data-i18n="appSettings"></button>
+        </div>
+      </section>
+      <section class="card panel" data-section="help" data-title="reportTitle" data-icon="help"></section>
+    </section>
+  </main>
+
+  <dialog class="maker" aria-labelledby="maker-title"></dialog>
+  <footer class="brand"><small data-i18n="brand"></small></footer>
+</body>
+</html>
