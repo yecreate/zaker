@@ -2,6 +2,7 @@
 //
 // It can be synced, see cloud/notes.js. Notes with the same id are the same note. If two devices
 // wrote at the same time, both texts are kept. An empty text is a note that was wiped.
+import { makeId } from './id.js';
 
 export const LONGEST_NOTE = 10_000;
 const LONGEST_LINE = 80; // more never fits on the strip
@@ -13,7 +14,7 @@ export function cleanNote(data) {
 }
 
 /** The same note with another text, or a new one if there was none. */
-export const writeNote = (note, text, now, newId = () => crypto.randomUUID()) => cleanNote({ id: note?.id ?? newId(), text, changedAt: now });
+export const writeNote = (note, text, now, newId = makeId) => cleanNote({ id: note?.id ?? newId(), text, changedAt: now });
 
 /** What the closed strip shows: the first line that says something. */
 export const firstLine = (text) => (text.split('\n').map((line) => line.trim()).find(Boolean) ?? '').slice(0, LONGEST_LINE);

@@ -26,7 +26,7 @@
       <Extensions>
         <!-- Off until it is switched on in Zaker. app/src/windows/start.rs uses this name. -->
         <desktop:Extension Category="windows.startupTask" Executable="zaker.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="Zaker" Enabled="false" DisplayName="Zaker" />
+          <desktop:StartupTask TaskId="Zaker" Enabled="false" DisplayName="{title}" />
         </desktop:Extension>
       </Extensions>
     </Application>

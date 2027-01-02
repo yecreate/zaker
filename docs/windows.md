@@ -8,7 +8,7 @@ There are three ways to get it. They are the same app.
 |---|---|---|
 | `Zaker_…-setup.exe` | Windows 10, and Windows 11 with Smart App Control off | Installs for you only, without an administrator |
 | `Zaker-portable.zip` | The same | Nothing to install. Unpack it anywhere and open `zaker.exe` |
-| Microsoft Store | Every PC, when it is there | Checked and signed by Microsoft |
+| Microsoft Store, as **Zaker Focus** | Every PC, when it is there | Checked and signed by Microsoft |
 
 ## "Windows protected your PC"
 
@@ -54,7 +54,7 @@ Browsers then still look for it, which does no harm.
 
 - **ملف التسطيب** `Zaker_…-setup.exe`: لويندوز 10، وويندوز 11 لو Smart App Control مقفول.
 - **النسخة المحمولة** `Zaker-portable.zip`: من غير تسطيب. فك الضغط وافتح `zaker.exe`.
-- **متجر مايكروسوفت:** لكل الأجهزة لما ينزل هناك، ومايكروسوفت هي اللي بتوقّع عليه.
+- **متجر مايكروسوفت**، باسم **Zaker Focus**: لكل الأجهزة لما ينزل هناك، ومايكروسوفت هي اللي بتوقّع عليه.
 
 ### رسالة "Windows protected your PC"
 

@@ -5,6 +5,7 @@
 //   invites/{code}   which group a code belongs to. It can be looked up, but never listed.
 //
 // The chat and its files are in cloud/chat.js. cloud/firestore.rules makes sure that members can only change what is theirs.
+import { makeId } from '../core/id.js';
 import { cleanName } from '../core/cat-config.js';
 import { MOST_PLANS, readReminder, readReminders, nextTime } from '../core/reminders.js';
 import { memberCard, MOST_GOAL, newInvite, readGroup, weekMinutes } from '../core/together.js';
@@ -58,7 +59,7 @@ export function createPresence({ store, cloud, uid, now = Date.now, offset }) {
 }
 
 /** Everything a person can do with groups. mark has the stand-ins of cloud/firebase.js. */
-export function createGroups({ store, cloud, uid, mark, now = Date.now, offset = () => 0, newId = () => crypto.randomUUID() }) {
+export function createGroups({ store, cloud, uid, mark, now = Date.now, offset = () => 0, newId = makeId }) {
   const serverNow = () => now() + offset();
   const at = (id) => `groups/${id}`;
   const card = (me) => cardFor({ store, me, offset: offset(), now });

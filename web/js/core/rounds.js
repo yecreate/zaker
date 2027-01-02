@@ -14,7 +14,7 @@ const finished = (history) => mergeHistory(history).filter(({ outcome }) => outc
 
 /** Only a finished round moves on. One that was left early has to be done again. */
 export function nextRound(history, rounds, now) {
-  const last = finished(history).filter(({ round }) => round).at(-1);
+  const last = finished(history).filter(({ round, endedAt }) => round && endedAt <= now + AWAY).at(-1);
   return !last || now - last.endedAt > AWAY || last.round >= rounds ? 1 : last.round + 1;
 }
 

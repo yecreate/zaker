@@ -1,4 +1,5 @@
 // Everything a person can do with synced notes and files: switching it on, the code, sending.
+import { makeId } from '../core/id.js';
 import { newPhrase, readPhrase } from '../core/lock.js';
 import { createFiles, problem, removeFile, tidyFiles } from './files.js';
 import { newSalt, sealText, secretFor, unsealText } from './vault.js';
@@ -6,7 +7,7 @@ import { newSalt, sealText, secretFor, unsealText } from './vault.js';
 const PROOF = 'zaker';
 const proofPlace = (id) => `${id}/proof`;
 
-export function createLocker({ store, cloud, uid, device, mark, offset = () => 0, now = Date.now, newId = () => crypto.randomUUID() }) {
+export function createLocker({ store, cloud, uid, device, mark, offset = () => 0, now = Date.now, newId = makeId }) {
   const at = (name) => `users/${uid}/${name}`;
   const files = createFiles({ cloud, uid, device, mark, now: () => now() + offset() });
   let locked = new Map();

@@ -57,6 +57,7 @@ const CONTENT = `
       <form data-do="setGoal" data-slot="setGoal"><label><span data-i18n="goalHours"></span><input type="number" class="num" name="hours" min="0" max="${MOST_GOAL / 60}"></label><button type="submit" class="soft" data-i18n="saveGoal"></button></form></div>
     <details class="card" data-slot="more"><summary data-i18n="members"></summary><ul class="members" data-slot="members"></ul></details>
     <details class="card"><summary data-i18n="youShare"></summary>${share('data-do="share"')}</details>
+    <details class="card"><summary data-i18n="groupRules"></summary><p class="quiet" data-i18n="groupRulesText"></p></details>
     <div class="leaving"><div data-slot="leaving"><button type="button" class="link danger" data-do="askLeave" data-i18n="leaveGroup"></button></div>
       <div class="asking" data-slot="sure"><p data-slot="sureText"></p><button type="button" class="soft danger" data-do="sure" data-slot="sureGo"></button><button type="button" class="soft" data-do="keep" data-i18n="cancel"></button></div></div>
   </section>`;
@@ -65,9 +66,9 @@ const EXAMPLE = [['tom', 'sitting'], ['calico', 'typing'], ['orange', 'sleeping'
 /**
  * place is the empty place for friends. openAccount() is for who isn't signed in. site is the address
  * of the website, for links. share(text, address) opens the device's own list of ways to send
- * something, if it has one. onUnread(count) hears about messages.
+ * something, if it has one. report(what, details) sends a message that breaks the rules. onUnread(count) hears about messages.
  */
-export function createGroupsPlace({ place, connection, store, focus, openAccount, site, share: sendOut, onUnread = () => {} }) {
+export function createGroupsPlace({ place, connection, store, focus, openAccount, site, share: sendOut, report, onUnread = () => {} }) {
   let all = [];
   let invited; // the code from a link that was opened
   let chosen = null; // a group's ID, or 'new'
@@ -75,7 +76,7 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
   let watching = null;
   let watchedUser = null;
   let ticking = 0;
-  let asking = null; // { text, name, button, go }
+  let asking = null; // { text, name, button, go, said }
   const done = new Set(); // shared sessions that ended for me
   const current = () => all.find(({ id }) => id === chosen);
   const api = () => connection.groups();
@@ -198,9 +199,10 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     },
     keep() { asking = null; },
     async sure() {
-      const { go } = asking;
+      const { go, said } = asking;
       asking = null;
       await go();
+      return said;
     },
   };
 
@@ -408,6 +410,12 @@ export function createGroupsPlace({ place, connection, store, focus, openAccount
     resting: focusing,
     wake,
     onUnread,
+    report,
+    ask(question) {
+      asking = question;
+      showGroup(current());
+      sheet.part('sure').scrollIntoView({ block: 'center' });
+    },
   });
   Object.assign(actions, talk.actions);
   talk.load();

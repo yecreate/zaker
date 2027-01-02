@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { canChangeRules, cleanRules, isBlocked, siteRule } from '../web/js/core/blocker.js';
 import { cleanCat, OPTIONS, TOM } from '../web/js/core/cat-config.js';
 import { mood } from '../web/js/core/mood.js';
-import { cleanSettings, DEFAULT_SETTINGS } from '../web/js/core/settings.js';
+import { cleanSettings, DEFAULT_SETTINGS, OPENINGS } from '../web/js/core/settings.js';
 import { POSE_NAMES } from '../web/js/cat/poses.js';
 
 const focus = { kind: 'focus' };
@@ -98,5 +98,6 @@ test('settings outside their limits fall back to 25 and 5 minutes', () => {
   assert.deepEqual(cleanSettings({ focusMinutes: 50, breakMinutes: 10, language: 'ar' }), {
     focusMinutes: 50, breakMinutes: 10, longMinutes: 20, rounds: 4, preset: 'deep', own: null, goal: 8,
     language: 'ar', theme: 'garden', calmTom: false, notesBox: true, purr: false, bell: false, ambience: 'none',
+    animations: 'all', openings: OPENINGS, touches: true,
   });
 });

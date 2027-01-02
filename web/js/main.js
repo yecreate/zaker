@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from './core/settings.js';
 import { createStore } from './core/store.js';
 import { TOM } from './core/cat-config.js';
 import { sameCat } from './core/draft.js';
+import { createAnimations, motionName } from './ui/animations.js';
 import { createAround } from './ui/around.js';
 import { createBlocking } from './ui/blocking.js';
 import { createDesktop } from './ui/desktop.js';
@@ -228,12 +229,14 @@ calm.addEventListener('change', async () => {
   await loadSettings();
 });
 const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(loadSettings) });
+const animations = createAnimations({ root: find('[data-section="motion"]'), onPick: (more) => change(more).then(loadSettings) });
 let saved = DEFAULT_SETTINGS;
 async function loadSettings() {
   saved = await store.get('settings') ?? DEFAULT_SETTINGS;
   for (const input of sounds) input[input.type === 'checkbox' ? 'checked' : 'value'] = saved[input.dataset.sound];
   sound.setWants(saved);
   themes.show(saved.theme);
+  animations.show(saved);
   calm.checked = saved.calmTom;
   tom.setCalm(calm.checked);
   shell.refresh();
@@ -245,6 +248,7 @@ shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(blocking.rules().mode)}`),
   look: () => themeName(saved.theme),
+  motion: () => motionName(saved),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
   reminders: () => reminders.about(),
   sounds: () => t(`ambience${capital(saved.ambience)}`),

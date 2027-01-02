@@ -1,0 +1,49 @@
+/* Small movements everywhere, for people who didn't ask their device for less of them. Only opacity, scale and
+   translate, which cost a weak phone almost nothing. Never on .home or .timer: Tom's paw goes over everything,
+   and something that moves gets a layer of its own. What needs a script is in js/ui/feedback.js. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Pressed */
+  button { transition: scale 0.12s; }
+  button:not(:disabled, .pet, .hold):active, :is(.presets, .tabs, .to, .attach) label:active { scale: 0.96; }
+  :is(.presets, .tabs) label { transition: scale 0.12s; }
+
+  /* Another place, and the bars in it grow */
+  [data-ready] .page { animation: arrive 0.2s ease-out; }
+  [data-ready] .places [aria-current] .icon { animation: hop 0.3s ease-out; }
+  [data-ready] .progress .meter b { animation: fill 0.45s ease-out; }
+  [data-ready] .progress .week i b { animation: grow 0.45s ease-out; }
+  .meter b { transition: transform 0.25s; }
+
+  /* Windows, and what opens up */
+  dialog[open] { animation: appear 0.16s ease-out; }
+  dialog[open]::backdrop { animation: appear 0.16s ease-out; }
+  :is(.sheet, .profile)[open] { animation-name: arrive; }
+  .due:not([hidden]) { animation: rise 0.28s ease-out; }
+  [data-ready] details[open] > :not(summary) { animation: appear 0.18s ease-out; }
+
+  /* Something is said */
+  .sheet-note:not(:empty), [data-ready] .message:not(:empty), .news:not([hidden]), .report [role="status"]:not(:empty) { animation: arrive 0.22s ease-out; }
+
+  /* Still busy. Only after a moment, because most things are quicker than that. */
+  .working { position: relative; }
+  .working::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 12px; width: 18px; height: 18px; margin-block: auto; border: 2.5px solid currentcolor; border-inline-end-color: transparent; border-radius: 50%; animation: appear 0.2s 0.35s backwards, turn 0.8s linear infinite; }
+  .send.working::after { inset-inline: 0; margin: auto; width: 30px; height: 30px; }
+
+  /* Another theme, see feedback.js */
+  .veil { position: fixed; z-index: 90; inset: 0; pointer-events: none; animation: leave 0.28s ease-out both; }
+}
+
+/* Switched off in the settings. Tom is moved by his own script, and the opening isn't in the body. */
+[data-still] body *, [data-still] body *::before, [data-still] body *::after, [data-still] ::backdrop { animation: none !important; transition: none !important; }
+[data-still] body :active { scale: none !important; }
+[data-still] .working::after { content: none; }
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; translate: 0 10px; } }
+@keyframes rise { from { translate: 0 120%; } }
+@keyframes hop { 40% { translate: 0 -4px; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes grow { from { translate: 0 100%; } }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes leave { to { opacity: 0; } }

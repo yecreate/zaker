@@ -82,12 +82,13 @@ async function passFor(key, { connect, now }) {
 }
 
 const asked = new Map();
-function tooOften(uid, now) {
+/** Counts for each sign-in, not for who it says it is: that is only checked later, so anyone could use up someone else's. */
+function tooOften(token, now) {
   const minute = Math.floor(now / 60_000);
   if (asked.minute !== minute) asked.clear();
   asked.minute = minute;
-  asked.set(uid, (asked.get(uid) ?? 0) + 1);
-  return asked.get(uid) > MOST_A_MINUTE;
+  asked.set(token, (asked.get(token) ?? 0) + 1);
+  return asked.get(token) > MOST_A_MINUTE;
 }
 
 const say = (status, about = {}) => new Response(JSON.stringify(about), {
@@ -115,7 +116,7 @@ export async function answer(request, env, { connect = (...about) => fetch(...ab
   const uid = typeof token === 'string' && whose(token);
   const aboutGroup = typeof group === 'string' && /^[0-9a-f-]{36}$/.test(group) && GROUP_NEWS.includes(what);
   if (!uid || !(aboutGroup || (group === undefined && what === 'session'))) return say(400);
-  if (tooOften(uid, now)) return say(429);
+  if (tooOften(token, now)) return say(429);
 
   const key = JSON.parse(env.KEY);
   const read = (path) => connect(`https://firestore.googleapis.com/v1/projects/${key.project_id}/databases/(default)/documents/${path}`, {

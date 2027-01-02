@@ -1,6 +1,7 @@
 // A dialog with a title, a close button and short messages, used by accounts, groups and files.
 // With a place, the same thing is a part of the page.
 import { ICONS } from './art.js';
+import { pop, shake } from './feedback.js';
 import { onLanguageChange, t, translate } from './i18n.js';
 
 /**
@@ -47,16 +48,21 @@ export function createSheet({ name, title, content, aside = '', place, fades = f
     if (what === 'close') return close();
     if (busy || !actions[what]) return undefined;
     busy = true;
+    const pressed = target.matches('form') ? event.submitter ?? target.querySelector('[type="submit"]') : target.closest('button');
+    pressed?.classList.add('working');
     dialog.setAttribute('aria-busy', 'true');
     say('waitPlease');
     try {
       const said = await actions[what](target, event);
       say(...[said ?? []].flat());
+      if (said) (message?.[2] ? shake : pop)(note);
     } catch (error) {
       if (!error?.problem) console.error(error);
       try { say(problemKey(error), {}, true); } catch { say('problemUnknown', {}, true); }
+      shake(note);
     } finally {
       busy = false;
+      pressed?.classList.remove('working');
       dialog.removeAttribute('aria-busy');
       if (isOpen()) update();
     }

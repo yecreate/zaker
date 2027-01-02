@@ -6,6 +6,7 @@
 //
 // Files belong to the account of whoever shares them, so the free plan can't be filled by making
 // many groups. The rules only open them for people who are in the group at that moment.
+import { makeId } from '../core/id.js';
 import { cleanFileName, LARGEST_FILE, PART } from '../core/lock.js';
 import { cleanMessage, isKind, MOST_MESSAGES, MOST_SHARED, readChat, SHARED_FOR, SHOWN_FOR } from '../core/chat.js';
 import { problem } from './files.js';
@@ -33,7 +34,7 @@ export async function tidyShared({ cloud, uid, now, which = () => false }) {
 }
 
 /** serverNow is the account's clock. */
-export function createChat({ cloud, uid, mark, serverNow, newId = () => crypto.randomUUID() }) {
+export function createChat({ cloud, uid, mark, serverNow, newId = makeId }) {
   const at = (place) => `${home(uid)}/${place}`;
   /** Change my own list. change(list) returns the next one. */
   const changeMine = (group, change) => cloud.transact([logOf(group)], (log) => {

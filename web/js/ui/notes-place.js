@@ -5,6 +5,7 @@ import { TOM } from '../core/cat-config.js';
 import { sameCat } from '../core/draft.js';
 import { drawCat } from '../cat/rig.js';
 import { ICONS } from './art.js';
+import { pop } from './feedback.js';
 import { onLanguageChange, t, translate } from './i18n.js';
 import { createNoteField, isSynced } from './note-field.js';
 
@@ -54,6 +55,7 @@ export function createNotesPlace({ root, store }) {
       if (!document.execCommand('copy')) return;
     }
     say('copied');
+    pop(copy);
   });
   // On a phone the files are below the note.
   find('[data-note="files"]').addEventListener('click', () => {

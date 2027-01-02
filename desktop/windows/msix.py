@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Makes the package for the Microsoft Store.
 
-    msix.py zaker.exe Zaker.msix [--name NAME --publisher PUBLISHER --publisher-name NAME] [--tools FOLDER]
+    msix.py zaker.exe Zaker.msix [--tools FOLDER]
 
-The names come from Partner Center > Zaker > Product identity. The Store signs the package itself, so it isn't
-signed here, and Windows won't install it by double-clicking. Needs makeappx and makepri from the Windows SDK.
+The names below are the ones in Partner Center > Zaker Focus > Product identity. They are public, and can't be
+changed. The Store signs the package itself, so it isn't signed here, and Windows won't install it by double-clicking. Needs makeappx and makepri from the Windows SDK.
 """
 import argparse
 import glob
@@ -16,6 +16,12 @@ import tempfile
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+IDENTITY = {
+    'name': 'JoeLabs.ZakerFocus',
+    'publisher': 'CN=876E0B78-058A-4664-B81B-52299B14E68B',
+    'publisher_name': 'JoeLabs',
+    'title': 'Zaker Focus',  # "Zaker" was taken. Inside, the app is still called Zaker.
+}
 
 
 def version():
@@ -37,10 +43,6 @@ def main():
     words = argparse.ArgumentParser()
     words.add_argument('program')
     words.add_argument('package')
-    words.add_argument('--name', default='JoeLabs.Zaker')
-    words.add_argument('--publisher', default='CN=JoeLabs')
-    words.add_argument('--publisher-name', default='JoeLabs')
-    words.add_argument('--title', default='Zaker')
     words.add_argument('--tools')
     words.add_argument('--runner', default='[]', help='JSON list of words before each tool, to run it on another system')
     asked = words.parse_args()
@@ -58,10 +60,7 @@ def main():
             manifest = file.read().split('-->', 1)
         quoted = lambda text: escape(text, {'"': '&quot;'})
         manifest = manifest[0].split('<!--')[0] + manifest[1].lstrip()
-        for key, value in {
-            'name': asked.name, 'publisher': asked.publisher, 'publisher_name': asked.publisher_name,
-            'title': asked.title, 'version': version(),
-        }.items():
+        for key, value in {**IDENTITY, 'version': version()}.items():
             manifest = manifest.replace(f'{{{key}}}', quoted(value))
         with open(os.path.join(content, 'AppxManifest.xml'), 'w', encoding='utf-8') as file:
             file.write(manifest)
@@ -75,7 +74,7 @@ def main():
         shutil.move(os.path.join(folder, 'resources.pri'), content)
         run('makeappx.exe', 'pack', '/d', 'content', '/p', 'zaker.msix', '/o')
         shutil.move(os.path.join(folder, 'zaker.msix'), asked.package)
-    print(f'{asked.package}: {asked.name} {version()}')
+    print(f'{asked.package}: {IDENTITY["name"]} {version()}')
 
 
 main()

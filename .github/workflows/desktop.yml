@@ -116,3 +116,7 @@ jobs:
           name: zaker-windows
           retention-days: 14
           path: desktop/app/target/out/
+      # The Store version runs in a place of its own, so it is opened once as Windows opens it.
+      - run: ../windows/try-store.ps1 target/out/Zaker-store.msix
+        shell: powershell
+        timeout-minutes: 4

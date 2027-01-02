@@ -120,6 +120,14 @@ test('one account can not use up the relay', async () => {
   assert.equal((await ask(at, wish, { now: now + 60_000 }))[0], 200);
 });
 
+test('someone who only says they are joe does not use up his turns', async () => {
+  const at = google({ members: ['joe'] });
+  const now = NOW + 2 * 60 * 60_000;
+  const wish = { token: tokenOf('joe'), group: GROUP, what: 'chat' };
+  for (let i = 0; i < 40; i += 1) await ask(at, { ...wish, token: `${tokenOf('joe')}false` }, { now });
+  assert.equal((await ask(at, wish, { now }))[0], 200);
+});
+
 test('when Google is busy the page hears it and asks again, but not for a phone that is gone', async () => {
   const wish = { token: tokenOf('joe'), device: 'laptop', what: 'session' };
   const now = NOW + 1000;
@@ -165,5 +173,8 @@ test('the address of the relay is the same everywhere', () => {
   for (const path of ['web/index.html', 'desktop/app/tauri.conf.json']) assert.ok(read(path).includes(`${places};`), path);
   if (CLOUD.relay) assert.match(CLOUD.relay, /^https:\/\/[\w.-]+$/); // without a slash at the end
   assert.ok(Boolean(CLOUD.relay) === Boolean(CLOUD.android), 'one is of no use without the other');
-  if (CLOUD.android) assert.match(CLOUD.android, /^1:\d+:android:[0-9a-f]+$/);
+  if (!CLOUD.android) return;
+  assert.match(CLOUD.android, /^1:\d+:android:[0-9a-f]+$/);
+  assert.match(CLOUD.androidKey, /^AIza[\w-]{35}$/);
+  assert.notEqual(CLOUD.androidKey, CLOUD.apiKey, 'Firebase limits the browser key to what a website needs');
 });

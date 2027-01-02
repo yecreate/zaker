@@ -1,5 +1,6 @@
 // What is being studied: a short list of subjects or tasks with the rounds each needs, and
 // the focus time of every subject. Nothing is counted here, see core/tasks.js and core/rounds.js.
+import { makeId } from '../core/id.js';
 import { subjectTimes } from '../core/rounds.js';
 import { MOST_ROUNDS } from '../core/streak.js';
 import { addTask, chooseTask, NO_TASKS, openTasks, removeTask, roundsDone } from '../core/tasks.js';
@@ -22,7 +23,7 @@ const CARD = `<details class="subject">
 const TIMES = '<h3 data-i18n="subjectTimes"></h3><p class="quiet" data-i18n="subjectWeek"></p><ol></ol>';
 
 /** root is a place in the timer card, times are empty cards for the focus time of every subject. */
-export function createSubjects({ root, times = [], store, newId = () => crypto.randomUUID(), now = Date.now }) {
+export function createSubjects({ root, times = [], store, newId = makeId, now = Date.now }) {
   root.innerHTML = CARD;
   for (const card of times) card.innerHTML = TIMES;
   for (const place of [root, ...times]) translate(place);

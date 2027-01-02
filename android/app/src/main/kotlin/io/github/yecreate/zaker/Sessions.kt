@@ -81,6 +81,7 @@ object Sessions {
         val session = Session.read(app.storage[Zaker.SESSION]) ?: return
         end(app, session, System.currentTimeMillis())
         follow(app)
+        Push.tell(app)
     }
 
     /** What the account said while Zaker was closed. Anything that isn't simple is left to the pages, which compare everything. */

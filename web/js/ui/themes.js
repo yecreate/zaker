@@ -1,5 +1,6 @@
 // Choosing a theme. Every choice is a small picture of it, and is used at once.
 import { drawWindow } from './art.js';
+import { recolour } from './feedback.js';
 import { t } from './i18n.js';
 import { setTheme } from './theme.js';
 import { DEFAULT_SETTINGS, THEMES } from '../core/settings.js';
@@ -17,7 +18,7 @@ export function createThemes({ root, onPick }) {
     <strong data-i18n="theme${name[0].toUpperCase()}${name.slice(1)}"></strong></label>`).join('');
   root.append(list);
   list.addEventListener('change', ({ target }) => {
-    setTheme(target.value);
+    recolour(() => setTheme(target.value));
     onPick(target.value);
   });
   return {

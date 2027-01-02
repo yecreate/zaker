@@ -9,6 +9,7 @@ import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
 import { createStore } from './web/js/core/store.js';
 import { sameCat } from './web/js/core/draft.js';
 import { addWords, getLanguage, preferredLanguage, setCat, setLanguage, t } from './web/js/ui/i18n.js';
+import { createAnimations, motionName } from './web/js/ui/animations.js';
 import { createAround } from './web/js/ui/around.js';
 import { listen } from './web/js/ui/input.js';
 import { createMaker } from './web/js/ui/maker.js';
@@ -198,6 +199,7 @@ calm.addEventListener('change', () => {
   change({ calmTom: calm.checked });
 });
 const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(load) });
+const animations = createAnimations({ root: find('[data-section="motion"]'), onPick: (more) => change(more).then(load) });
 const notesBox = find('[data-setting="notesBox"]');
 notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
 const notes = createNotesPlace({ root: find('[data-place="notes"]'), store });
@@ -224,6 +226,7 @@ shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(picker.mode)}`),
   look: () => themeName(saved.theme),
+  motion: () => motionName(saved),
   reminders: () => reminders.about(),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
   phone: () => t(phone.ready ? 'setupReady' : 'setupOpen'),
@@ -276,6 +279,7 @@ async function load() {
   saved = await settings();
   ({ calmTom: calm.checked, notesBox: notesBox.checked } = saved);
   themes.show(saved.theme);
+  animations.show(saved);
   paint(saved.theme);
   tom.setCalm(calm.checked);
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), phone.load(), reminders.load(), progress.load(), rewards.refresh()]);

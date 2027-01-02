@@ -31,12 +31,12 @@ android {
         applicationId = "io.github.yecreate.zaker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 7
         versionName = "0.7.0"
         buildConfigField("String", "RELAY", "\"${cloud("relay")}\"")
         if (cloud("android").isNotEmpty()) { // the names that Firebase's library looks for
             resValue("string", "google_app_id", cloud("android"))
-            resValue("string", "google_api_key", cloud("apiKey"))
+            resValue("string", "google_api_key", cloud("androidKey"))
             resValue("string", "project_id", cloud("projectId"))
             resValue("string", "gcm_defaultSenderId", cloud("android").split(":")[1])
         }

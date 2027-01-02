@@ -2,6 +2,7 @@
 import { KINDS, LONGEST, unread } from '../core/chat.js';
 import { LARGEST_FILE } from '../core/lock.js';
 import { ICONS } from './art.js';
+import { arrive, fly } from './feedback.js';
 import { getLanguage, nameInText, t } from './i18n.js';
 import { saveFile, surelyOn } from './save-file.js';
 import { make } from './sheet.js';
@@ -29,12 +30,14 @@ export function sizeText(bytes) {
 
 /**
  * sheet() is the groups' page, group() the one on the screen, and nameOf(uid) a member's name.
+ * ask(question) asks before a message is reported, and report(what, details) sends it.
  * resting() is true during focus. onUnread(count) hears how much there is to read in all groups.
  */
-export function createTalk({ sheet, api, store, group, nameOf, resting, wake, onUnread }) {
+export function createTalk({ sheet, api, store, group, nameOf, resting, wake, onUnread, ask, report }) {
   const chats = new Map(); // group → { data, members, list, problem, leave }
   let about = {}; // how far I read, see core/chat.js
   let drawn = '';
+  let known = new Set(); // the messages on the screen, so only a new one moves
   const woken = new Map();
 
   const keep = async (id, more) => {
@@ -114,7 +117,7 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
     if (text) bubble.append(make('p', text, { dir: 'auto' }));
     const under = make('div', '', { class: 'under' });
     under.append(make('small', new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit', hour12: true }).format(at)));
-    if (mine) under.append(make('button', t('chatTakeBack'), { type: 'button', 'data-do': 'takeBack', 'data-message': id }));
+    under.append(make('button', t(mine ? 'chatTakeBack' : 'chatReport'), { type: 'button', 'data-do': mine ? 'takeBack' : 'askReport', 'data-message': id }));
     item.append(bubble, under);
     return item;
   }
@@ -136,6 +139,8 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
       messages.dataset.group = now.id;
       messages.replaceChildren(...list.map((message, n) => messageItem(message, list[n - 1])));
       messages.scrollTop = sameChat && !atEnd && !list.at(-1)?.mine ? place : messages.scrollHeight;
+      list.forEach(({ id }, n) => { if (sameChat && known.size && !known.has(id)) arrive(messages.children[n].querySelector('.bubble')); });
+      known = new Set(list.map(({ id }) => id));
       drawn = signature;
     }
     messages.hidden = list.length === 0;
@@ -164,6 +169,7 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
       if (chosen?.size > LARGEST_FILE) return ['problemFileLarge', {}, true];
       const { chat } = api();
       elements.text.value = ''; // ready for the next one
+      fly(sheet().part('say').querySelector('.send .icon'));
       let file;
       try {
         if (chosen) file = await chat.share(id, { name: chosen.name, bytes: new Uint8Array(await chosen.arrayBuffer()) }, percent('chatSending'));
@@ -183,6 +189,17 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
     async takeBack(target) {
       const message = find(target);
       if (message) await api().chat.remove(group().id, message);
+    },
+    /** To whoever runs Zaker, with the message and the numbers to find it by. Nobody in the group is told. */
+    askReport(target) {
+      const message = find(target);
+      if (!message) return;
+      const { id, by, at, text, file } = message;
+      const details = [`Group ${group().id}`, `Message ${id}`, `From ${by}`, new Date(at).toISOString()].join('\n');
+      ask({
+        text: 'chatReportSure', name: nameOf(by), button: 'chatReportSend', said: 'chatReported',
+        go: () => report(['Message in a group:', text, file && `File: ${file.name}`].filter(Boolean).join('\n'), details),
+      });
     },
     async saveFile(target) {
       const message = find(target);

@@ -82,9 +82,15 @@ export function mergeHistory(...histories) {
  */
 const isAlive = ({ count, lastDay, freezes }, today) => count > 0 && missedBetween(lastDay, today) <= freezes;
 
-function replay(history) {
+/**
+ * A clock that was once set too far ahead leaves a session in the future. It doesn't count until then,
+ * or no day before it would. One day is left for devices that differ and for other time zones.
+ */
+const untilNow = (history, now) => history.filter(({ day, endedAt }) => endedAt <= now + 24 * 60 * 60 * 1000 && day <= localDay(now + 24 * 60 * 60 * 1000));
+
+function replay(history, now = Infinity) {
   const state = { count: 0, lastDay: '', protectedAt: -Infinity, freezes: 0, best: 0 };
-  for (const { outcome, day, endedAt } of mergeHistory(history)) {
+  for (const { outcome, day, endedAt } of mergeHistory(now === Infinity ? history : untilNow(history, now))) {
     if (outcome === 'finished') {
       if (day > state.lastDay) {
         const alive = isAlive(state, day);
@@ -108,22 +114,22 @@ function replay(history) {
 
 /** Days in a row with a finished session. Today does not count against the user yet. */
 export function streak(history, now) {
-  const state = replay(history);
+  const state = replay(history, now);
   return isAlive(state, localDay(now)) ? state.count : 0;
 }
 
-export const bestStreak = (history) => replay(history).best;
+export const bestStreak = (history, now = Date.now()) => replay(history, now).best;
 
 /** How many missed days the streak would still survive. Days missed up to now are already taken off. */
 export function freezes(history, now) {
-  const state = replay(history);
+  const state = replay(history, now);
   const today = localDay(now);
   return isAlive(state, today) ? state.freezes - missedBetween(state.lastDay, today) : state.freezes;
 }
 
 /** Whether an emergency exit right now would keep the streak. */
 export function protection(history, now) {
-  const { protectedAt } = replay(history);
+  const { protectedAt } = replay(history, now);
   const nextAt = protectedAt + PROTECTION_PERIOD;
   return now >= nextAt ? { available: true, nextAt: null } : { available: false, nextAt };
 }
