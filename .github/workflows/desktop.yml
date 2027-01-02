@@ -82,6 +82,8 @@ jobs:
       - run: cargo clippy --release --locked --features measure -- -D warnings
       - run: cargo test --release --locked --features measure
       - run: cargo build --release --locked --features measure
+      # Without the sound service Zaker can't know who is on a call, so it would minimise nothing.
+      - run: net start audiosrv || true
       - run: python ../tests/on_windows.py target/release/zaker.exe
         timeout-minutes: 6
         env:

@@ -42,13 +42,20 @@ test('A copy takes the history, settings and cat to another computer', async () 
   await mint.add('history', entry('b'));
   await mint.set('settings', { focusMinutes: 40, breakMinutes: 10, language: 'ar', calmTom: true });
   await mint.set('rules', { mode: 'default', blocked: ['app:steam'], allowed: [] });
+  await mint.add('earned', { id: 'first', at: 5 });
+  await mint.set('rewards', { prop: 'none', room: 'none', seenLevel: 3 });
+  await mint.set('login', { secret: 'keep this here' });
   await windows.add('history', entry('b', 'quit'));
+  await windows.set('rewards', { prop: 'none', room: 'none', seenLevel: 5 });
 
   const copy = await pack(mint);
+  assert.doesNotMatch(copy, /login|keep this here/);
   assert.equal(await unpack(windows, copy), 1);
   assert.equal(await unpack(windows, copy), 0, 'twice changes nothing');
   assert.deepEqual((await windows.list('history')).map(({ id, outcome }) => [id, outcome]).sort(), [['a', 'finished'], ['b', 'quit']]);
   assert.equal((await windows.get('settings')).focusMinutes, 40);
+  assert.deepEqual(await windows.list('earned'), [{ id: 'first', at: 5 }]);
+  assert.equal((await windows.get('rewards')).seenLevel, 5);
   assert.equal(await windows.get('rules'), undefined, 'apps have other names there');
 
   for (const wrong of ['', 'null', '[]', '{"zaker":2,"history":[]}', '{"zaker":1}']) assert.equal(await unpack(windows, wrong), undefined);

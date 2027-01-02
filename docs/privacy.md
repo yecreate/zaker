@@ -2,8 +2,10 @@
 
 This is about the Zaker app for Windows and Linux.
 
-**Zaker collects nothing.** There is no account, no ads and no statistics about you, and the app sends nothing to us or
-anyone else. Everything below stays on your computer.
+**Without an account, the app sends nothing to anyone.** There are no ads and no statistics about you, and everything below
+stays on your computer. An account is optional. With one, your sessions, settings, rewards, cat and block lists are also saved
+in Firebase, a service by Google, so your devices can share them. Nothing else in this list is sent.
+[What an account and a group save](https://yecreate.github.io/zaker/privacy.html)
 
 | What | Why | Kept? |
 |---|---|---|
@@ -14,13 +16,14 @@ anyone else. Everything below stays on your computer.
 | Which apps use the microphone. It never listens | To leave calls alone | No |
 | With the browser extension: that a tab has to go and where its button is, never which website | So his paw can reach it | No |
 | Which apps are installed | So you can choose | Only your choice |
-| Your sessions, settings and cat | To show them again | Yes, in one file on your computer |
+| Your sessions, settings, rewards and cat | To show them again | Yes, in one file on your computer |
 
 - A photo used for the colours of a cat stays in memory until you close the cat maker.
-- "Save a copy" puts your history, settings and cat in a file in your downloads. Only you decide where it goes.
+- "Save a copy" puts your history, settings, rewards and cat in a file in your downloads. Only you decide where it goes.
 - On Windows, the pages of the app are drawn by Microsoft Edge WebView2, a part of Windows. Microsoft describes what that does in
   its [own privacy statement](https://privacy.microsoft.com/privacystatement).
-- Removing the app, and the data when it asks, removes everything. A copy you saved yourself stays.
+- Removing the app, and the data when it asks, removes everything. A copy you saved yourself stays. An account
+  has its own button to delete it, in "Account and devices".
 
 Questions: [open an issue](https://github.com/yecreate/zaker/issues).
 
@@ -30,7 +33,7 @@ by JoeLabs
 
 ## الخصوصية
 
-**ذاكر مش بيجمع أي حاجة.** مفيش حساب ولا إعلانات ولا إحصائيات، والبرنامج مش بيبعت حاجة لأي حد. كل حاجة بتفضل على الجهاز.
+**من غير حساب، البرنامج مش بيبعت حاجة لأي حد.** مفيش إعلانات ولا إحصائيات، وكل حاجة بتفضل على الجهاز. الحساب اختياري، ومعاه الجلسات والإعدادات والمكافآت والقط وقوايم القفل بيتحفظوا كمان في Firebase من Google، علشان الأجهزة تشترك فيهم. [التفاصيل](https://yecreate.github.io/zaker/privacy.html)
 
 - بيعرف إن فيه زرار اتداس، ومش بيعرف أنهي زرار.
 - بيشوف أنهي شباك قدام ومكانه، عشان توم يقعد عليه.

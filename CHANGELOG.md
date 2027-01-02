@@ -20,7 +20,7 @@ The same app as on Linux, with the same Tom, timer, blocking and menu.
 - An installer, a portable version, and a package for the Microsoft Store.
 - He grows with the scale of each screen, such as 125% on many laptops.
 - The browser extension works with the installer and the portable version. The Store version can't reach a browser, so there the extension works by itself.
-- New on both systems: save your history, settings and cat in a file, and open it on another computer.
+- New on both systems: save your history, settings, rewards and cat in a file, and open it on another computer.
 
 ## v0.3.0 (not released yet)
 
