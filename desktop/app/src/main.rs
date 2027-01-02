@@ -42,6 +42,7 @@ fn main() {
         tray::menu,
         home::notify,
         home::about,
+        home::open_instagram,
         start::autostart,
         storage::saved,
         storage::save,

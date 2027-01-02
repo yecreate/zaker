@@ -10,8 +10,21 @@ const CONTENT = `<summary data-i18n="reportTitle"></summary>
   <p class="note" data-i18n="reportShown"></p>
   <pre dir="ltr" tabindex="0" data-i18n-label="reportShown"></pre>
   <div class="buttons"><button type="button" data-report="send" data-i18n="reportSend"></button>
+    <button type="button" data-report="instagram" data-i18n="reportInstagram"></button>
     <button type="button" data-report="copy" data-i18n="copyReport"></button></div>
   <p class="note" role="status"></p>`;
+
+/** Who answers. The apps open the same address by themselves, and can't be asked for another one. */
+const PAGE = 'https://www.instagram.com/yousseffnoby/';
+const LONGEST_MESSAGE = 950; // Instagram takes 1000 characters
+
+/** Short enough for one message: what someone wrote, then the start and the end of the rest. */
+export function forMessage(what, details) {
+  const first = what.slice(0, 600);
+  const room = LONGEST_MESSAGE - first.length - 5;
+  const rest = details.length <= room ? details : `${details.slice(0, Math.floor(room / 2))}\n…\n${details.slice(-Math.floor(room / 2))}`;
+  return [first, rest].filter(Boolean).join('\n\n');
+}
 
 const day = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
 
@@ -31,10 +44,11 @@ export async function aboutPage({ store, platform, view = globalThis, now = Date
 
 /**
  * Adds it to place. more: what only this platform knows, as a text. copy: how a text is
- * copied here. Without a project in cloud/config.js there is only the copy button.
+ * copied here. openPage: how Instagram is opened here. Without a project in cloud/config.js there is only the copy button.
  */
 export function createReport({
   place, config, store, platform, more = async () => '', copy = (text) => navigator.clipboard.writeText(text), send = sendReport,
+  openPage = () => globalThis.open(PAGE, '_blank', 'noopener'),
 }) {
   const root = document.createElement('details');
   root.className = 'report';
@@ -84,6 +98,20 @@ export function createReport({
     } catch {
       getSelection().selectAllChildren(shown); // so it can be copied by hand
       say('reportByHand');
+    }
+  });
+  button('instagram').addEventListener('click', async () => {
+    const session = await store.get('session');
+    if (session?.kind === 'focus' && session.endsAt > Date.now()) {
+      say('reportLater'); // he would close it
+      return;
+    }
+    try {
+      await copy(forMessage(what.value.trim(), shown.textContent));
+      say('reportPaste');
+      await openPage();
+    } catch {
+      say('reportCantOpen', true);
     }
   });
   onLanguageChange(() => {

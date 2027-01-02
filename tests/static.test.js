@@ -27,6 +27,7 @@ const services = ['identitytoolkit', 'securetoken', 'firestore'].map((name) => `
 const allowed = {
   'index.html': [...previewTags, `connect-src ${services.join(' ')};`],
   [join('js', 'cloud', 'report.js')]: ["'https://firestore.googleapis.com'", '`http://${config.emulator'],
+  [join('js', 'ui', 'report.js')]: ["'https://www.instagram.com/yousseffnoby/'"],
   [join('js', 'cloud', 'google.js')]: ["'https://accounts.google.com/o/oauth2/v2/auth'"],
 };
 const withoutAllowed = ({ name, text }) => (allowed[name] ?? []).reduce((rest, part) => rest.replace(part, ''), text);

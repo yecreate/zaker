@@ -114,6 +114,8 @@ class MainActivity : Activity() {
             runOnUiThread { if (about.getBoolean("on")) window.addFlags(KEEP_ON) else window.clearFlags(KEEP_ON) }
         },
         "report" to { zaker.diary.report() },
+        // The Instagram app if there is one, otherwise the browser.
+        "open_instagram" to { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/yousseffnoby/"))) },
         "copy" to { about ->
             runOnUiThread { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Zaker", about.getString("text"))) }
         },

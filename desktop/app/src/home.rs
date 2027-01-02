@@ -36,6 +36,12 @@ pub fn about(app: AppHandle) -> String {
     format!("Zaker {}\n{}\nBrowser engine {engine}", app.package_info().version, system::about())
 }
 
+/// The page where someone can write about a problem, in the normal browser. Always this one.
+#[tauri::command]
+pub fn open_instagram() -> Result<(), String> {
+    system::open_instagram()
+}
+
 /// A message from the desktop itself, such as when a session is done.
 #[tauri::command]
 pub fn notify(text: String) {

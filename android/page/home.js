@@ -177,6 +177,7 @@ calm.addEventListener('change', () => {
 
 createReport({
   place: find('.extras'), config: CLOUD, store, platform: 'android', more: () => invoke('report'), copy: (text) => invoke('copy', { text }),
+  openPage: () => invoke('open_instagram'),
 });
 
 /* ---------- Keeping time ---------- */

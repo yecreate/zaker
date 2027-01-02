@@ -37,8 +37,13 @@ pub fn prepare() {
 }
 
 /// Let Windows open a page or its own settings.
-fn show(address: PCWSTR) {
-    unsafe { ShellExecuteW(None, w!("open"), address, None, None, SW_SHOWNORMAL) };
+fn show(address: PCWSTR) -> bool {
+    let done = unsafe { ShellExecuteW(None, w!("open"), address, None, None, SW_SHOWNORMAL) };
+    done.0 as usize > 32 // what Windows calls success
+}
+
+pub fn open_instagram() -> Result<(), String> {
+    if show(w!("https://www.instagram.com/yousseffnoby/")) { Ok(()) } else { Err("no browser".into()) }
 }
 
 /// Which Windows this is, for a report about a problem. Windows 11 starts at build 22000.

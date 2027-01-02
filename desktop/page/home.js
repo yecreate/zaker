@@ -153,6 +153,7 @@ showAutostart();
 
 createReport({
   place: find('.extras'), config: CLOUD, store, platform: navigator.userAgent.includes('Windows') ? 'windows' : 'linux', more: () => invoke('about'),
+  openPage: () => invoke('open_instagram'),
 });
 
 /* ---------- Keeping time ---------- */

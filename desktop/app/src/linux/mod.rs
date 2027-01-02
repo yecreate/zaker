@@ -31,3 +31,8 @@ pub fn about() -> String {
     let of = |name| std::env::var(name).unwrap_or_else(|_| "unknown".into());
     format!("{name}, {} on {}", of("XDG_CURRENT_DESKTOP"), of("XDG_SESSION_TYPE"))
 }
+
+pub fn open_instagram() -> Result<(), String> {
+    use gtk::gio::{AppInfo, AppLaunchContext};
+    AppInfo::launch_default_for_uri("https://www.instagram.com/yousseffnoby/", None::<&AppLaunchContext>).map_err(|error| error.to_string())
+}

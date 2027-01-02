@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { places, sendReport } from '../web/js/cloud/report.js';
 import { describe, keepProblems, readProblems, withoutNames } from '../web/js/core/problems.js';
 import { createStore } from '../web/js/core/store.js';
-import { aboutPage } from '../web/js/ui/report.js';
+import { aboutPage, forMessage } from '../web/js/ui/report.js';
 
 const NOW = Date.UTC(2027, 0, 31, 22, 5);
 const config = { apiKey: 'k', projectId: 'p' };
@@ -80,4 +81,19 @@ test('a report never holds what someone blocks, or who they are', async () => {
   };
   const text = await aboutPage({ store, platform: 'web', view, now: () => NOW });
   assert.match(text, /^Zaker, web, 2027-01-31 22:05 UTC\nBrowser 1\nWindow 10x20, scale 1\.5, language ar\nSession: none\nBlocking: strict\. Account: no\nErrors: none$/);
+});
+
+test('a message fits in Instagram and keeps the newest lines', () => {
+  assert.equal(forMessage('Tom is gone', 'about'), 'Tom is gone\n\nabout');
+  for (const what of ['', 'short', 'x'.repeat(1000)]) {
+    const text = forMessage(what, `first ${'y'.repeat(20_000)} last`);
+    assert.ok(text.length <= 950, String(text.length));
+    assert.match(text, /first[^]*… *[^]*last$/);
+  }
+});
+
+test('the apps open the same page as the website', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const files = ['web/js/ui/report.js', 'desktop/app/src/linux/mod.rs', 'desktop/app/src/windows/mod.rs', 'android/app/src/main/kotlin/io/github/yecreate/zaker/MainActivity.kt'];
+  for (const file of files) assert.deepEqual(read(file).match(/https:\/\/www\.instagram[^'"]*/g), ['https://www.instagram.com/yousseffnoby/'], file);
 });
