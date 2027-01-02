@@ -12,4 +12,5 @@ export const CLOUD = {
   // Both for waking phones on which Zaker is closed. Without them, a phone joins when it is opened.
   relay: 'https://zaker.youssefelnoby01.workers.dev', // the address of cloud/relay/relay.js, also in connect-src in web/index.html and desktop/app/tauri.conf.json
   android: '1:699976414649:android:c882206791e9e59a3f7268', // the App ID of the Android app in Firebase
+  androidKey: 'AIzaSyBz0b0gUOlFD7QxLdPrL0Xv5Kuvyoz3z0M', // its own API key: apiKey may not register phones for pushes
 };

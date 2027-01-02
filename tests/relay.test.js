@@ -165,5 +165,8 @@ test('the address of the relay is the same everywhere', () => {
   for (const path of ['web/index.html', 'desktop/app/tauri.conf.json']) assert.ok(read(path).includes(`${places};`), path);
   if (CLOUD.relay) assert.match(CLOUD.relay, /^https:\/\/[\w.-]+$/); // without a slash at the end
   assert.ok(Boolean(CLOUD.relay) === Boolean(CLOUD.android), 'one is of no use without the other');
-  if (CLOUD.android) assert.match(CLOUD.android, /^1:\d+:android:[0-9a-f]+$/);
+  if (!CLOUD.android) return;
+  assert.match(CLOUD.android, /^1:\d+:android:[0-9a-f]+$/);
+  assert.match(CLOUD.androidKey, /^AIza[\w-]{35}$/);
+  assert.notEqual(CLOUD.androidKey, CLOUD.apiKey, 'Firebase limits the browser key to what a website needs');
 });

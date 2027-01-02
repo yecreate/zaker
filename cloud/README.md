@@ -36,7 +36,7 @@ Without `google` in `config.js` the button is not shown.
 
 A phone hears about a session while Zaker runs on it. To wake one on which Zaker is closed, Google needs a push from someone with a secret key. That is the relay, [`relay/relay.js`](relay/relay.js): a [Cloudflare Worker on the free plan](https://developers.cloudflare.com/workers/platform/limits/), with 100,000 requests a day. If a page of these steps asks for a card, stop.
 
-1. **The Android app in Firebase:** Project settings > Your apps > Add app > Android, with the package name `io.github.yecreate.zaker`. Leave the SHA-1 empty, and skip the file and the code it offers. Copy the **App ID** into `android` in `config.js`.
+1. **The Android app in Firebase:** Project settings > Your apps > Add app > Android, with the package name `io.github.yecreate.zaker`. Leave the SHA-1 empty. From the `google-services.json` it offers, copy `mobilesdk_app_id` into `android` and `current_key` into `androidKey` in `config.js`. The file itself isn't needed. The browser key in `apiKey` can't be used instead: Google refuses to register a phone with it.
 2. **The key:** in [Google Cloud > Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts), choose the project and create one named `zaker-relay` with the single role **Firebase Cloud Messaging API Admin**. Open it > Keys > Add key > Create new key > JSON. This key can send pushes and can't read any data. Keep the file out of the repository and out of chats.
 3. **The relay:** in [Cloudflare](https://dash.cloudflare.com) > Workers & Pages, create a Worker named `zaker`, and replace its code with `relay.js`. Under Settings > Variables and secrets, add a **Secret** named `KEY` with everything in the JSON file. Then delete the file.
 4. Open the Worker's address. It should say `{"zaker":"ready"}`, or what is wrong. Put the address, without a slash at the end, into `relay` in `config.js`, and at the end of `connect-src` in `web/index.html` and `desktop/app/tauri.conf.json`. `npm test` says if one is missing.
@@ -46,7 +46,7 @@ With a leaked key someone could send pushes, which only make a phone look for a 
 
 ### Good to do
 
-- In Google Cloud > APIs & Services > Credentials, limit the key to these APIs: Identity Toolkit, Token Service and Cloud Firestore, and for waking phones also Firebase Installations and FCM Registration.
+- In Google Cloud > APIs & Services > Credentials, limit the browser key to these APIs: Identity Toolkit, Token Service and Cloud Firestore. The Android key needs Firebase Installations and FCM Registration.
 - Authentication > Settings > Password policy: at least 8 characters, required.
 
 ## Try it on this computer
