@@ -63,7 +63,8 @@ test('never reads which key was pressed or what was typed', () => {
 
 test('only store.js touches browser storage', () => {
   for (const { name, text } of scripts) {
-    if (name === join('js', 'core', 'store.js')) continue;
+    // early.js looks at the saved theme, before modules can run.
+    if ([join('js', 'core', 'store.js'), join('js', 'early.js')].includes(name)) continue;
     assert.doesNotMatch(text, /localStorage|sessionStorage|indexedDB|document\.cookie/, name);
   }
 });

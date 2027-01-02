@@ -21,6 +21,7 @@ import { createShell } from './ui/shell.js';
 import { createSound } from './ui/sound.js';
 import { createStand } from './ui/stand.js';
 import { createSubjects } from './ui/subjects.js';
+import { createThemes, themeName } from './ui/themes.js';
 import { createTimer } from './ui/timer.js';
 import { createTom } from './ui/tom.js';
 
@@ -223,11 +224,13 @@ calm.addEventListener('change', async () => {
   await change({ calmTom: calm.checked });
   await loadSettings();
 });
+const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(loadSettings) });
 let saved = DEFAULT_SETTINGS;
 async function loadSettings() {
   saved = await store.get('settings') ?? DEFAULT_SETTINGS;
   for (const input of sounds) input[input.type === 'checkbox' ? 'checked' : 'value'] = saved[input.dataset.sound];
   sound.setWants(saved);
+  themes.show(saved.theme);
   calm.checked = saved.calmTom;
   tom.setCalm(calm.checked);
   shell.refresh();
@@ -236,6 +239,7 @@ const capital = (word) => word[0].toUpperCase() + word.slice(1);
 shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(blocking.rules().mode)}`),
+  look: () => themeName(saved.theme),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
   sounds: () => t(`ambience${capital(saved.ambience)}`),
 });

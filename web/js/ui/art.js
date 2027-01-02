@@ -1,29 +1,28 @@
-// The pictures around Tom: his window by day, and the desk at night for signing in.
+// The pictures around Tom: his window, and the desk at night for signing in.
+import { VIEWS } from './views.js';
+
 const stars = [[30, 40], [70, 96], [120, 30], [166, 78], [214, 26], [246, 120], [352, 150], [372, 36], [22, 170], [316, 190], [190, 160], [96, 196]];
 const lit = [[36, 338], [52, 350], [94, 330], [108, 346], [212, 340], [228, 326], [318, 344], [334, 330], [366, 348]];
 
-/** Free for everyone, from level 1. Pale sky behind him, so a white cat stands out too. */
 let drawn = 0;
-/** Every copy has its own names inside, because a browser looks them up in the whole page. */
-export function drawWindow() {
+/**
+ * The window that everyone has, from level 1, with the view of a theme. setTheme() draws it again.
+ * Every copy has its own names inside, because a browser looks them up in the whole page.
+ */
+export function drawWindow(theme = document.documentElement.dataset.theme) {
   drawn += 1;
   const [sky, arch] = [`sky${drawn}`, `arch${drawn}`];
-  return `<svg viewBox="0 0 820 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="${sky}" x2="0" y2="1"><stop stop-color="#9fcbd6"/><stop offset="1" stop-color="#f6e3bd"/></linearGradient>
+  const { wall, top, frame, colours, outside, curtains } = VIEWS[theme] ?? VIEWS.garden;
+  return `<svg viewBox="0 0 820 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true" data-window>
+  <defs><linearGradient id="${sky}" x2="0" y2="1">${colours.map((colour, i) => `<stop offset="${i / (colours.length - 1)}" stop-color="${colour}"/>`).join('')}</linearGradient>
   <clipPath id="${arch}"><path d="M262 320V168A148 148 0 0 1 558 168V320Z"/></clipPath></defs>
-  <rect width="820" height="320" fill="#cfdabf"/>
-  <path d="M0 0H820V16H0Z" fill="#c2cfb0"/>
-  <path d="M246 320V168A164 164 0 0 1 574 168V320Z" fill="#fbf8ec"/>
+  <rect width="820" height="320" fill="${wall}"/>
+  <path d="M0 0H820V16H0Z" fill="${top}"/>
+  <path d="M246 320V168A164 164 0 0 1 574 168V320Z" fill="${frame}"/>
   <g clip-path="url(#${arch})"><rect x="262" y="20" width="296" height="300" fill="url(#${sky})"/>
-    <circle cx="488" cy="116" r="30" fill="#fff3cf"/>
-    <path d="M276 108q12-16 28-6 12-18 32-4 18-2 18 14h-78ZM500 176q8-12 20-5 10-12 24 0 12 0 12 9h-56Z" fill="#fff" opacity=".85"/>
-    <path d="M262 262q60-30 120-8t110-6 66 4v70H262Z" fill="#b9c79a"/>
-    <path d="M284 258V214h22v-10h16v54ZM338 258V176q0-4 4-12 4 8 4 12v82ZM500 256V218h20v38ZM528 256V200h18v56Z" fill="#bda886"/>
-    <path d="M354 258V232a22 22 0 0 1 44 0v26ZM374 210v-10h3v10Z" fill="#bda886"/>
-    <path d="M262 280q80-20 150-6t146-8v54H262Z" fill="#93a866"/></g>
-  <path d="M410 22V320M262 168H558" stroke="#fbf8ec" stroke-width="9"/>
-  <path d="M150 0C176 110 168 220 140 320H60C96 210 92 90 80 0ZM670 0C644 110 652 220 680 320H760C724 210 728 90 740 0Z" fill="#e7a7a4"/>
-  <path d="M150 0C176 110 168 220 140 320H122C146 220 150 110 128 0ZM670 0C644 110 652 220 680 320H698C674 220 670 110 692 0Z" fill="#d68f8f"/>
+    ${outside}</g>
+  <path d="M410 22V320M262 168H558" stroke="${frame}" stroke-width="9"/>
+  ${curtains}
 </svg>`;
 }
 
@@ -50,6 +49,7 @@ export const ICONS = {
   friends: line('M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.500a3.300 3.300 0 0 1 0 6.200M18 14.500c2 .7 3.200 2.500 3.500 5.500'),
   cat: line('M5 20c-1.500-2-2-4-2-7L4 4l5 4h6l5-4 1 9c0 3-.5 5-2 7-2 1.500-4.500 2-7 2s-5-.5-7-2ZM9 13v1M15 13v1M11 17h2'),
   progress: line('M4 20V12M10 20V5M16 20v-6M22 20H2'),
+  themes: line('M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.700-2.200-.5-1.800.5-2.800 2.300-2.800h2c2 0 3-1.500 3-3.500C21 7 17 3 12 3ZM7.500 12v.1M9.500 8v.1M14 7.500v.1M17.500 10.500v.1'),
   settings: line('M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5'),
   devices: line('M3 5h13v9H3ZM1.500 18H13M17 9h5v11h-5Z'),
   language: line('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3Z'),

@@ -2,6 +2,7 @@
 import { TOM } from '../../web/js/core/cat-config.js';
 import { DEFAULT_SETTINGS } from '../../web/js/core/settings.js';
 import { addWords, preferredLanguage, setCat, setLanguage } from '../../web/js/ui/i18n.js';
+import { setTheme } from '../../web/js/ui/theme.js';
 import { keepPicture } from '../js/picture.js';
 import { api, ask, openStore } from '../js/records.js';
 import { WORDS } from '../js/words.js';
@@ -10,7 +11,7 @@ addWords(WORDS);
 export const store = await openStore();
 export const ownSettings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
 
-/** What is going on, asked from the background. Zaker on this computer decides about the cat and the language. */
+/** What is going on, asked from the background. Zaker on this computer decides about the cat, the language and the theme. */
 export async function situation() {
   const now = await ask({ do: 'situation' });
   const cat = now?.cat ?? await store.get('cat') ?? TOM;
@@ -19,9 +20,10 @@ export async function situation() {
 }
 
 let shown = '';
-/** Show everything in the right language, with the name of the cat. Says whether that changed. */
+/** Show everything in the right language and theme, with the name of the cat. Says whether that changed. */
 export function dress({ cat, settings }) {
   const language = settings.language ?? preferredLanguage(navigator.languages);
+  setTheme(settings.theme);
   const next = JSON.stringify([cat, language]);
   if (next === shown) return false;
   shown = next;

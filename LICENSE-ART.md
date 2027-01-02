@@ -21,6 +21,7 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/wear.js` | Accessories |
 | `web/js/ui/around.js` | Rooms and things around him |
 | `web/js/ui/art.js` | His window, and the desk at night |
+| `web/js/ui/views.js` | The view from his window in every theme, and what hangs beside it |
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
 | `web/images/social-preview.png` | Link preview banner with Tom |

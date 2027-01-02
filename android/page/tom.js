@@ -150,6 +150,7 @@ async function load() {
   cat = next;
   setCat(cat);
   setLanguage(settings.language ?? preferredLanguage(navigator.languages));
+  document.documentElement.dataset.theme = settings.theme; // for what covers a blocked app
   tom.setCalm(settings.calmTom);
   await notes.load();
   await notes.show(settings.notesBox);

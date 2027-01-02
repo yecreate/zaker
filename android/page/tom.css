@@ -38,4 +38,4 @@ html, body { margin: 0; min-height: 0; height: 100%; overflow: hidden; backgroun
 .blocked img { width: 48px; height: 48px; }
 .blocked p { margin: 0; }
 .away { position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #c98b85; border-radius: 50%; background: var(--surface); }
-.away svg { width: 20px; fill: none; stroke: #8c2f28; stroke-width: 2.5; stroke-linecap: round; }
+.away svg { width: 20px; fill: none; stroke: var(--danger); stroke-width: 2.5; stroke-linecap: round; }

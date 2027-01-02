@@ -12,6 +12,7 @@ Reasons to come back every day.
 - A summary of your last 7 days, with how often he had to step in.
 - Every 7 days of a streak earn a freeze that saves it on a missed day.
 - Optional sounds: purring, a soft bell, and rain, waves or a hum during focus. All are off at first.
+- 6 themes: Garden, Sea, Bougainvillea, Pyramids sunset, Paper, and Night on the Nile, which is dark. All are free, and your other devices follow.
 - In the apps: a strip of paper under Tom with the first line of your note. It opens as a notepad, and can be switched off.
 - “Notes and files”: the same note on all your devices, and small files and PDFs from one to another. Off until you turn it on, and locked with a code that only your devices have.
 

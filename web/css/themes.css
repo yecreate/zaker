@@ -1,0 +1,144 @@
+/* Every colour of a theme. Tom is never in here: he looks the same everywhere.
+   A theme has its palette, and a darker one for while the minutes run. What lies on top of the dark
+   page, such as the notes, goes back to the first one. The element with data-theme can also be a small
+   picture of a theme. The view through his window is in js/ui/views.js.
+   --olive is the main colour of buttons and links, whatever that is in a theme. */
+
+:root, [data-theme="garden"], .dim :is(.notes, .dock, .window, dialog) {
+  --bg: #dfe8d3;
+  --surface: #fcfdf8;
+  --glass: rgb(252 253 248 / 65%);
+  --sunk: #edf2e4;
+  --hover: #e0e9d2;
+  --chosen: #dbe5c9;
+  --ink: #232919;
+  --on-ink: #fff;
+  --ink-soft: #566049;
+  --line: #ccd6bd;
+  --hair: #e4ead9; /* between rows */
+  --edge: #a9b598; /* around something to type in */
+  --frame: #8d987c;
+  --field: #fff;
+  --field-ink: #232919;
+  --olive: #55621f;
+  --olive-hover: #4a561a;
+  --olive-deep: #3d4714;
+  --olive-soft: #a9b77f;
+  --on-olive: #fff;
+  --hold: #46522a;
+  --track: #d7e0c8; /* behind what fills up */
+  --faint: #c8d2b8; /* not earned yet */
+  --off: #9aa687; /* a switch */
+  --head: #c5d1b3;
+  --bar: #b9c4aa;
+  --head-link: #3d4714;
+  --table: #b58a5f;
+  --on-table: #fff;
+  --floor-wood: #a8774f;
+  --warm: #fbefd2; /* good news */
+  --warm-up: #fffaf0;
+  --warm-track: #ecd9a8;
+  --warm-ink: #232919;
+  --warm-soft: #66521f;
+  --run: #f8dfab;
+  --run-soft: #5d4a1c;
+  --warn: #fbe9e5;
+  --warn-ink: #8c2f28;
+  --danger: #8c2f28;
+  --gold: #e2b04a;
+  --pink: #e7a7a4;
+  color-scheme: light;
+}
+.dim {
+  --bg: #2c351a; --surface: #3a4523; --sunk: #46522c; --ink: #f6f8ee; --ink-soft: #ccd5b8; --line: #556238; --danger: #f0b3a8;
+  --track: #56633a; --faint: #55623a; --hold: #55632f; --table: #7a5b3b; --on-table: #f6f8ee; --light: #c9d68f;
+}
+
+/* The sea at Alexandria */
+[data-theme="sea"], [data-theme="sea"] .dim :is(.notes, .dock, .window, dialog) {
+  --bg: #cde4e9; --surface: #fbfeff; --glass: rgb(251 254 255 / 65%); --sunk: #e4f1f4; --hover: #d3e7ec; --chosen: #c4e0e6;
+  --ink: #11282f; --on-ink: #fff; --ink-soft: #445f68; --line: #bdd6dd; --hair: #dbeaee; --edge: #8fb0b9; --frame: #6f929c;
+  --field: #fff; --field-ink: #11282f;
+  --olive: #0c6173; --olive-hover: #0a5363; --olive-deep: #073f4c; --olive-soft: #86b9c5; --on-olive: #fff; --hold: #1d5361;
+  --track: #c8dfe5; --faint: #b9d1d8; --off: #7f9fa8; --head: #a9d0d9; --bar: #9dc3cd; --head-link: #073f4c;
+  --table: #dcc294; --on-table: #2c2310; --floor-wood: #94704a;
+  --warm: #fbf0d4; --warm-up: #fffaf0; --warm-track: #ecd9a8; --warm-ink: #11282f; --warm-soft: #66521f; --run: #f9e1ae; --run-soft: #5d4a1c;
+  --warn: #fbe7e3; --warn-ink: #8c2f28; --danger: #94302a; --gold: #e2b04a; --pink: #f0a895;
+}
+[data-theme="sea"] .dim {
+  --bg: #0c2a34; --surface: #133b48; --sunk: #1b4a59; --ink: #eef9fb; --ink-soft: #b5d3da; --line: #2b5f6e; --danger: #f5b5aa;
+  --track: #2b5f6e; --faint: #2b5f6e; --hold: #1f6476; --table: #7d6a48; --on-table: #f6f8ee; --light: #93d4e0;
+  --olive: #187a90; --olive-hover: #136b7f; --olive-deep: #06303b;
+}
+
+/* Bougainvillea over a balcony */
+[data-theme="bloom"], [data-theme="bloom"] .dim :is(.notes, .dock, .window, dialog) {
+  --bg: #f4dbe4; --surface: #fffbfc; --glass: rgb(255 251 252 / 65%); --sunk: #fbeaf0; --hover: #f6dde6; --chosen: #f5d3df;
+  --ink: #34151f; --on-ink: #fff; --ink-soft: #754a58; --line: #ecc9d5; --hair: #f4dfe6; --edge: #cd9dad; --frame: #b07f90;
+  --field: #fff; --field-ink: #34151f;
+  --olive: #a3245b; --olive-hover: #8e1e4e; --olive-deep: #75163f; --olive-soft: #dc9ab4; --on-olive: #fff; --hold: #7c2f50;
+  --track: #f0d0db; --faint: #e5c1ce; --off: #b98fa0; --head: #eebfcf; --bar: #e5b3c4; --head-link: #75163f;
+  --table: #9b654c; --on-table: #fff; --floor-wood: #99634a;
+  --warm: #fdf0d3; --warm-up: #fffaf0; --warm-track: #ecd9a8; --warm-ink: #34151f; --warm-soft: #66521f; --run: #fae0ae; --run-soft: #5d4a1c;
+  --warn: #fde6e0; --warn-ink: #8c2f28; --danger: #8f2a22; --gold: #e2b04a; --pink: #eb9db8;
+}
+[data-theme="bloom"] .dim {
+  --bg: #38131f; --surface: #4b1c2c; --sunk: #5c2739; --ink: #fff1f5; --ink-soft: #e5bccb; --line: #713449; --danger: #f9b8ab;
+  --track: #713449; --faint: #713449; --hold: #8a3557; --table: #6b4535; --on-table: #f6f8ee; --light: #f2a9c3;
+  --olive: #c0376f; --olive-hover: #aa2d60; --olive-deep: #6f1a3e;
+}
+
+/* Sunset at the pyramids */
+[data-theme="sunset"], [data-theme="sunset"] .dim :is(.notes, .dock, .window, dialog) {
+  --bg: #f5dabb; --surface: #fffbf5; --glass: rgb(255 251 245 / 65%); --sunk: #fbecda; --hover: #f7dfc5; --chosen: #f6d5b3;
+  --ink: #371c0f; --on-ink: #fff; --ink-soft: #744e37; --line: #e9ccae; --hair: #f3e0cb; --edge: #c69c77; --frame: #a87f5c;
+  --field: #fff; --field-ink: #371c0f;
+  --olive: #a63d14; --olive-hover: #913410; --olive-deep: #75290b; --olive-soft: #e2a27c; --on-olive: #fff; --hold: #7f3a1c;
+  --track: #f0d2b2; --faint: #e3c4a4; --off: #b6916f; --head: #efc598; --bar: #e5b98b; --head-link: #75290b;
+  --table: #9a5d3a; --on-table: #fff; --floor-wood: #955a38;
+  --warm: #fdefc8; --warm-up: #fffaf0; --warm-track: #ecd9a8; --warm-ink: #371c0f; --warm-soft: #66521f; --run: #fbdc9c; --run-soft: #5d4a1c;
+  --warn: #fde3de; --warn-ink: #8c2f28; --danger: #94271f; --gold: #e2a93a; --pink: #eb9a7f;
+}
+[data-theme="sunset"] .dim {
+  --bg: #33180d; --surface: #472415; --sunk: #58301e; --ink: #fff3e8; --ink-soft: #e6c4ab; --line: #6c3f2a; --danger: #ffb8a8;
+  --track: #6c3f2a; --faint: #6c3f2a; --hold: #8a4324; --table: #643c26; --on-table: #f6f8ee; --light: #f5b485;
+  --olive: #bb4d20; --olive-hover: #a5421a; --olive-deep: #6b280d;
+}
+
+/* White paper and black ink, with as little as possible around it */
+[data-theme="paper"], [data-theme="paper"] .dim :is(.notes, .dock, .window, dialog) {
+  --bg: #efefec; --surface: #fff; --glass: rgb(255 255 255 / 65%); --sunk: #f1f1ee; --hover: #e5e5e1; --chosen: #e3e3df;
+  --ink: #1b1b1a; --on-ink: #fff; --ink-soft: #5b5b57; --line: #dcdcd7; --hair: #e8e8e4; --edge: #a3a39d; --frame: #8b8b85;
+  --field: #fff; --field-ink: #1b1b1a;
+  --olive: #2a2a28; --olive-hover: #3c3c39; --olive-deep: #000; --olive-soft: #a9a9a3; --on-olive: #fff; --hold: #40403d;
+  --track: #dededa; --faint: #cdcdc8; --off: #94948e; --head: #dededa; --bar: #d2d2cd; --head-link: #000;
+  --table: #cfcac0; --on-table: #1b1b1a; --floor-wood: #7f776b;
+  --warm: #f6f1e2; --warm-up: #fff; --warm-track: #e2d9bf; --warm-ink: #1b1b1a; --warm-soft: #5f543a; --run: #f1e9d2; --run-soft: #564c33;
+  --warn: #f8e9e7; --warn-ink: #8c2f28; --danger: #8c2f28; --gold: #cfa03f; --pink: #c9b3b0;
+}
+[data-theme="paper"] .dim {
+  --bg: #1d1d1c; --surface: #2b2b2a; --sunk: #383836; --ink: #f6f6f3; --ink-soft: #c6c6c1; --line: #4a4a47; --danger: #f0b3a8;
+  --track: #4a4a47; --faint: #4a4a47; --hold: #545451; --table: #57534b; --on-table: #f6f6f3; --light: #d8d8d3;
+  --olive: #ecece7; --olive-hover: #fff; --olive-deep: #a3a39d; --on-olive: #1b1b1a;
+}
+
+/* Night over the Nile: dark all the time */
+[data-theme="night"], [data-theme="night"] .dim :is(.notes, .dock, .window, dialog) {
+  --picked: #3d4a7b; /* what is chosen has to be lighter than what is around it */
+  --bg: #11182e; --surface: #1c2544; --glass: rgb(38 48 84 / 70%); --sunk: #283356; --hover: #313d64; --chosen: #3a4773;
+  --ink: #eef0fa; --on-ink: #11182e; --ink-soft: #b3bbda; --line: #35416a; --hair: #2c375c; --edge: #6877a8; --frame: #5a6898;
+  --field: #141c37; --field-ink: #eef0fa;
+  --olive: #f0c568; --olive-hover: #f6d389; --olive-deep: #a87e2b; --olive-soft: #8b7a52; --on-olive: #271c05; --hold: #3c4a7c;
+  --track: #35416a; --faint: #414e7c; --off: #6070a4; --head: #303c65; --bar: #2b365c; --head-link: #f6d389;
+  --table: #4b382c; --on-table: #f3ece4; --floor-wood: #5c4433;
+  --warm: #3a3222; --warm-up: #4d4330; --warm-track: #5d5032; --warm-ink: #f8edd0; --warm-soft: #dac794; --run: #453922; --run-soft: #e2cf9d;
+  --warn: #4a2530; --warn-ink: #ffc4bb; --danger: #ffa99f; --gold: #e2b04a; --pink: #c98a95;
+  color-scheme: dark;
+}
+[data-theme="night"] .dim {
+  --bg: #090d1a; --surface: #121930; --sunk: #1d2642; --ink: #e6e9f6; --ink-soft: #a5aecf; --line: #2b365a; --danger: #ffa99f;
+  --track: #2b365a; --faint: #2b365a; --hold: #313d68; --table: #2e231c; --on-table: #e6ddd3; --light: #f0c568;
+}
+[data-theme="night"] .dim .wall { filter: brightness(0.8); } /* it was dark already */
+[data-theme="night"] .demo input { background: var(--off); }
+[data-theme]:not([data-theme="garden"]) { --veil: rgb(18 18 24 / 54%); } /* behind a window of the page */

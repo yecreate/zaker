@@ -90,6 +90,8 @@ The **emergency exit** always works at once. Friction is for weak moments, and i
 
 A set is a few rounds of focus with short breaks between them, and a long break at the end ([`core/rounds.js`](../web/js/core/rounds.js)). The presets and their limits are in [`core/settings.js`](../web/js/core/settings.js).
 
+A theme is a set of colours in [`css/themes.css`](../web/css/themes.css) and a view from his window in [`ui/views.js`](../web/js/ui/views.js). Every other style sheet only uses the names of those colours, so new screens fit every theme. A test checks that all text can be read in each of them. Tom is the same everywhere.
+
 - **Breaks start by themselves,** because a break is easy to skip. **You start every focus,** so nothing is blocked while you are away. One minute before a break ends, Tom says so.
 - **The round is not a counter.** It is worked out from the history, like the streak, so a tab that was closed or a second device can't get it wrong. A round that was left early is done again. After two hours without one, a new set starts.
 - **The break has an ID made from the ID of its focus.** Every tab and device that notices the end makes the same break, so there is only ever one.

@@ -19,15 +19,15 @@
 
 /* Buttons without a look of their own */
 .sheet button:not([class]), .sheet button:is(.primary, .danger) { min-height: 46px; padding: 8px 18px; border-radius: 13px; background: var(--sunk); font-weight: 600; text-align: center; }
-.sheet button.primary { background: var(--olive); color: #fff; }
-.sheet button.primary:hover { background: #4a561a; }
+.sheet button.primary { background: var(--olive); color: var(--on-olive); }
+.sheet button.primary:hover { background: var(--olive-hover); }
 [aria-busy="true"] button:not(.sheet-close) { opacity: 0.6; }
 
 .sheet-body label:not(.check, .row, .joins, .file) { display: grid; gap: 4px; font-size: 0.9375rem; font-weight: 600; }
 .sheet-body label > :is(input, select) { font-size: 1rem; font-weight: 400; }
 .sheet-body :is(input:is([type="text"], [type="email"], [type="password"], :not([type])), select) { width: 100%; }
-.sheet-body .box, .sheet-body .asking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; background: #fbefd2; }
-.sheet-body .asking { background: #fbe9e5; }
+.sheet-body .box, .sheet-body .asking { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; background: var(--warm); }
+.sheet-body .asking { background: var(--warn); }
 .sheet-body :is(.box, .asking) :is(p, h3) { flex-basis: 100%; }
 
 /* ---------- Signing in ---------- */
@@ -93,7 +93,7 @@
 .friends .card { display: grid; align-content: start; gap: 12px; }
 .friends .card .main { align-self: end; }
 .friends h2 { overflow-wrap: anywhere; }
-.club { --tom: 168px; position: relative; grid-column: 1 / -1; overflow: hidden; border-radius: 28px; background: #a8774f; }
+.club { --tom: 168px; position: relative; grid-column: 1 / -1; overflow: hidden; border-radius: 28px; background: var(--floor-wood); }
 .club > .wall { position: absolute; inset: 0 0 92px; }
 .club > ul { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; padding: 104px 16px 18px; }
 .club li { display: grid; justify-items: center; align-content: end; gap: 3px; width: 190px; color: #fff; text-align: center; }
@@ -139,7 +139,7 @@
   .picture-cat { --tom: 164px; bottom: 24%; left: calc(50% + 31px); }
   .signin > header, [dir="rtl"] .signin > header { position: relative; margin-top: -26px; padding: 22px 20px 0; border-radius: 26px 26px 0 0; background: var(--surface); }
   .signin h2 { font-size: 1.5rem; }
-  .signin .sheet-close { position: absolute; top: -214px; inset-inline-end: 12px; background: rgb(252 253 248 / 90%); }
+  .signin .sheet-close { position: absolute; top: -214px; inset-inline-end: 12px; background: var(--surface); }
   .signin .sheet-body { padding: 4px 20px 16px; overflow: visible; }
 }
 /* With a keyboard on the screen there is little room, and the form matters most. */

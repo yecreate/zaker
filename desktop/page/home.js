@@ -17,6 +17,8 @@ import { setSaver } from './web/js/ui/save-file.js';
 import { createShell } from './web/js/ui/shell.js';
 import { createStand } from './web/js/ui/stand.js';
 import { createSubjects } from './web/js/ui/subjects.js';
+import { setTheme } from './web/js/ui/theme.js';
+import { createThemes, themeName } from './web/js/ui/themes.js';
 import { createTimer } from './web/js/ui/timer.js';
 import { createMove } from './move.js';
 import { createPicker } from './picker.js';
@@ -28,6 +30,7 @@ const find = (selector) => document.querySelector(selector);
 addWords(WORDS);
 const store = createStore(await openStorage());
 keepProblems({ store, page: 'home' });
+setTheme((await store.get('settings'))?.theme); // first, because nothing shows before it
 const focus = createFocus({ store, saveClockEvery: MINUTE });
 let cat = await store.get('cat') ?? TOM;
 const settings = async () => await store.get('settings') ?? DEFAULT_SETTINGS;
@@ -152,6 +155,7 @@ focus.onChange(async ({ session }) => {
 
 const calm = find('[data-setting="calmTom"]');
 calm.addEventListener('change', () => change({ calmTom: calm.checked }));
+const themes = createThemes({ root: find('[data-section="look"]'), onPick: (theme) => change({ theme }).then(load) });
 const notesBox = find('[data-setting="notesBox"]');
 notesBox.addEventListener('change', () => change({ notesBox: notesBox.checked }));
 
@@ -172,6 +176,7 @@ const capital = (word) => word[0].toUpperCase() + word.slice(1);
 shell.about({
   focus: () => `${t(`preset${capital(saved.preset)}`)}, ${saved.focusMinutes}/${saved.breakMinutes}`,
   closes: () => t(`mode${capital(picker.mode)}`),
+  look: () => themeName(saved.theme),
   tom: () => (saved.calmTom ? t('calmOn') : ''),
 });
 
@@ -200,6 +205,7 @@ async function load() {
   await loadCat();
   saved = await settings();
   ({ calmTom: calm.checked, notesBox: notesBox.checked } = saved);
+  themes.show(saved.theme);
   await Promise.all([check(), timer.load(), subjects.load(), picker.load(), progress.load(), rewards.refresh()]);
   shell.refresh();
 }

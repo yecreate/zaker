@@ -1,6 +1,8 @@
 /* What only the apps have on their screens: the list of apps that get put away. */
+/* Nothing shows before the theme is known, so a dark one never starts with a bright flash. */
+html:not([data-theme]) body { visibility: hidden; background: none; }
 .blocking input[type="search"] { width: 100%; }
-.apps .check { min-height: 52px; border-bottom: 1px solid #e4ead9; }
+.apps .check { min-height: 52px; border-bottom: 1px solid var(--hair); }
 .apps .check > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .apps .check > input { order: 2; }
 .apps img { width: 32px; height: 32px; }

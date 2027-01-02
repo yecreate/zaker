@@ -6,9 +6,11 @@ export const PRESETS = {
 };
 /** The most of each. The least is 1. */
 export const LIMITS = { focusMinutes: 180, breakMinutes: 60, longMinutes: 60, rounds: 12, goal: 24 };
+/** How the page looks. Their colours are in css/themes.css. All are free, and Tom is the same in each. */
+export const THEMES = ['garden', 'sea', 'bloom', 'sunset', 'paper', 'night'];
 /** preset can also be 'own', and own remembers those numbers while another one is in use. goal is rounds a day. */
 export const DEFAULT_SETTINGS = {
-  ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, calmTom: false, notesBox: true, purr: false, bell: false, ambience: 'none',
+  ...PRESETS.classic, preset: 'classic', own: null, goal: 8, language: null, theme: 'garden', calmTom: false, notesBox: true, purr: false, bell: false, ambience: 'none',
 };
 /** Every sound is off until someone turns it on. */
 export const AMBIENCES = ['none', 'rain', 'waves', 'hum'];
@@ -33,6 +35,7 @@ export function cleanSettings(data) {
     own: preset === 'own' ? numbers : data.own ? numbersOf(data.own) : null,
     goal: number(data, 'goal'),
     language: ['en', 'ar'].includes(data.language) ? data.language : null,
+    theme: THEMES.includes(data.theme) ? data.theme : DEFAULT_SETTINGS.theme,
     calmTom: data.calmTom === true,
     notesBox: data.notesBox !== false, // the paper under him, in the apps
     purr: data.purr === true,

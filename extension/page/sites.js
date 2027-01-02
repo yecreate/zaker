@@ -3,6 +3,7 @@ import { canChangeRules } from '../../web/js/core/blocker.js';
 import { getLanguage, onLanguageChange, t } from '../../web/js/ui/i18n.js';
 import { drawWindow } from '../../web/js/ui/art.js';
 import { listen } from '../../web/js/ui/input.js';
+import { createThemes } from '../../web/js/ui/themes.js';
 import { createTom } from '../../web/js/ui/tom.js';
 import { nameOf, READY, STARTING_RULES, typedRule } from '../js/addresses.js';
 import { api } from '../js/records.js';
@@ -86,7 +87,15 @@ document.querySelector('.add').addEventListener('submit', async (event) => {
 const showAccess = async () => { part('access').hidden = await api.permissions.contains(ACCESS); };
 part('giveAccess').addEventListener('click', () => api.permissions.request(ACCESS).then(showAccess));
 
-/* ---------- Language ---------- */
+/* ---------- Theme and language ---------- */
+
+const themes = createThemes({
+  root: part('look'),
+  async onPick(theme) {
+    await store.set('settings', { ...await ownSettings(), theme });
+    now.settings = { ...now.settings, theme };
+  },
+});
 
 const languages = document.querySelectorAll('[data-lang]');
 for (const button of languages) {
@@ -104,7 +113,9 @@ onLanguageChange((code) => {
 async function update() {
   const before = JSON.stringify(now.cat);
   now = await situation();
-  // Zaker on this computer has the last word about the language, so there it can't be chosen here.
+  // Zaker on this computer has the last word about these, so they can't be chosen here.
+  part('look').hidden = now.app;
+  themes.show(now.settings.theme);
   document.querySelector('.language').hidden = now.app;
   rules = await store.get('rules') ?? STARTING_RULES;
   if (note === 'onlyStricter' && now.session?.kind !== 'focus') note = 'addHint';

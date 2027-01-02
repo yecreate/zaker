@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +14,7 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Base64
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.webkit.MimeTypeMap
@@ -29,6 +31,7 @@ import kotlin.concurrent.thread
 /** Zaker's own screen: the timer, the cat maker, what is blocked, and setting up the phone. */
 class MainActivity : Activity() {
     private lateinit var page: Page
+    private lateinit var room: FrameLayout
     private val openedAt = SystemClock.elapsedRealtime()
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var keeping: ByteArray? = null // a file from another device, until it has a place
@@ -36,7 +39,6 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         val room = FrameLayout(this)
-        room.setBackgroundColor(getColor(R.color.background))
         room.setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
@@ -48,13 +50,26 @@ class MainActivity : Activity() {
             }
         }
         page = Page(this, "home.html", commands) { gone() }
-        page.setBackgroundColor(getColor(R.color.background))
         page.isVerticalScrollBarEnabled = true
         page.webChromeClient = Chooser()
         room.addView(page)
         setContentView(room)
+        this.room = room
+        paint()
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::back)
         zaker.local.edit().putBoolean("hidden", false).apply()
+    }
+
+    /** The theme's own colour behind the page and the bars of the phone. The page says which one. */
+    @Suppress("DEPRECATION") // newer phones let the page go under the bars, where this does nothing
+    private fun paint() {
+        val colour = zaker.local.getInt("colour", getColor(R.color.background))
+        val dark = zaker.local.getBoolean("dark", false)
+        for (view in listOf(room, page)) view.setBackgroundColor(colour)
+        window.statusBarColor = colour
+        window.navigationBarColor = colour
+        val light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or if (Build.VERSION.SDK_INT >= 27) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+        room.systemUiVisibility = if (dark) 0 else light
     }
 
     override fun onStart() {
@@ -116,6 +131,11 @@ class MainActivity : Activity() {
         "size" to { about ->
             zaker.local.edit().putInt("size", about.getInt("size").coerceIn(100, 240)).apply()
             runOnUiThread { GuardService.running?.resize() }
+        },
+        "paint" to { about ->
+            val colour = Color.parseColor(about.getString("colour"))
+            zaker.local.edit().putInt("colour", colour).putBoolean("dark", about.getBoolean("dark")).apply()
+            runOnUiThread { paint() }
         },
         // While someone waits to quit, the screen stays on.
         "awake" to { about ->

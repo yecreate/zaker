@@ -24,6 +24,7 @@ const PROFILE = `<div class="id"><span class="face large"></span><div><h2 id="pr
     ${row('account', 'devices', words('accountDevices'), 'hidden')}${ICONS.next}</button>
     ${row('files', 'file', words('notesAndFiles'), 'hidden')}<b class="badge num" hidden></b>${ICONS.next}</button>
     ${row('settings', 'settings', words('settings'))}${ICONS.next}</button>
+    ${row('look', 'themes', words('themes'))}${ICONS.next}</button>
     ${row('language', 'language', words('language'))}<em data-profile="other"></em></button>
     ${row('help', 'help', words('reportTitle'))}${ICONS.next}</button>
     ${row('signOut', 'out', words('leaveAccount'), 'hidden')}</button>
@@ -196,6 +197,7 @@ export function createShell({ friends = true, onLanguage, onPlace = () => {} }) 
     account: () => go('settings', 'account'),
     files: () => handlers.files?.(),
     settings: () => go('settings'),
+    look: () => go('settings', 'look'),
     language: () => choose(getLanguage() === 'ar' ? 'en' : 'ar'),
     help: () => go('settings', 'help'),
     signOut: () => handlers.signOut?.(),

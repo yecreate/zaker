@@ -5,13 +5,12 @@
 .site > .wall { align-self: start; height: 62%; overflow: hidden; border-radius: 28px 28px 0 0; }
 .desk { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: max(640px, 100dvh - 164px); border-radius: 28px; }
 /* The table. It is behind the wall, and the wall is behind the desk. */
-.site::before { content: ""; grid-area: 1 / 2; border-radius: 28px; background: #b58a5f; }
-.dim .site::before { background: #7a5b3b; }
+.site::before { content: ""; grid-area: 1 / 2; border-radius: 28px; background: var(--table); }
 
 /* Tom sits on this one, so it must not make its own layer: his paw goes over everything. */
 .notes { position: relative; align-self: start; width: min(600px, 100% - 64px); margin: calc(var(--tom) + 36px) auto 0; border-radius: 18px; background: var(--surface); box-shadow: 0 14px 30px rgb(50 36 18 / 28%); }
-.notes header { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-inline: 18px 8px; border-radius: 18px 18px 0 0; background: #c5d1b3; font-weight: 650; }
-.notes header .link { color: var(--olive-deep); font-size: 0.9375rem; }
+.notes header { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding-inline: 18px 8px; border-radius: 18px 18px 0 0; background: var(--head); font-weight: 650; }
+.notes header .link { color: var(--head-link); font-size: 0.9375rem; }
 .notes textarea { min-height: 190px; padding: 16px 18px; border: 0; border-radius: 0 0 18px 18px; background: none; resize: none; }
 /* An empty note follows the language of the page, a written one its own text. */
 [dir="rtl"] .notes textarea:placeholder-shown { direction: rtl; }
@@ -23,7 +22,7 @@
 .windows > * { pointer-events: auto; }
 .window {
   background: var(--surface);
-  border: 1px solid #8d987c;
+  border: 1px solid var(--frame);
   border-radius: 14px;
 }
 
@@ -33,7 +32,7 @@
   justify-content: space-between;
   min-height: 40px;
   padding-inline: 14px 6px;
-  background: #b9c4aa;
+  background: var(--bar);
   border-radius: 13px 13px 0 0;
   font-weight: 600;
 }
@@ -76,7 +75,7 @@
 
 .content { height: clamp(220px, 28dvh, 300px); padding: 14px; overflow: hidden; border-radius: 0 0 13px 13px; }
 .content i { display: block; }
-.bar { height: 9px; border-radius: 5px; background: #d3dbc6; }
+.bar { height: 9px; border-radius: 5px; background: var(--track); }
 .bar + .bar { margin-top: 7px; width: 80%; }
 .window .face { flex: none; width: 34px; height: 34px; background: #9fae86; }
 
@@ -111,16 +110,15 @@
 
 /* ---------- Dock ---------- */
 
-.dock-box { display: grid; justify-items: center; gap: 6px; padding: 18px 16px 14px; color: #fff; font-size: 0.9375rem; text-align: center; }
+.dock-box { display: grid; justify-items: center; gap: 6px; padding: 18px 16px 14px; color: var(--on-table); font-size: 0.9375rem; text-align: center; }
 .dock { display: flex; gap: 2px; max-width: 100%; padding: 6px; border-radius: 20px; background: var(--surface); color: var(--ink); }
 .dock button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 70px; min-height: 60px; padding: 7px 6px; border-radius: 14px; font-size: 0.8125rem; text-align: center; }
 .dock button:hover { background: var(--sunk); }
 .dock svg { width: 26px; height: 26px; fill: var(--olive); }
-.dock .open { background: #dbe5c9; }
+.dock .open { background: var(--chosen); }
 .demo .row { min-height: 44px; }
 .demo input { background: rgb(40 28 14 / 45%); }
 .preview-note { font-size: 0.8125rem; }
-.dim .dock-box { color: #f6f8ee; }
 
 /* ---------- Small laptops ---------- */
 
@@ -147,7 +145,7 @@
   .dock button { flex: 1 1 0; min-width: 0; padding-inline: 2px; font-size: 0.75rem; }
   .demo { width: 100%; }
   .demo .row { padding-inline: 8px; text-align: start; }
-  .demo input { background: #9aa687; }
+  .demo input { background: var(--off); }
   .dim .dock-box { background: var(--surface); color: var(--ink-soft); }
   .dim .dock { background: var(--surface); }
   .extra {
