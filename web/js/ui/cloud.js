@@ -1,4 +1,5 @@
 // Adds accounts and groups to a page. Only loaded when there is a project in cloud/config.js.
+import { sendReport } from '../cloud/report.js';
 import { createConnection } from '../cloud/connection.js';
 import { askGoogle, goToGoogle, isBack, readAnswer } from '../cloud/google.js';
 import { inviteIn, readInvite } from '../core/together.js';
@@ -77,6 +78,7 @@ export async function addCloud({ config, store, focus, shell, friends, notes, ac
   const ownShare = website && navigator.share && matchMedia('(pointer: coarse)').matches ? (text, url) => navigator.share({ text, url }) : undefined;
   const groups = createGroupsPlace({
     place: friends, connection, store, focus, openAccount, site: website ? `${location.origin}${location.pathname}` : SITE, share: share ?? ownShare, onUnread: shell.setTalk,
+    report: (what, details) => sendReport(config, { platform, what, details }),
   });
   /** An invite link was opened. During focus it waits under Friends. */
   async function openInvite(text) {

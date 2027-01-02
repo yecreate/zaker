@@ -30,9 +30,10 @@ export function sizeText(bytes) {
 
 /**
  * sheet() is the groups' page, group() the one on the screen, and nameOf(uid) a member's name.
+ * ask(question) asks before a message is reported, and report(what, details) sends it.
  * resting() is true during focus. onUnread(count) hears how much there is to read in all groups.
  */
-export function createTalk({ sheet, api, store, group, nameOf, resting, wake, onUnread }) {
+export function createTalk({ sheet, api, store, group, nameOf, resting, wake, onUnread, ask, report }) {
   const chats = new Map(); // group → { data, members, list, problem, leave }
   let about = {}; // how far I read, see core/chat.js
   let drawn = '';
@@ -116,7 +117,7 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
     if (text) bubble.append(make('p', text, { dir: 'auto' }));
     const under = make('div', '', { class: 'under' });
     under.append(make('small', new Intl.DateTimeFormat(locale(), { hour: 'numeric', minute: '2-digit', hour12: true }).format(at)));
-    if (mine) under.append(make('button', t('chatTakeBack'), { type: 'button', 'data-do': 'takeBack', 'data-message': id }));
+    under.append(make('button', t(mine ? 'chatTakeBack' : 'chatReport'), { type: 'button', 'data-do': mine ? 'takeBack' : 'askReport', 'data-message': id }));
     item.append(bubble, under);
     return item;
   }
@@ -188,6 +189,17 @@ export function createTalk({ sheet, api, store, group, nameOf, resting, wake, on
     async takeBack(target) {
       const message = find(target);
       if (message) await api().chat.remove(group().id, message);
+    },
+    /** To whoever runs Zaker, with the message and the numbers to find it by. Nobody in the group is told. */
+    askReport(target) {
+      const message = find(target);
+      if (!message) return;
+      const { id, by, at, text, file } = message;
+      const details = [`Group ${group().id}`, `Message ${id}`, `From ${by}`, new Date(at).toISOString()].join('\n');
+      ask({
+        text: 'chatReportSure', name: nameOf(by), button: 'chatReportSend', said: 'chatReported',
+        go: () => report(['Message in a group:', text, file && `File: ${file.name}`].filter(Boolean).join('\n'), details),
+      });
     },
     async saveFile(target) {
       const message = find(target);
