@@ -3,6 +3,7 @@
 //
 //   users/{uid}/files/{1 to 3}          from, to, when, how many parts, and the locked name and size
 //   users/{uid}/files/{1 to 3}/parts/n  a locked part of the file
+import { makeId } from '../core/id.js';
 import { cleanFileName, KEPT_FOR, LARGEST_FILE, MOST_FILES, PART } from '../core/lock.js';
 import { seal, sealText, unseal, unsealText } from './vault.js';
 
@@ -29,7 +30,7 @@ export async function tidyFiles({ cloud, uid, now }) {
 }
 
 /** now is the account's clock. */
-export function createFiles({ cloud, uid, device, mark, now, newId = () => crypto.randomUUID() }) {
+export function createFiles({ cloud, uid, device, mark, now, newId = makeId }) {
   const at = (place) => `${home(uid)}/${place}`;
 
   /** once more, if the connection was gone for a moment */

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dayBefore, demoProgress, localDay, mergeHistory, protection, streak } from '../web/js/core/streak.js';
+import { bestStreak, dayBefore, demoProgress, localDay, mergeHistory, protection, streak } from '../web/js/core/streak.js';
+import { makeId } from '../web/js/core/id.js';
 import { DAY, HOUR, inZone } from './helpers.js';
 
 const NOON = new Date(2026, 11, 28, 12).getTime();
@@ -8,6 +9,17 @@ const entry = (daysAgo, outcome = 'finished', extra = 0) => {
   const endedAt = NOON - daysAgo * DAY + extra;
   return { id: `${daysAgo}-${outcome}-${extra}`, startedAt: endedAt - HOUR, endedAt, outcome, day: localDay(endedAt) };
 };
+
+test('a session from a clock that was far ahead does not stop the streak', () => {
+  const good = Array.from({ length: 10 }, (_, n) => entry(n));
+  for (const outcome of ['finished', 'quit', 'emergency']) {
+    const history = [...good, entry(-4000, outcome)];
+    assert.equal(streak(history, NOON), 10);
+    assert.equal(bestStreak(history, NOON), 10);
+    assert.equal(protection(history, NOON).available, true);
+  }
+  assert.equal(streak([...good, entry(-1)], NOON), 11); // a device that is a little ahead
+});
 
 test('counts days in a row, not sessions', () => {
   assert.equal(streak([], NOON), 0);
@@ -76,4 +88,18 @@ test('demo sessions count as days, with the same rules', () => {
   assert.equal(run([...done(3), 'emergency', ...done(7), 'emergency']).streak, 10);
   assert.equal(run([...done(3), 'quit', 'finished']).streak, 1);
   assert.equal(run(['emergency', 'finished']).sessionsLeft, 0, 'no streak to save, so nothing is used');
+});
+
+test('an ID can be made on a page without https too', () => {
+  const real = crypto.randomUUID;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  assert.match(makeId(), uuid);
+  crypto.randomUUID = undefined;
+  try {
+    const all = Array.from({ length: 50 }, makeId);
+    for (const id of all) assert.match(id, uuid);
+    assert.equal(new Set(all).size, 50);
+  } finally {
+    crypto.randomUUID = real;
+  }
 });

@@ -1,6 +1,7 @@
 // Runs sessions: starting, finishing, quitting and the emergency exit.
 // Every tab has its own copy, and they agree through the saved session. A session
 // is over as soon as its ID is in the history, whichever tab wrote it.
+import { makeId } from './id.js';
 import { advance, letGo, quitTimeLeft, startHold } from './quit.js';
 import { breakAfter, planRound } from './rounds.js';
 import { createSession, followClock, isOver, timeLeft } from './session.js';
@@ -13,7 +14,7 @@ export const listFor = (session) => (session.demo ? 'demo' : 'history');
 
 /** now is the clock on the wall; tick only counts forward and cannot be set. */
 export function createFocus({
-  store, now = Date.now, tick = () => performance.now(), newId = () => crypto.randomUUID(),
+  store, now = Date.now, tick = () => performance.now(), newId = makeId,
   saveClockEvery = 5000,
 }) {
   let session = null;

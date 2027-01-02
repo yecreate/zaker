@@ -120,6 +120,14 @@ test('one account can not use up the relay', async () => {
   assert.equal((await ask(at, wish, { now: now + 60_000 }))[0], 200);
 });
 
+test('someone who only says they are joe does not use up his turns', async () => {
+  const at = google({ members: ['joe'] });
+  const now = NOW + 2 * 60 * 60_000;
+  const wish = { token: tokenOf('joe'), group: GROUP, what: 'chat' };
+  for (let i = 0; i < 40; i += 1) await ask(at, { ...wish, token: `${tokenOf('joe')}false` }, { now });
+  assert.equal((await ask(at, wish, { now }))[0], 200);
+});
+
 test('when Google is busy the page hears it and asks again, but not for a phone that is gone', async () => {
   const wish = { token: tokenOf('joe'), device: 'laptop', what: 'session' };
   const now = NOW + 1000;

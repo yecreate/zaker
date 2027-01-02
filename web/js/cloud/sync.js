@@ -7,6 +7,7 @@
 //   users/{uid}/history/{month}  the sessions of one month in one document, so few are read
 //
 // Nothing here knows about Firebase: cloud is the API in cloud/firebase.js.
+import { makeId } from '../core/id.js';
 import { isSessionId } from '../core/account.js';
 import { canChangeRules } from '../core/blocker.js';
 import { createSession, MAX_LENGTH } from '../core/session.js';
@@ -51,7 +52,7 @@ export function keepsFirst(a, b) {
  * Connect this device to the account, after someone signed in. What is saved here comes
  * along. Returns 'other' if it belongs to another account, unless replace is true.
  */
-export async function link({ store, cloud, uid, name, platform, now: NOW, replace = false, newId = () => crypto.randomUUID() }) {
+export async function link({ store, cloud, uid, name, platform, now: NOW, replace = false, newId = makeId }) {
   const before = await store.get('account');
   const other = before && before.uid !== uid;
   if (other && !replace) return 'other';

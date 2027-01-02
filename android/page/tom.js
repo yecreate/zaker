@@ -69,7 +69,8 @@ let busy = false;
 async function room(whole) {
   place.style.opacity = 0;
   await wait(40);
-  const was = await invoke('room', { whole });
+  // Without an answer the window still gets there. If this stopped here, it would cover the screen unseen.
+  const was = await invoke('room', { whole }).catch(() => null);
   large = whole;
   sit(whole && was ? was.x : 0, whole && was ? was.y : 0);
   await wait(60);

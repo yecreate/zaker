@@ -100,7 +100,7 @@ data class Session(
                 } catch (_: JSONException) {
                     null
                 }
-            }.maxByOrNull { it.second } ?: return 1
+            }.filter { it.second <= now + AWAY }.maxByOrNull { it.second } ?: return 1
             return if (now - endedAt > AWAY || round >= rounds) 1 else round + 1
         }
 

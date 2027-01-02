@@ -105,6 +105,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
         ready = false
         whole = false
         open = false
+        letThrough(false)
         writing(false)
     }
 
@@ -186,6 +187,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
 
     fun cover(name: String) {
         covering = name
+        letThrough(false)
         if (ready) tellCover()
     }
 
@@ -198,7 +200,27 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
     fun uncover() {
         if (covering == null) return
         covering = null
-        if (ready) page?.say("window.uncover()")
+        if (!whole) return page?.say("window.uncover()") ?: Unit
+        // His page needs a moment to put his paw away. Until then nobody has to wait, for example to answer a call.
+        letThrough(true)
+        page?.say("window.uncover()")
+        app.main.removeCallbacks(startAgain)
+        app.main.postDelayed(startAgain, TOO_LONG)
+    }
+
+    /** His page never made the window small again, so he gets a new one. */
+    private val startAgain = Runnable {
+        if (covering != null || !whole) return@Runnable
+        app.diary.note("Tom kept the whole screen")
+        close()
+        show(wanted)
+    }
+
+    /** Whether touches go through his window while it covers the screen. Android only allows that when it isn't quite opaque. */
+    private fun letThrough(through: Boolean) {
+        params.flags = if (through) params.flags or LayoutParams.FLAG_NOT_TOUCHABLE else params.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        params.alpha = if (through) 0.75f else 1f
+        update()
     }
 
     /** The phone didn't let him go home, so the cover stays until the user goes there. */
@@ -231,6 +253,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
                 val old = IntArray(2).also(room::getLocationOnScreen)
                 whole = grow
                 if (whole) cover() else place()
+                letThrough(whole && covering == null) // what he should cover can be gone by now
                 laidOut { view ->
                     val new = IntArray(2).also(view::getLocationOnScreen)
                     done.complete(
@@ -240,6 +263,8 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
                 }
                 update()
                 room.requestLayout()
+                // While the screen is off or he is hidden, his window only gets its new size later.
+                if (!room.isShown) done.complete(null)
             }
             done.get(3, TimeUnit.SECONDS)
         },
@@ -351,6 +376,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
 
     companion object {
         private const val MOST_LOST = 5 // then blocking goes on without him
+        private const val TOO_LONG = 5000L // he needs at most about four seconds
         const val SIZE = 150 // dp, how tall he is
         // The room he needs around him, as in page/tom.css.
         private const val WIDTH = 1.3f

@@ -79,6 +79,14 @@ object Push {
         app.storage.repeat(Zaker.SETTINGS) // so a page looks, and tells the account
     }
 
+    /**
+     * Something ended here while Zaker is closed. Tom's page goes away together with the service, before it
+     * could tell the account, and the other devices would go on blocking. So another page does it.
+     */
+    fun tell(app: Zaker) {
+        if (account(app) != null) app.main.postDelayed({ LookJob.start(app) }, 1000) // after the service is gone
+    }
+
     fun arrived(app: Zaker, about: Map<String, String>) {
         val account = account(app) ?: return
         val uid = account.optString("uid")

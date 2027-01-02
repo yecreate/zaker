@@ -49,7 +49,6 @@ class GuardService : Service() {
         super.onCreate()
         app = zaker
         running = this
-        refused = 0
         tom = FloatingTom(this, onTap = ::sendHome)
         watch = Watch(this)
         awake = getSystemService(PowerManager::class.java).isInteractive
@@ -62,8 +61,19 @@ class GuardService : Service() {
         val now = Sessions.running(this)
         // Android wants the notification within seconds, even when there is nothing left to do.
         val notice = Notices.session(this, now)
-        if (Build.VERSION.SDK_INT >= 34) startForeground(Notices.SESSION, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(Notices.SESSION, notice)
+        try {
+            if (Build.VERSION.SDK_INT >= 34) startForeground(Notices.SESSION, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            else startForeground(Notices.SESSION, notice)
+        } catch (error: IllegalStateException) {
+            // Android itself started this again, but doesn't allow it from the background. The next alarm tries again.
+            refused += 1
+            app.diary.note("could not go on: $error")
+            closed = true
+            stopSelf()
+            app.main.post { Sessions.follow(app) } // plans that alarm
+            return START_NOT_STICKY
+        }
+        refused = 0
         // Opening Tom's page takes a moment, and Android counts how long this takes.
         app.main.post { if (now == null) Sessions.follow(app) else follow(now) }
         return START_STICKY

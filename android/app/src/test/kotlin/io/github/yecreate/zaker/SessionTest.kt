@@ -66,6 +66,7 @@ class SessionTest {
         assertEquals(1, Session.nextRound(listOf(round.copy(round = 4).entry(9_000_000, zone)), 4, 3_000_000))
         assertEquals("after hours away", 1, Session.nextRound(listOf(round.entry(9_000_000, zone)), 4, 20_000_000))
         assertEquals(1, Session.nextRound(emptyList(), 4, 1))
+        assertEquals("from a clock that was far ahead", 1, Session.nextRound(listOf(round.copy(startedAt = 890_000_000, endsAt = 900_000_000).entry(900_000_000, zone)), 4, 3_000_000))
     }
 
     @Test fun aNewerFormatIsNotTouched() {

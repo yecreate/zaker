@@ -1,4 +1,5 @@
 // Reminders to study: the form, the list, my own ones in the settings, and how the website shows one that is due.
+import { makeId } from '../core/id.js';
 import { cleanLine } from '../core/chat.js';
 import { MOST_OWN, nextTime, timeFrom } from '../core/reminders.js';
 import { getLanguage, nameInText, t } from './i18n.js';
@@ -86,7 +87,7 @@ export function createReminders({ place, store, where, onChange = () => {} }) {
         const { problem, ...reminder } = readReminderForm(form, Date.now());
         if (problem) return [problem, {}, true];
         if (open().length >= MOST_OWN) return ['reminderMany', { count: MOST_OWN }, true];
-        await save([...open(), { id: crypto.randomUUID(), ...reminder }]);
+        await save([...open(), { id: makeId(), ...reminder }]);
         form.elements.what.value = '';
         return ['reminderAdded'];
       },
