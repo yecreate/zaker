@@ -20,9 +20,11 @@ Please ask before you copy, change, share or sell any of these. To reuse the cod
 | `web/js/cat/turn.js` | Back view and turning around |
 | `web/js/cat/wear.js` | Accessories |
 | `web/js/ui/around.js` | Rooms and things around him |
+| `web/js/ui/art.js` | His window, and the desk at night |
 | `web/css/cat.css` | Colours and line widths |
 | `docs/tom.gif` | Animation of Tom, recorded from the app |
 | `web/images/social-preview.png` | Link preview banner with Tom |
-
 | `desktop/app/icons/icon.png`, `icon-512.png` and `tray.png` | His head, as the icon of the desktop app |
 | `android/app/src/main/res/drawable-nodpi/tom_icon.png` | His head, as the icon of the Android app |
+| `desktop/windows/images/` | His head, as the icon of the Windows app |
+| `extension/icons/` | His head, as the icon of the browser extension |
