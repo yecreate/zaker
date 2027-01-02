@@ -1,3 +1,4 @@
+<!-- A new phone gets the progress, but never account.json: that is the sign-in of this one. -->
 <data-extraction-rules>
     <cloud-backup><exclude domain="root" /></cloud-backup>
     <device-transfer><include domain="file" path="zaker.json" /></device-transfer>

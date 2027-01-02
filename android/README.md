@@ -24,7 +24,8 @@ In `app/src/main/kotlin/`:
 
 - **Apps:** which app is in front, only during a focus session. It never saves or sends that.
 - **Calls:** whether something rings or someone talks, so a call is never interrupted. It never listens.
-- It has no internet permission, so nothing can leave the phone.
+- **Internet:** only for accounts, which are optional. Without one, nothing connects to anything. With one, your sessions,
+  history, cat, settings and block lists are synced, as `../cloud/README.md` explains.
 
 ## Building it
 

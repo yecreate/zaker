@@ -1,5 +1,6 @@
 // Zaker's own screen: Tom, the timer, the statistics, the cat maker and the settings. The app
 // around it keeps the time while this is closed, and both agree through what is saved.
+import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { createFocus } from './web/js/core/focus.js';
 import { DEFAULT_SETTINGS } from './web/js/core/settings.js';
@@ -194,8 +195,8 @@ document.addEventListener('visibilitychange', () => {
 window.cameBack = () => phone.load();
 /** The back button: first out of an open window. Says whether there was something to close. */
 window.goBack = () => {
-  const open = find('dialog[open]');
-  open?.querySelector('.maker-close').click();
+  const open = [...document.querySelectorAll('dialog[open]')].at(-1);
+  open?.querySelector('.maker-close, .sheet-close').click();
   return Boolean(open);
 };
 
@@ -212,3 +213,9 @@ if (!await store.get('rules')) await store.set('rules', startingRules(await invo
 await load();
 keepTime();
 document.documentElement.dataset.ready = '';
+
+// Tom's page syncs too while this one is closed. Only one of them does it at a time.
+if (CLOUD) {
+  const { addCloud } = await import('./web/js/ui/cloud.js');
+  await addCloud({ config: CLOUD, store, focus, place: find('.extras'), onChange: load, platform: 'android', website: false });
+}

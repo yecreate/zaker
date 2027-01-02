@@ -1,5 +1,6 @@
 // The page in Tom's window over the other apps. The app around it keeps the time and decides
 // what is blocked. This draws him, and his paw sends the blocked app away.
+import { CLOUD } from './web/js/cloud/config.js';
 import { TOM } from './web/js/core/cat-config.js';
 import { sameCat } from './web/js/core/draft.js';
 import { createFocus } from './web/js/core/focus.js';
@@ -134,3 +135,9 @@ await load();
 
 await document.fonts.load('700 17px Inter');
 invoke('ready');
+
+// One Start on every device. Nothing of this is loaded without an account.
+if (CLOUD) {
+  const { createConnection } = await import('./web/js/cloud/connection.js');
+  createConnection({ config: CLOUD, store, platform: 'android', onChange: load }).start().catch(() => {});
+}

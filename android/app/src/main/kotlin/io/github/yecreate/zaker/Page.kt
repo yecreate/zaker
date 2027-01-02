@@ -18,8 +18,9 @@ import java.util.concurrent.Executors
 typealias Commands = Map<String, (JSONObject) -> Any?>
 
 /**
- * One of Zaker's pages. Its files are inside the app, and it can't open anything else. The
- * address is only a name: modules need one, and nothing is ever asked from a network.
+ * One of Zaker's pages. Its files are inside the app, and its own address is only a name, because
+ * modules need one. The only places it can reach are the three that accounts need, and the page
+ * only does that for someone who signs in.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class Page(context: Context, file: String, private val commands: Commands, private val onGone: () -> Unit) : WebView(context), Storage.Listener {
@@ -30,7 +31,6 @@ class Page(context: Context, file: String, private val commands: Commands, priva
     init {
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
-        settings.blockNetworkLoads = true
         settings.textZoom = 100
         isVerticalScrollBarEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
@@ -86,7 +86,8 @@ class Page(context: Context, file: String, private val commands: Commands, priva
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.url.scheme == "https" && request.url.host in ACCOUNTS) return null // from the network
             val address = request.url.toString()
             val path = address.removePrefix(HOME).substringBefore('?')
             val stream = try {
@@ -109,7 +110,9 @@ class Page(context: Context, file: String, private val commands: Commands, priva
 
     private companion object {
         const val HOME = "https://zaker.invalid/"
-        const val POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'"
+        val ACCOUNTS = setOf("identitytoolkit.googleapis.com", "securetoken.googleapis.com", "firestore.googleapis.com")
+        val POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; " +
+            "connect-src ${ACCOUNTS.joinToString(" ") { "https://$it" }}; base-uri 'none'; form-action 'none'"
         val TYPES = mapOf("html" to "text/html", "css" to "text/css", "js" to "text/javascript", "woff2" to "font/woff2")
     }
 }

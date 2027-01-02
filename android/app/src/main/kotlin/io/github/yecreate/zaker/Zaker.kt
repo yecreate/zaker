@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import java.io.File
 
 /** What the whole app shares. */
 class Zaker : Application() {
@@ -19,7 +18,7 @@ class Zaker : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        storage = Storage(File(filesDir, "zaker.json"))
+        storage = Storage(filesDir)
         local = getSharedPreferences("phone", MODE_PRIVATE)
         diary = Diary(this)
         storage.listeners += Storage.Listener { name, _, _ ->

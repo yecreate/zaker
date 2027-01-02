@@ -9,23 +9,30 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
- * What Zaker remembers, in one file on this phone. The pages decide what the records mean.
+ * What Zaker remembers, in one file on this phone, and the sign-in to an account in another.
+ * The pages decide what the records mean.
  * The names and texts are the same as on the website and in the desktop app.
  */
-class Storage(file: File) {
+class Storage(folder: File) {
     fun interface Listener { fun changed(name: String, text: String?, by: Any?) }
 
-    private val file = AtomicFile(file)
+    private val progress = AtomicFile(File(folder, "zaker.json"))
+    private val account = AtomicFile(File(folder, "account.json")) // never copied to another phone
     private val records = sortedMapOf<String, String>()
     private val writer = Executors.newSingleThreadExecutor()
     val listeners = CopyOnWriteArraySet<Listener>()
 
     init {
+        read(progress)
+        read(account)
+    }
+
+    private fun read(file: AtomicFile) {
         try {
-            val saved = JSONObject(String(this.file.readFully()))
+            val saved = JSONObject(String(file.readFully()))
             for (name in saved.keys()) records[name] = saved.getString(name)
         } catch (_: JSONException) {
-            file.renameTo(File(file.path + ".damaged")) // kept for later
+            file.baseFile.renameTo(File(file.baseFile.path + ".damaged")) // kept for later
         } catch (_: IOException) {
             // Nothing was saved yet.
         }
@@ -38,12 +45,12 @@ class Storage(file: File) {
     /** Save a record, or remove it, and tell everyone. by is the page that did it, so it isn't told again. */
     fun set(name: String, text: String?, by: Any? = null) {
         synchronized(this) { if (text == null) records.remove(name) else records[name] = text }
-        writer.execute(::write)
+        writer.execute { if (name in ACCOUNT) write(account) { it in ACCOUNT } else write(progress) { it !in ACCOUNT } }
         for (listener in listeners) listener.changed(name, text, by)
     }
 
-    private fun write() {
-        val bytes = all().toString().toByteArray()
+    private fun write(file: AtomicFile, belongs: (String) -> Boolean) {
+        val bytes = synchronized(this) { JSONObject(records.filterKeys(belongs) as Map<*, *>) }.toString().toByteArray()
         val stream = try { file.startWrite() } catch (_: IOException) { return }
         try {
             stream.write(bytes)
@@ -52,4 +59,6 @@ class Storage(file: File) {
             file.failWrite(stream)
         }
     }
+
+    private companion object { val ACCOUNT = setOf("zaker:login", "zaker:account") }
 }

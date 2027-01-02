@@ -28,9 +28,11 @@ test('Every text the pages ask for exists', () => {
   }
 });
 
-test('Nothing can leave the phone', () => {
+test('Only accounts can use the internet', () => {
   const manifest = read('app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '');
-  assert.doesNotMatch(manifest, /INTERNET|READ_CONTACTS|RECORD_AUDIO|READ_SMS|ACCESSIBILITY/);
+  assert.doesNotMatch(manifest, /READ_CONTACTS|RECORD_AUDIO|READ_SMS|ACCESSIBILITY/);
+  const places = [...read('app/src/main/kotlin/io/github/yecreate/zaker/Page.kt').matchAll(/"([\w.]+\.com)"/g)].map(([, place]) => place);
+  assert.deepEqual(places, ['identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'firestore.googleapis.com']);
   for (const file of readdirSync(new URL('../android/page/', import.meta.url))) {
     assert.doesNotMatch(read(`page/${file}`), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|https?:\/\//, file);
   }
