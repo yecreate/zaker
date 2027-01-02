@@ -94,10 +94,11 @@ service cloud.firestore {
     }
 
     function validDevice(device) {
-      return device.keys().hasOnly(['name', 'platform', 'joins', 'added', 'seen'])
+      return device.keys().hasOnly(['name', 'platform', 'joins', 'added', 'seen', 'push'])
         && device.name is string && device.name.size() <= 60
         && device.platform in ['web', 'linux', 'windows', 'android']
         && device.joins is bool
+        && device.get('push', '') is string && device.get('push', '').size() <= 200 // where a closed phone can be woken
         && device.added is timestamp
         && device.seen is timestamp;
     }

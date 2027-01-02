@@ -72,6 +72,14 @@ data class Session(
         )
     }
 
+    /** The same when it ended on another device, which says how. Nothing when that makes no sense. */
+    fun endedElsewhere(over: JSONObject, now: Long): String? {
+        val fine = over.optLong("endedAt") > 0 && over.optString("outcome") in listOf("quit", "emergency") && over.optString("day").length == 10
+        if (!fine) return null
+        val entry = JSONObject(over.toString()).put("id", id).put("startedAt", startedAt)
+        return pack(entry, now)
+    }
+
     private fun JSONObject.counted() = apply { if (stepIns > 0) put("stepIns", stepIns) }
     private fun JSONObject.inSet() = apply { if (round > 0) put("round", round).put("rounds", rounds) }
     private fun JSONObject.about() = apply { if (subject.isNotEmpty()) put("subject", subject) }

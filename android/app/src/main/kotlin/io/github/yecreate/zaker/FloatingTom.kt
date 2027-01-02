@@ -243,6 +243,7 @@ class FloatingTom(private val context: Context, private val onTap: () -> Unit) {
             }
             done.get(3, TimeUnit.SECONDS)
         },
+        "push" to { Push.address(app) },
         "tap" to { onMain { if (covering != null) onTap() } },
     )
 

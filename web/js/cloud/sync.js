@@ -2,7 +2,7 @@
 // nothing is different, so it doesn't matter what was missed while a device was offline.
 //
 //   users/{uid}                  says that the account exists
-//   users/{uid}/devices/{id}     name, platform, joins (sessions), seen
+//   users/{uid}/devices/{id}     name, platform, joins (sessions), seen, push (where a closed phone can be woken)
 //   users/{uid}/records/{name}   session, cat, settings, tasks, reminders, and block lists for each platform
 //   users/{uid}/history/{month}  the sessions of one month in one document, so few are read
 //
@@ -77,9 +77,11 @@ export async function unlink({ store, forget = true }) {
 /**
  * onChange: something here changed, so show it. onGone: 'removed' or 'deleted'.
  * onReplaced: the account already had a cat, so this device's own one made room.
+ * push: where this device can be woken, if it can. onSession: a session started or ended here, and a device may be asleep.
  */
 export function createSync({
   store, cloud, account, platform, serverTime, now = Date.now, later = setTimeout, onChange = () => {}, onGone = () => {}, onReplaced = () => {},
+  push = async () => undefined, onSession = () => {},
 }) {
   const { uid, device } = account;
   const home = `users/${uid}`;
@@ -98,6 +100,7 @@ export function createSync({
   let stopped = false;
   let failures = 0;
   let retry;
+  let refusedPush;
   const watching = [];
   const watchers = new Set(); // extra steps, such as groups
   const serverNow = () => now() + offset;
@@ -165,27 +168,35 @@ export function createSync({
     return { ...session, seenAt: now(), ...readRound(part) };
   }
 
+  const wakeOthers = () => { if ([...devices ?? []].some(([id, one]) => id !== device && one.push && one.joins)) onSession(); };
+
   async function pushSession(session) {
     const mine = toCloud(session);
+    let written = false;
     await cloud.transact([path('records', 'session')], (data) => {
       const found = readCloudSession(data);
-      if (isLive(found) && found.id !== mine.id && keepsFirst(found, mine)) return [];
+      written = !isLive(found) || found.id === mine.id || !keepsFirst(found, mine);
+      if (!written) return [];
       records.set('session', mine);
       return [{ path: path('records', 'session'), set: mine }];
     });
+    if (written && !(mine.kind === 'break' && mine.round)) wakeOthers(); // the break after a round starts everywhere by itself
     if (records.get('session')?.id === mine.id) await agree('session', mine.id);
   }
 
   /** Ended here before its time, so it ends everywhere. */
   async function pushEnd(session, entry) {
     const { id, startedAt, ...over } = entry ?? {};
+    let written = false;
     await cloud.transact([path('records', 'session')], (data) => {
       const found = readCloudSession(data);
-      if (found?.id !== session.id || found.over) return [];
+      written = found?.id === session.id && !found.over;
+      if (!written) return [];
       const next = { ...found, over };
       records.set('session', next);
       return [{ path: path('records', 'session'), set: next }];
     });
+    if (written) wakeOthers();
   }
 
   async function syncSession() {
@@ -298,6 +309,18 @@ export function createSync({
     return changed;
   }
 
+  /** Tell the account where this phone can be woken. Rules that are older than this refuse it, and everything else goes on. */
+  async function syncPush() {
+    const mine = await push();
+    if (!mine || refusedPush === mine || devices?.get(device)?.push === mine) return;
+    try {
+      await cloud.transact([path('devices', device)], (found) => found && [{ path: path('devices', device), update: { push: mine } }]);
+    } catch (error) {
+      if (error?.problem !== 'refused') throw error;
+      refusedPush = mine;
+    }
+  }
+
   /* ---------- All of it ---------- */
 
   async function measureClock() {
@@ -339,6 +362,7 @@ export function createSync({
       }
     }
     if (changed) onChange();
+    await syncPush();
     for (const watcher of watchers) await watcher();
   }
 

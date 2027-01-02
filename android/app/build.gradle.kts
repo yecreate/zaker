@@ -17,6 +17,10 @@ val pages = tasks.register<Sync>("pages") {
     }
 }
 
+// Waking the phone needs to know the Firebase project. Without an App ID, that part stays off.
+val cloud = file("../../web/js/cloud/config.js").readText()
+fun cloud(name: String) = Regex("""^  $name: '([^']*)'""", RegexOption.MULTILINE).find(cloud)?.groupValues?.get(1).orEmpty()
+
 // The key for releases stays on the machine that signs them. Without it, the app gets the usual test key.
 val key: String? = System.getenv("ZAKER_KEY_FILE")
 
@@ -29,7 +33,15 @@ android {
         targetSdk = 36
         versionCode = 4
         versionName = "0.7.0"
+        buildConfigField("String", "RELAY", "\"${cloud("relay")}\"")
+        if (cloud("android").isNotEmpty()) { // the names that Firebase's library looks for
+            resValue("string", "google_app_id", cloud("android"))
+            resValue("string", "google_api_key", cloud("apiKey"))
+            resValue("string", "project_id", cloud("projectId"))
+            resValue("string", "gcm_defaultSenderId", cloud("android").split(":")[1])
+        }
     }
+    buildFeatures { buildConfig = true }
     signingConfigs {
         if (key != null) create("release") {
             storeFile = file(key)
@@ -62,6 +74,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Only for waking the phone when a session starts on another device.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
+import { CLOUD } from '../web/js/cloud/config.js';
 
 const web = fileURLToPath(new URL('../web/', import.meta.url));
 const files = readdirSync(web, { recursive: true, withFileTypes: true })
@@ -24,10 +25,11 @@ const previewTags = [
 ];
 // Where a visitor can go from the website. The page itself loads nothing from there.
 const links = ['/releases', ''].map((path) => `<a href="https://github.com/yecreate/zaker${path}"`);
-// The three Google services that accounts need, and Google's own page for signing in.
-const services = ['identitytoolkit', 'securetoken', 'firestore'].map((name) => `https://${name}.googleapis.com`);
+// The three Google services that accounts need, the relay that wakes phones, and Google's own page for signing in.
+const services = [...['identitytoolkit', 'securetoken', 'firestore'].map((name) => `https://${name}.googleapis.com`), ...(CLOUD.relay ? [CLOUD.relay] : [])];
 const allowed = {
   'index.html': [...previewTags, ...links, `connect-src ${services.join(' ')};`],
+  ...(CLOUD.relay ? { [join('js', 'cloud', 'config.js')]: [`'${CLOUD.relay}'`] } : {}),
   [join('js', 'cloud', 'report.js')]: ["'https://firestore.googleapis.com'", '`http://${config.emulator'],
   [join('js', 'ui', 'report.js')]: ["'https://www.instagram.com/yousseffnoby/'"],
   [join('js', 'ui', 'cloud.js')]: [`'${site}'`],
@@ -75,7 +77,8 @@ test('only store.js touches browser storage', () => {
 test('only the cloud folder uses the network, through Firebase', () => {
   for (const { name, text } of files) {
     // A report needs no account, so it goes out without loading Firebase.
-    if (name !== join('js', 'cloud', 'report.js')) assert.doesNotMatch(text, /\bfetch\b|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, name);
+    // The relay isn't Firebase.
+    if (!['report.js', 'wake.js'].some((file) => name === join('js', 'cloud', file))) assert.doesNotMatch(text, /\bfetch\b|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, name);
     if (name !== join('js', 'cloud', 'firebase.js')) assert.doesNotMatch(text, /from '[^']*(?:vendor|firebase)|import\([^)]*vendor/, name);
     if (name !== join('js', 'cloud', 'config.js')) assert.doesNotMatch(text, /AIza[\w-]{10}/, name);
   }

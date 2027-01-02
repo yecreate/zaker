@@ -3,6 +3,8 @@
     <string name="widget_name">Focus timer</string>
     <string name="channel_session">Time left</string>
     <string name="channel_ended">Session over</string>
+    <string name="channel_groups">Group messages</string>
+    <string name="new_message">New message in %1$s</string>
     <string name="focusing">Focus time</string>
     <string name="on_break">Break time</string>
     <string name="on_long_break">Long break</string>

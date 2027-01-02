@@ -3,6 +3,8 @@
     <string name="widget_name">مؤقت التركيز</string>
     <string name="channel_session">الوقت الباقي</string>
     <string name="channel_ended">نهاية الجلسة</string>
+    <string name="channel_groups">رسايل الجروبات</string>
+    <string name="new_message">رسالة جديدة في %1$s</string>
     <string name="focusing">وقت التركيز</string>
     <string name="on_break">وقت الراحة</string>
     <string name="on_long_break">راحة طويلة</string>

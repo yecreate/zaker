@@ -26,13 +26,14 @@ function deviceName() {
  * shell is the frame from shell.js, friends the place for the groups, notes the one for notes and files, and account the part of the settings
  * about the account. cat() is the cat of this device. onChange: something saved has changed, so show it.
  * website: false in the apps, because downloads and the privacy page are on the website.
+ * push: where this device can be woken while Zaker is closed.
  * share(text, address): an app's own way to send something to someone.
  * askOutside: how an app asks Google who this is, because Google refuses its page inside apps.
  */
-export async function addCloud({ config, store, focus, shell, friends, notes, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside, share }) {
+export async function addCloud({ config, store, focus, shell, friends, notes, account: accountPlace, cat, onChange, platform = 'web', syncs = true, website = true, askOutside, push, share }) {
   addWords(CLOUD_WORDS);
   addWords(LOCKER_WORDS);
-  const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs });
+  const connection = createConnection({ config, store, platform, deviceName: deviceName(), onChange, syncs, push });
   const focusing = () => focus.state().session?.kind === 'focus';
   let question = 0;
   /** The dialog stays usable meanwhile, because nobody tells us when someone closes Google's page. */

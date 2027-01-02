@@ -165,5 +165,5 @@ invoke('ready');
 // One Start on every device. Nothing of this is loaded without an account.
 if (CLOUD) {
   const { createConnection } = await import('./web/js/cloud/connection.js');
-  createConnection({ config: CLOUD, store, platform: 'android', onChange: load }).start().catch(() => {});
+  createConnection({ config: CLOUD, store, platform: 'android', onChange: load, push: () => invoke('push') }).start().catch(() => {});
 }

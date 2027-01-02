@@ -34,3 +34,4 @@ Zaker as an app for Android phones and tablets, from Android 8. Blocking is real
 - A session goes on after a restart, and when the phone stops the app.
 - The whole cat maker, streaks, statistics, and both languages.
 - A guide for every permission, and for the extra switches on Xiaomi phones.
+- With an account, a session that starts on another device starts on the phone too, also when Zaker is closed there.

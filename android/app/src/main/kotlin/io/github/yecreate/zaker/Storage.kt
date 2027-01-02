@@ -52,6 +52,12 @@ class Storage(folder: File) {
         for (listener in listeners) listener.changed(name, text, by)
     }
 
+    /** Tell everyone about a record again, although it is the same. */
+    fun repeat(name: String) {
+        val text = get(name)
+        for (listener in listeners) listener.changed(name, text, null)
+    }
+
     private fun write(file: AtomicFile, belongs: (String) -> Boolean) {
         val bytes = synchronized(this) { JSONObject(records.filterKeys(belongs) as Map<*, *>) }.toString().toByteArray()
         val stream = try { file.startWrite() } catch (_: IOException) { return }

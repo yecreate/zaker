@@ -26,7 +26,7 @@ function world() {
     const cloud = server.connect();
     await prepare({ store, focus, computer });
     const timers = [];
-    const self = { computer, store, focus, cloud, gone: null, replaced: null };
+    const self = { computer, store, focus, cloud, gone: null, replaced: null, push: undefined, woke: 0 };
     self.link = (options) => link({ store, cloud, uid, name: platform, platform, now: mark.NOW, ...options });
     self.start = async () => {
       self.sync = createSync({
@@ -35,6 +35,8 @@ function world() {
         onChange: () => focus.check(),
         onGone: (why) => { self.gone = why; },
         onReplaced: (cat) => { self.replaced = cat; },
+        push: async () => self.push,
+        onSession: () => { self.woke += 1; },
       });
       self.sync.start();
       await settle();
@@ -422,4 +424,56 @@ test('subjects added apart are kept, and an account with older rules goes on wit
   await phone.store.set('cat', { ...TOM, name: 'Loz' });
   await settle();
   assert.equal((await laptop.store.get('cat')).name, 'Loz');
+});
+
+test('a session wakes phones that can be asleep, once, and only for what they can not know', async () => {
+  const { server, device, pass, quit, read } = world();
+  const laptop = await device('linux');
+  await laptop.focus.start('focus', MINUTE);
+  await settle();
+  assert.equal(laptop.woke, 0, 'there is no phone to wake');
+  await pass(2 * MINUTE);
+
+  const phone = await device('android');
+  phone.push = 'address';
+  await phone.sync.kick();
+  await settle();
+  assert.equal(read(`devices/${await phone.id()}`).push, 'address');
+  const { writes } = server;
+  await phone.sync.kick();
+  await settle();
+  assert.equal(server.writes, writes, 'it is only told once');
+
+  await laptop.focus.start('focus', 25 * MINUTE);
+  await settle();
+  assert.deepEqual([laptop.woke, phone.woke], [1, 0]);
+  await quit(laptop);
+  assert.deepEqual([laptop.woke, phone.woke], [2, 0]);
+
+  // The phone doesn't wake itself.
+  await phone.focus.start('focus', MINUTE);
+  await pass(2 * MINUTE);
+  assert.deepEqual([laptop.woke, phone.woke], [2, 0]);
+});
+
+test('with rules that do not know it yet, the phone syncs everything else', async () => {
+  const { device, read } = world();
+  const phone = await device('android');
+  const { transact } = phone.cloud;
+  let asked = 0;
+  phone.cloud.transact = (paths, change) => transact(paths, (...found) => {
+    const changes = change(...found);
+    if (changes?.some(({ update }) => update?.push)) {
+      asked += 1;
+      throw Object.assign(new Error('refused'), { problem: 'refused' });
+    }
+    return changes;
+  });
+  phone.push = 'address';
+  await phone.sync.kick();
+  await settle();
+  const session = await phone.focus.start('focus', 25 * MINUTE);
+  await settle();
+  assert.equal(asked, 1);
+  assert.equal(read('records/session').id, session.id);
 });

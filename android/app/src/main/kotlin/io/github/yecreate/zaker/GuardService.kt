@@ -49,6 +49,7 @@ class GuardService : Service() {
         super.onCreate()
         app = zaker
         running = this
+        refused = 0
         tom = FloatingTom(this, onTap = ::sendHome)
         watch = Watch(this)
         awake = getSystemService(PowerManager::class.java).isInteractive
@@ -184,12 +185,16 @@ class GuardService : Service() {
         private const val SHOULD_BE_GONE = 2500L
         var running: GuardService? = null
             private set
+        /** How often the phone has refused to start it since it last ran. */
+        var refused = 0
+            private set
 
         fun start(context: Context) {
             try {
                 context.startForegroundService(Intent(context, GuardService::class.java))
             } catch (error: IllegalStateException) {
                 // Not allowed from the background right now. The next alarm, or opening Zaker, tries again.
+                refused += 1
                 context.zaker.diary.note("could not start: $error")
             }
         }

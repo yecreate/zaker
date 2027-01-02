@@ -312,6 +312,7 @@ if (CLOUD) {
     cat: () => cat,
     onChange: load,
     platform: 'android', website: false, askOutside, share: (text, address) => invoke('share', { text: `${text}\n${address}` }),
+    push: () => invoke('push'),
   });
   readInvitation();
 }

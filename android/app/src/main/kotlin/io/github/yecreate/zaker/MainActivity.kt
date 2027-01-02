@@ -154,6 +154,7 @@ class MainActivity : Activity() {
         "awake" to { about ->
             runOnUiThread { if (about.getBoolean("on")) window.addFlags(KEEP_ON) else window.clearFlags(KEEP_ON) }
         },
+        "push" to { Push.address(zaker) },
         "report" to { zaker.diary.report() },
         "google" to { about ->
             runOnUiThread {

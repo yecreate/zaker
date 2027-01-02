@@ -94,6 +94,14 @@ object Notices {
 
     fun breakEnding(context: Context) = say(context, R.string.break_ending, SOON)
 
+    /** One for each group, so a later one takes its place. It never has the message itself. */
+    fun groupMessage(context: Context, group: String, name: String) = manager(context).notify(
+        group, ENDED,
+        Notification.Builder(context, channel(context, "groups", R.string.channel_groups, NotificationManager.IMPORTANCE_DEFAULT))
+            .setSmallIcon(R.drawable.cat).setColor(context.getColor(R.color.olive)).setContentTitle(words(context).getString(R.string.new_message, name))
+            .setContentIntent(open(context)).setAutoCancel(true).setCategory(Notification.CATEGORY_MESSAGE).build(),
+    )
+
     /** lasts is for what soon isn't true any more. */
     private fun say(context: Context, text: Int, lasts: Long = 0) {
         manager(context).notify(

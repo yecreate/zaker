@@ -159,6 +159,8 @@ export function createCloud(config, store, { whole: complete = false } = {}) {
       reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, password)),
     ),
     signOut: () => named(signOut(auth)),
+    /** Proves to the relay who asks. */
+    token: () => named(auth.currentUser.getIdToken()),
     deleteUser: () => named(deleteUser(auth.currentUser)),
 
     /* ---------- Data ---------- */

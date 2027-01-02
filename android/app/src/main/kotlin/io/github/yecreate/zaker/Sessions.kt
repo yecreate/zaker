@@ -25,11 +25,11 @@ object Sessions {
         finishIfOver(app)
         val session = running(app)
         warnIfSoon(app, session)
-        plan(app, session)
         val service = GuardService.running
         if (session != null || app.local.getBoolean("always", false)) {
             if (service == null) GuardService.start(app) else service.follow(session)
         } else service?.follow(null)
+        plan(app, session)
         TimerWidget.update(app)
     }
 
@@ -83,6 +83,29 @@ object Sessions {
         follow(app)
     }
 
+    /** What the account said while Zaker was closed. Anything that isn't simple is left to the pages, which compare everything. */
+    fun arrived(app: Zaker, news: News) {
+        val now = System.currentTimeMillis()
+        val saved = Session.read(app.storage[Zaker.SESSION])
+        when {
+            news.over != null -> {
+                if (saved?.id != news.session.id) return
+                app.diary.note("ended on another device")
+                if (!saved.isFocus) app.storage.set(Zaker.SESSION, null)
+                else if (app.storage[saved.saved] == null) app.storage.set(saved.saved, saved.endedElsewhere(news.over, now) ?: return)
+            }
+            news.session.isOver(now) || running(app) != null || app.storage[news.session.saved] != null -> Unit
+            else -> {
+                app.storage.set(Zaker.SESSION, news.session.record(now))
+                follow(app) // at once, because a push only allows starting the service for a moment
+                app.diary.note("joined a session from another device${if (GuardService.refused > 0) ", but the phone didn't let it start" else ""}")
+                if (GuardService.refused > 0) Notices.update(app, news.session) // tapping it opens Zaker, and that always works
+                return
+            }
+        }
+        follow(app)
+    }
+
     fun start(context: Context, kind: String) {
         val app = context.zaker
         if (running(app) != null) return
@@ -119,8 +142,10 @@ object Sessions {
         val intent = PendingIntent.getBroadcast(app, 0, Intent(app, AlarmReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         if (session == null) return alarms.cancel(intent)
         val now = System.currentTimeMillis()
+        // An alarm may start the service when something else may not, so after a refusal it comes at once, and then less and less often.
+        val again = if (GuardService.refused == 0) LOOK_AGAIN else minOf(LOOK_AGAIN, 2000L shl minOf(2 * GuardService.refused - 2, 20))
         val warning = session.warnsAt?.takeIf { it > now } ?: Long.MAX_VALUE
-        val at = minOf(session.endsAt + 200, now + LOOK_AGAIN, warning)
+        val at = minOf(session.endsAt + 200, now + again, warning)
         val exact = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()
         if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)

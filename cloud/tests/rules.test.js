@@ -437,3 +437,15 @@ test('a file for the group opens for members only, while both are in it', async 
   await refused(getDoc(at('1', 'joe')), 'the sender left');
   await allowed(deleteDoc(at('1')));
 });
+
+test('a phone can say where to wake it, and nothing longer', async () => {
+  await account('joe');
+  const at = (uid) => doc(as(uid), 'users/joe/devices/phone');
+  const phone = { ...sample('devices/d'), platform: 'android' };
+  await allowed(setDoc(at('joe'), phone));
+  await allowed(updateDoc(at('joe'), { push: 'f'.repeat(22) }));
+  await refused(updateDoc(at('joe'), { push: 'f'.repeat(201) }));
+  await refused(updateDoc(at('joe'), { push: 5 }));
+  await refused(updateDoc(at('mona'), { push: 'mine' }));
+  await refused(getDoc(at('mona')));
+});

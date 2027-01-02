@@ -8,14 +8,18 @@ import { createGroups, createPresence } from './groups.js';
 import { logOf, tidyShared } from './chat.js';
 import { removeFile } from './files.js';
 import { createSync, link, unlink } from './sync.js';
+import { createWake } from './wake.js';
 
 /** Which of Zaker's computer apps this is. */
 export const computer = () => (/Windows/.test(navigator.userAgent) ? 'windows' : 'linux');
 
 const LOCK = 'zaker-sync';
 
-/** syncs: whether this page may do the syncing. On a computer's own app only Tom's page does. */
-export function createConnection({ config, store, platform, deviceName = '', onChange, syncs = true, load = () => import('./firebase.js') }) {
+/**
+ * syncs: whether this page may do the syncing. On a computer's own app only Tom's page does.
+ * push: where this device can be woken while Zaker is closed, if it can.
+ */
+export function createConnection({ config, store, platform, deviceName = '', onChange, syncs = true, push, load = () => import('./firebase.js') }) {
   const listeners = new Set();
   // step: 'out', 'busy', 'other' (this device has another account's progress) or 'in'
   let state = { step: 'out', user: null, device: null, offset: 0, news: null };
@@ -34,6 +38,12 @@ export function createConnection({ config, store, platform, deviceName = '', onC
   const show = (next) => {
     state = { ...state, ...next };
     for (const listener of listeners) listener(state);
+  };
+
+  /** Wake closed phones: see wake.js. */
+  const wake = async (about) => {
+    const device = (await store.get('account'))?.device;
+    return Boolean(cloud && device) && createWake({ relay: config.relay, token: cloud.token, device })(about);
   };
 
   /* ---------- Syncing, in one tab at a time ---------- */
@@ -63,6 +73,8 @@ export function createConnection({ config, store, platform, deviceName = '', onC
         platform,
         serverTime: firebase.NOW,
         onChange,
+        push,
+        onSession: () => wake({ what: 'session' }),
         onReplaced: (cat) => show({ news: { cat } }),
         async onGone(why) {
           stopSync();
@@ -193,6 +205,8 @@ export function createConnection({ config, store, platform, deviceName = '', onC
       else store.subscribe(async () => { if (!cloud && (await store.get('account'))?.device) open().catch(() => {}); });
     },
     open,
+    /** { group, what: 'chat', 'reminder' or 'session' } for the closed phones of a group. Nobody has to wait for it. */
+    wake,
     forgetNews: () => show({ news: null }),
 
     signUp: (email, password) => signIn((at) => at.signUp(email, password)),

@@ -2,6 +2,7 @@ package io.github.yecreate.zaker
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -19,7 +20,7 @@ typealias Commands = Map<String, (JSONObject) -> Any?>
 
 /**
  * One of Zaker's pages. Its files are inside the app, and its own address is only a name, because
- * modules need one. The only places it can reach are the three that accounts need, and the page
+ * modules need one. The only places it can reach are the three that accounts need and the relay that wakes other phones, and the page
  * only does that for someone who signs in or sends a report about a problem.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
@@ -87,7 +88,7 @@ class Page(context: Context, file: String, private val commands: Commands, priva
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.url.scheme == "https" && request.url.host in ACCOUNTS) return null // from the network
+            if (request.url.scheme == "https" && (request.url.host in ACCOUNTS || request.url.host == RELAY)) return null // from the network
             val address = request.url.toString()
             val path = address.removePrefix(HOME).substringBefore('?')
             val stream = try {
@@ -111,8 +112,9 @@ class Page(context: Context, file: String, private val commands: Commands, priva
     private companion object {
         const val HOME = "https://zaker.invalid/"
         val ACCOUNTS = setOf("identitytoolkit.googleapis.com", "securetoken.googleapis.com", "firestore.googleapis.com")
+        val RELAY: String? = Uri.parse(BuildConfig.RELAY).host
         val POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; " +
-            "connect-src ${ACCOUNTS.joinToString(" ") { "https://$it" }}; base-uri 'none'; form-action 'none'"
+            "connect-src ${(ACCOUNTS + listOfNotNull(RELAY)).joinToString(" ") { "https://$it" }}; base-uri 'none'; form-action 'none'"
         val TYPES = mapOf("html" to "text/html", "css" to "text/css", "js" to "text/javascript", "woff2" to "font/woff2")
     }
 }

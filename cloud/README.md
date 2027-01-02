@@ -32,9 +32,21 @@ These values are public in every Firebase website, and are meant to be. What pro
 
 Without `google` in `config.js` the button is not shown.
 
+### Waking phones (optional)
+
+A phone hears about a session while Zaker runs on it. To wake one on which Zaker is closed, Google needs a push from someone with a secret key. That is the relay, [`relay/relay.js`](relay/relay.js): a [Cloudflare Worker on the free plan](https://developers.cloudflare.com/workers/platform/limits/), with 100,000 requests a day. If a page of these steps asks for a card, stop.
+
+1. **The Android app in Firebase:** Project settings > Your apps > Add app > Android, with the package name `io.github.yecreate.zaker`. Leave the SHA-1 empty, and skip the file and the code it offers. Copy the **App ID** into `android` in `config.js`.
+2. **The key:** in [Google Cloud > Service accounts](https://console.cloud.google.com/iam-admin/serviceaccounts), choose the project and create one named `zaker-relay` with the single role **Firebase Cloud Messaging API Admin**. Open it > Keys > Add key > Create new key > JSON. This key can send pushes and can't read any data. Keep the file out of the repository and out of chats.
+3. **The relay:** in [Cloudflare](https://dash.cloudflare.com) > Workers & Pages, create a Worker named `zaker`, and replace its code with `relay.js`. Under Settings > Variables and secrets, add a **Secret** named `KEY` with everything in the JSON file. Then delete the file.
+4. Open the Worker's address. It should say `{"zaker":"ready"}`, or what is wrong. Put the address, without a slash at the end, into `relay` in `config.js`, and at the end of `connect-src` in `web/index.html` and `desktop/app/tauri.conf.json`. `npm test` says if one is missing.
+5. Publish the newest [`firestore.rules`](firestore.rules): a device can now say where to wake it.
+
+With a leaked key someone could send pushes, which only make a phone look for a session or show that a group has news. Delete it under Keys and make a new one.
+
 ### Good to do
 
-- In Google Cloud > APIs & Services > Credentials, limit the key to three APIs: Identity Toolkit, Token Service and Cloud Firestore.
+- In Google Cloud > APIs & Services > Credentials, limit the key to these APIs: Identity Toolkit, Token Service and Cloud Firestore, and for waking phones also Firebase Installations and FCM Registration.
 - Authentication > Settings > Password policy: at least 8 characters, required.
 
 ## Try it on this computer
@@ -57,9 +69,13 @@ npm run try      # then open http://127.0.0.1:8090/, also in a private window as
 | [`web/js/cloud/connection.js`](../web/js/cloud/connection.js) | Signing in and out, and which tab does the syncing |
 | [`web/js/cloud/firebase.js`](../web/js/cloud/firebase.js) | The only file that uses Firebase |
 | [`web/js/cloud/report.js`](../web/js/cloud/report.js) | Sending a report about a problem, without an account |
+| [`web/js/cloud/wake.js`](../web/js/cloud/wake.js) | Asking the relay to wake closed phones |
+| [`relay/relay.js`](relay/relay.js) | The relay: checks who asks, and sends the push |
 | [`firestore.rules`](firestore.rules) | Who can read and write what, checked on Google's side |
 
 - **A session** is shared as its start and end time. Every device counts down by itself, so it unlocks on time without internet. The times follow the server's clock, so a laptop with a wrong clock ends with the others.
+- **A closed phone** is woken by the device that starts or ends a session, if the account has a phone with a push address. The relay keeps nothing. It reads the session and the devices with the sign-in of whoever asks, so the rules decide. The push has the session in it, so the phone starts blocking without loading a page. One that is off joins when it is back, as long as the session runs.
+- **Closed phones in a group** listen to the push topic `group-` and the group's ID. That push only says what happened, never what was written, because a phone that left could go on listening. A page sends it with `connection.wake({ group, what })`, and what is `chat`, `reminder` or `session`.
 - **Quitting** is an entry in the history with the session's ID. Every device has the same ID, so the streak is lost once. If one device quit and another one finished, the earliest end counts.
 - **Two sessions that started apart** become one: focus before a break, then the earliest.
 - **The break after a focus** starts on every device by itself, with the same ID, so there is nothing to agree on.
